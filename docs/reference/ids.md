@@ -44,7 +44,7 @@ Prefixes are declared in `config.toml` under `[ids.prefixes.<tool>]`:
 
 | Prefix | Owner | Meaning |
 |---|---|---|
-| `KNW` | library | knowledge file |
+| `KNW` | library | knowledge |
 | `SCR` | tmp | scratch entry |
 
 `KNW` is allocated by `library new` and is the filename stem of a knowledge record. It is never

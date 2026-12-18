@@ -13,7 +13,7 @@ prefix_length = 3
 
 # Prefixes are grouped by the tool that owns them, in canonical tool order.
 [ids.prefixes.library]
-KNW = "knowledge file"
+KNW = "knowledge"
 
 [ids.prefixes.tmp]
 SCR = "scratch"
