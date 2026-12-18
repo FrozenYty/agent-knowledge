@@ -1,0 +1,11 @@
+schema = 1
+name = "check"
+base_order = 20
+summary = "Validate the knowledge workspace: tools, docs, links and caches."
+entry = "check.py"
+protocol = "none"
+
+[[commands]]
+path = []
+summary = "Run every check."
+mutates = false

@@ -1,0 +1,35 @@
+schema = 1
+name = "tmp"
+summary = "Managed scratch entries and tool-owned caches."
+entry = "tmp.py"
+protocol = "none"
+
+[[commands]]
+path = ["list"]
+summary = "List scratch entries and cache keys."
+mutates = false
+
+[[commands]]
+path = ["index"]
+summary = "Regenerate tmp/index.md."
+mutates = true
+
+[[commands]]
+path = ["check"]
+summary = "Validate the tmp area."
+mutates = false
+
+[[commands]]
+path = ["scratch", "new"]
+summary = "Create a disposable scratch entry."
+mutates = true
+
+[[commands]]
+path = ["scratch", "discard"]
+summary = "Delete one scratch entry."
+mutates = true
+
+[[commands]]
+path = ["cache", "clean"]
+summary = "Delete one tool cache or the whole cache directory."
+mutates = true

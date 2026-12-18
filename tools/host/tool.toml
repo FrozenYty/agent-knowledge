@@ -1,0 +1,12 @@
+schema = 1
+name = "host"
+base_order = 10
+summary = "Serve the host ports: filesystem, clock and advisory lock."
+description = "The base every other tool is built on. It knows no workspace record and no tool."
+entry = "host.py"
+protocol = "none"
+
+[[commands]]
+path = ["check"]
+summary = "Probe every host port and report availability."
+mutates = false

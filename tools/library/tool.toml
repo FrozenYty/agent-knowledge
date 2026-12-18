@@ -1,0 +1,30 @@
+schema = 1
+name = "library"
+summary = "Knowledge records and their generated catalog views."
+entry = "library.py"
+protocol = "none"
+
+[[commands]]
+path = ["new"]
+summary = "Allocate a knowledge ID and create a record scaffold."
+mutates = true
+
+[[commands]]
+path = ["touch"]
+summary = "Set updated_at to now and regenerate catalog views."
+mutates = true
+
+[[commands]]
+path = ["index"]
+summary = "Regenerate library/catalog views from records."
+mutates = true
+
+[[commands]]
+path = ["list"]
+summary = "List knowledge records by title."
+mutates = false
+
+[[commands]]
+path = ["check"]
+summary = "Validate knowledge records and fresh catalog views."
+mutates = false

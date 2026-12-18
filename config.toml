@@ -1,0 +1,23 @@
+# This file describes one knowledge workspace.
+
+[host]
+name = "agent-knowledge"
+
+# The internal identifier generated views print for this checkout.
+[repo]
+command = "knowledge"
+
+# Identifier policy for records in this workspace.
+[ids]
+prefix_length = 3
+
+# Prefixes are grouped by the tool that owns them, in canonical tool order.
+[ids.prefixes.library]
+KNW = "knowledge file"
+
+[ids.prefixes.tmp]
+SCR = "scratch"
+
+# Tool settings follow the canonical tool order.
+[tools.update]
+source = "https://github.com/FrozenYty/agent-knowledge"

@@ -1,0 +1,16 @@
+schema = 1
+name = "update"
+summary = "Check agent-knowledge releases and download update snapshots."
+description = "Reads annotated knowledge-template release tags and writes from/to snapshots under tmp/cache/update; it never merges or touches knowledge records."
+entry = "update.py"
+protocol = "none"
+
+[[commands]]
+path = ["status"]
+summary = "Show local and latest agent-knowledge release versions."
+mutates = false
+
+[[commands]]
+path = ["download"]
+summary = "Download from/to template snapshots for the latest release into tmp/cache/update."
+mutates = true

@@ -1,0 +1,50 @@
+# check — aggregate workspace gate
+
+`check` is the workspace's green gate. It owns no area, no record and no state machine; it
+aggregates the checks exported by every tool and owns the repository-level contracts that no
+single tool owns.
+
+## Shape
+
+```text
+tools/check/
+├── tool.toml
+├── check.py          aggregate runner
+├── checks/
+│   ├── architecture.py  tool tables, owner docs and config order
+│   ├── cache.py         bytecode and cache placement
+│   ├── docs.py          docs layout, router, how-to and ADR contracts
+│   └── links.py         authored relative links
+└── README.md
+```
+
+`tool.toml` declares `protocol = "none"`: check has no persistent state or lifecycle.
+
+## What it checks
+
+- every discovered tool's exported `check(ctx)` result (`CHECK-1`/`CHECK-2` on a broken check);
+- the docs layout, page H1s, English artifact language, ADR numbering and supersession links;
+- every how-to page named in the docs router and the root README link to the router;
+- Python bytecode and tool caches outside `tmp/`;
+- authored relative Markdown links: target exists and stays inside the repository;
+- the tool order contract: `ARCH-1` checks the `## Tools` tables in architecture, README and
+  roles (membership, order and required claims); `ARCH-2` checks every tool has an owner
+  README; `ARCH-3` checks `[tools.<name>]` and `[ids.prefixes]` in `config.toml` (known names
+  and canonical order).
+
+A broken tool check does not hide the remaining checks. The gate is read-only over authored
+files and records; the only writes are ephemeral host probes and the command's own output.
+
+## Command
+
+```text
+python tools/tools.py check
+```
+
+No arguments. Exit code 0 means all checks passed; exit code 1 means at least one problem was
+reported; usage or I/O errors use exit code 2.
+
+## Extending
+
+Add a tool-specific rule in that tool's `check(ctx)`, not in `check.py`. Add a repository-wide
+contract under `checks/` only when no single tool owns it.
