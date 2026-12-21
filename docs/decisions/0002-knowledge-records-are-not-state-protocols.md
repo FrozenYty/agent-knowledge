@@ -1,9 +1,9 @@
 # 0002 — knowledge records are not state protocols
 
-- **Status:** Accepted
+- **Status:** Superseded
 - **Date:** 2026-12-18
 - **Supersedes:** —
-- **Superseded by:** —
+- **Superseded by:** 0009
 
 ## Context
 

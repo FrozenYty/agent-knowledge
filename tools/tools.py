@@ -99,8 +99,11 @@ def discover(config: dict) -> dict[str, Tool]:
             raise lib.UsageError(f"{where}: name must match the folder")
         if name in tools:
             raise lib.UsageError(f"{where}: duplicate tool {name!r}")
-        if data.get("protocol") != "none":
-            raise lib.UsageError(f"{where}: protocol must be none; knowledge records carry no lifecycle")
+        protocol = data.get("protocol")
+        if protocol not in ("none", "protocol.toml"):
+            raise lib.UsageError(f"{where}: protocol must be none or protocol.toml")
+        if protocol == "protocol.toml" and not (manifest_path.parent / "protocol.toml").is_file():
+            raise lib.UsageError(f"{where}: protocol.toml is declared but missing")
         base_order = data.get("base_order")
         if base_order is not None:
             if isinstance(base_order, bool) or not isinstance(base_order, int) or base_order <= 0:

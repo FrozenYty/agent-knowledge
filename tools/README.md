@@ -31,7 +31,7 @@ schema = 1
 name = "<name>"           # matches the directory
 summary = "<one line>"    # shown by the command surface
 entry = "<name>.py"       # imported by the kernel
-protocol = "none"         # this workspace has no stateful record protocol
+protocol = "none"         # "none" or "protocol.toml"; library uses protocol.toml
 
 [[commands]]
 path = ["..."]
@@ -44,8 +44,12 @@ integer for foundation tools only. The kernel validates the manifest, builds the
 and refuses a command with no handler. `python tools/tools.py spec` renders the same surface a
 caller sees; do not maintain a second command list.
 
-Every tool in this template declares `protocol = "none"`. Knowledge records are a content schema,
-not a stateful protocol; there is no STM, no state tool and no session lifecycle.
+`protocol` is either `none` or `protocol.toml`. A tool that declares `protocol.toml` must ship the
+manifest beside its entry; the tool itself owns and enforces that protocol. In this checkout
+`library` declares `protocol.toml` and owns the `knowledge-entry` protocol (three states, four
+events, a full STM in `stm.md`, and a fixed library lifecycle implementation). The kernel validates
+the declaration and file presence; it does not dispatch a generic state engine. Other tools keep
+`protocol = "none"`. There is no state tool and no session lifecycle.
 
 ## Tool order
 
@@ -66,13 +70,16 @@ checks every tool's owner README; `ARCH-3` checks config table and prefix-group 
 
 - A tool that has durable records owns one area named after it. `host`, `check` and `update`
   own no area.
-- Records and generated views live in the owning area. `library` owns `library/` and its
-  `library/catalog/` views; there is no independent catalog tool.
+- The owner's area classes live in the owning area. `library` owns `library/entries/` (authored
+  knowledge entries), `library/catalog/` (generated views) and `library/journal/` (append-only
+  editorial events); there is no independent catalog tool and no second state store.
 - Generated views carry a marker and are validated by their owner; no reader edits them.
 - A tool's check owns the rules of its area; repository-wide contracts that no single tool owns
   live in `tools/check/`.
 - Tools do not import another tool's internals. Shared helpers live in `lib.py`; host ports in
   `tools/host/`.
+- Method assets live in `.agents/skills/`; their package contract is checked by
+  `tools/check/checks/skills.py`. A skill never owns records or enables a tool.
 
 ## Temporary output
 

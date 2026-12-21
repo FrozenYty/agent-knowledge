@@ -14,7 +14,8 @@ tools/check/
 │   ├── architecture.py  tool tables, owner docs and config order
 │   ├── cache.py         bytecode and cache placement
 │   ├── docs.py          docs layout, router, how-to and ADR contracts
-│   └── links.py         authored relative links
+│   ├── links.py         authored relative links
+│   └── skills.py        `.agents/skills` package contract
 └── README.md
 ```
 
@@ -27,6 +28,8 @@ tools/check/
 - every how-to page named in the docs router and the root README link to the router;
 - Python bytecode and tool caches outside `tmp/`;
 - authored relative Markdown links: target exists and stays inside the repository;
+- the `.agents/skills` package contract: frontmatter, required sections/order, resource tables,
+  resource links stay inside the skill, English body, no fill placeholders;
 - the tool order contract: `ARCH-1` checks the `## Tools` tables in architecture, README and
   roles (membership, order and required claims); `ARCH-2` checks every tool has an owner
   README; `ARCH-3` checks `[tools.<name>]` and `[ids.prefixes]` in `config.toml` (known names
@@ -34,6 +37,10 @@ tools/check/
 
 A broken tool check does not hide the remaining checks. The gate is read-only over authored
 files and records; the only writes are ephemeral host probes and the command's own output.
+It consumes **problems only**: `library check` also prints readiness notes for drafts and
+`changed since verified` notes, but those are deliberately visible only through the owning
+command; the aggregate gate fails only on problems. Verified readiness failures, stale views,
+journal/protocol errors and other problems still surface here through `library.check(ctx)`.
 
 ## Command
 

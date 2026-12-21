@@ -1,12 +1,12 @@
 schema = 1
 name = "library"
-summary = "Knowledge records and their generated catalog views."
+summary = "Knowledge entries, chapter readiness, journal-backed lifecycle and generated catalog views."
 entry = "library.py"
-protocol = "none"
+protocol = "protocol.toml"
 
 [[commands]]
 path = ["new"]
-summary = "Allocate a knowledge ID and create a record scaffold."
+summary = "Allocate a knowledge ID and create a drafted entry scaffold."
 mutates = true
 
 [[commands]]
@@ -15,16 +15,36 @@ summary = "Set updated_at to now and regenerate catalog views."
 mutates = true
 
 [[commands]]
+path = ["verify"]
+summary = "Check chapter readiness, record a quality-gate pass for the current body digest and verify the entry."
+mutates = true
+
+[[commands]]
+path = ["revise"]
+summary = "Reopen a verified entry for editing; state returns to drafted."
+mutates = true
+
+[[commands]]
+path = ["retire"]
+summary = "Withdraw an entry with a reason and record its current body digest."
+mutates = true
+
+[[commands]]
+path = ["restore"]
+summary = "Return a retired entry to the drafted state."
+mutates = true
+
+[[commands]]
 path = ["index"]
-summary = "Regenerate library/catalog views from records."
+summary = "Regenerate library/catalog views from knowledge entries and journal state."
 mutates = true
 
 [[commands]]
 path = ["list"]
-summary = "List knowledge records by title."
+summary = "List knowledge entries, optionally filtered by editorial state."
 mutates = false
 
 [[commands]]
 path = ["check"]
-summary = "Validate knowledge records and fresh catalog views."
+summary = "Validate entries, chapter readiness, journal state, protocol and fresh catalog views."
 mutates = false

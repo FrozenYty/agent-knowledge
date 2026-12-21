@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 
+from tests.library_support import VERIFY_NOTE, chapter_body, set_body
 from tests.support import run_ws
 
 ID_RE = re.compile(r"^KNW\d{8}T\d{6}Z[0-9A-Z]{4}$")
@@ -28,9 +30,14 @@ def _new(workspace: Path, title: str = "检索增强生成（RAG）", **extra: s
     return record_id
 
 
+def _verify(workspace: Path, record_id: str) -> None:
+    result = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE)
+    assert result.ok, result.stdout + result.stderr
+
+
 def test_new_record_gets_a_knw_id_and_generated_catalog(workspace):
     record_id = _new(workspace, alias="RAG", topic="large-language-models")
-    record = workspace / "library" / f"{record_id}.md"
+    record = workspace / "library" / "entries" / f"{record_id}.md"
     assert record.is_file()
     text = record.read_text(encoding="utf-8")
     assert f"id: {record_id}\n" in text
@@ -42,11 +49,14 @@ def test_new_record_gets_a_knw_id_and_generated_catalog(workspace):
     catalog = workspace / "library" / "catalog"
     contents = (catalog / "contents.md").read_text(encoding="utf-8")
     assert record_id in contents
-    assert "[检索增强生成（RAG）](../" + record_id + ".md)" in contents
-    assert "retrieval" in (catalog / "index.md").read_text(encoding="utf-8")
-    assert (catalog / "topics" / "retrieval.md").is_file()
-    assert (catalog / "topics" / "large-language-models.md").is_file()
-    assert "**RAG**" in (catalog / "terms.md").read_text(encoding="utf-8")
+    assert "[检索增强生成（RAG）](../entries/" + record_id + ".md)" in contents
+    index = (catalog / "index.md").read_text(encoding="utf-8")
+    assert "drafted: 1" in index
+    assert "## Drafts" in index
+    assert record_id in index
+    # Drafts are in the catalog, but not in the reader-facing topic/term views.
+    assert not (catalog / "topics" / "retrieval.md").exists()
+    assert "**RAG**" not in (catalog / "terms.md").read_text(encoding="utf-8")
     assert run_ws(workspace, "check").ok
 
 
@@ -63,6 +73,7 @@ def test_stale_or_orphan_generated_view_fails_check_and_index_repairs(workspace)
     assert run_ws(workspace, "library", "check").ok
 
     orphan = catalog / "topics" / "orphan.md"
+    orphan.parent.mkdir(parents=True, exist_ok=True)
     orphan.write_text("# Orphan\n", encoding="utf-8")
     checked = run_ws(workspace, "library", "check")
     assert checked.returncode == 1
@@ -72,9 +83,21 @@ def test_stale_or_orphan_generated_view_fails_check_and_index_repairs(workspace)
     assert record_id in (catalog / "contents.md").read_text(encoding="utf-8")
 
 
+def test_index_repairs_unexpected_non_markdown_catalog_content(workspace):
+    _new(workspace)
+    stray = workspace / "library" / "catalog" / "notes.txt"
+    stray.write_text("not generated\n", encoding="utf-8")
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert "VIEW-4" in checked.stdout
+    assert run_ws(workspace, "library", "index").ok
+    assert not stray.exists()
+    assert run_ws(workspace, "library", "check").ok
+
+
 def test_record_contract_rejects_heading_drift_and_unknown_fields(workspace):
     record_id = _new(workspace)
-    record = workspace / "library" / f"{record_id}.md"
+    record = workspace / "library" / "entries" / f"{record_id}.md"
     original = record.read_text(encoding="utf-8")
     record.write_text(original.replace("# 检索增强生成（RAG）", "# 另一个标题"), encoding="utf-8")
     checked = run_ws(workspace, "library", "check")
@@ -91,7 +114,7 @@ def test_record_contract_rejects_heading_drift_and_unknown_fields(workspace):
 
 def test_touch_updates_updated_at_without_changing_id_or_identity(workspace):
     record_id = _new(workspace)
-    record = workspace / "library" / f"{record_id}.md"
+    record = workspace / "library" / "entries" / f"{record_id}.md"
     text = record.read_text(encoding="utf-8")
     old = "2020-01-01T00:00:00+00:00"
     text = re.sub(r"^updated_at: .*$", f"updated_at: {old}", text, count=1, flags=re.M)
@@ -118,3 +141,277 @@ def test_new_allocates_distinct_ordered_ids_and_requires_core_options(workspace)
     listed = run_ws(workspace, "library", "list")
     assert listed.ok
     assert first in listed.stdout and second in listed.stdout
+    assert "drafted" in listed.stdout
+
+
+def test_verify_requires_ready_chapter_then_marks_verified(workspace):
+    record_id = _new(workspace, alias="RAG")
+    blank = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE)
+    assert blank.returncode == 1
+    assert "readiness problem" in blank.stdout
+    assert not (workspace / "library" / "journal" / "events.tsv").exists()
+
+    # A draft with missing chapter structure is a note, not a red gate.
+    draft_check = run_ws(workspace, "library", "check")
+    assert draft_check.returncode == 0
+    assert draft_check.stdout.count("note:") >= 2
+    assert run_ws(workspace, "check").ok
+
+    set_body(workspace, record_id, chapter_body())
+    _verify(workspace, record_id)
+    verified = run_ws(workspace, "library", "check")
+    assert verified.ok, verified.stdout
+    assert "0 note(s)" in verified.stdout
+
+    journal = (workspace / "library" / "journal" / "events.tsv").read_text(encoding="utf-8")
+    assert journal.startswith("id\tevent\tat\tdigest\tby\tnote\n")
+    assert f"{record_id}\tverify\t" in journal
+    updated = run_ws(workspace, "library", "list", "--state", "verified")
+    assert updated.ok and record_id in updated.stdout
+
+    catalog = workspace / "library" / "catalog"
+    contents = (catalog / "contents.md").read_text(encoding="utf-8")
+    assert "[测试章](../entries/" + record_id + ".md)" in contents
+    assert "testing" not in contents
+    terms = (catalog / "terms.md").read_text(encoding="utf-8")
+    assert "**RAG**" in terms
+    assert record_id in terms
+    assert (catalog / "topics" / "retrieval.md").exists()
+    assert run_ws(workspace, "check").ok
+
+
+def test_verified_drift_is_a_note_and_verify_self_transition_clears_it(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    _verify(workspace, record_id)
+
+    body = chapter_body().replace("为了验证一章能不能完整走通", "为了验证一个已经验证过的章节能不能继续修改")
+    set_body(workspace, record_id, body)
+    touched = run_ws(workspace, "library", "touch", record_id)
+    assert touched.ok, touched.stderr
+    checked = run_ws(workspace, "library", "check")
+    assert checked.ok, checked.stdout
+    assert "changed since verified" in checked.stdout
+    contents = (workspace / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
+    assert "changed since verified" in contents
+
+    _verify(workspace, record_id)
+    assert run_ws(workspace, "library", "check").ok
+    contents = (workspace / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
+    assert "changed since verified" not in contents
+    journal = (workspace / "library" / "journal" / "events.tsv").read_text(encoding="utf-8")
+    assert journal.count(f"{record_id}\tverify\t") == 2
+
+
+def test_revise_retire_restore_and_refusals(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    _verify(workspace, record_id)
+
+    revised = run_ws(workspace, "library", "revise", record_id, "--reason", "needs correction")
+    assert revised.ok, revised.stderr
+    assert "drafted" in run_ws(workspace, "library", "list").stdout
+    assert not (workspace / "library" / "catalog" / "topics" / "retrieval.md").exists()
+    assert "changed since verified" not in (workspace / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
+
+    _verify(workspace, record_id)
+    retired = run_ws(workspace, "library", "retire", record_id, "--reason", "obsolete", "--note", "superseded by test")
+    assert retired.ok, retired.stderr
+    assert "retired" in run_ws(workspace, "library", "list").stdout
+    assert "Retired" in (workspace / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
+    assert not (workspace / "library" / "catalog" / "topics" / "retrieval.md").exists()
+    verify_retired = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE)
+    assert verify_retired.returncode == 3
+
+    restored = run_ws(workspace, "library", "restore", record_id)
+    assert restored.ok, restored.stderr
+    assert "drafted" in run_ws(workspace, "library", "list").stdout
+    assert run_ws(workspace, "library", "check").ok
+    assert run_ws(workspace, "library", "revise", record_id, "--reason", "not verified").returncode == 3
+    assert run_ws(workspace, "library", "restore", record_id).returncode == 3
+
+    _verify(workspace, record_id)
+    first_retire = run_ws(workspace, "library", "retire", record_id, "--reason", "obsolete")
+    assert first_retire.ok
+    before = (workspace / "library" / "journal" / "events.tsv").read_text(encoding="utf-8")
+    again = run_ws(workspace, "library", "retire", record_id, "--reason", "duplicate")
+    assert again.ok
+    # A repeated retire is a no-op: the matrix has no self-transition for retire.
+    assert (workspace / "library" / "journal" / "events.tsv").read_text(encoding="utf-8") == before
+    assert run_ws(workspace, "check").ok
+
+
+def test_verify_note_requires_review_fields_and_bad_transitions_refuse(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    bad_note = run_ws(workspace, "library", "verify", record_id, "--note", "looks good")
+    assert bad_note.returncode == 2
+    assert "scope" in bad_note.stderr
+
+    assert run_ws(workspace, "library", "revise", record_id, "--reason", "bad").returncode == 3
+    assert run_ws(workspace, "library", "retire", record_id, "--reason", "not-a-reason").returncode == 2
+    assert run_ws(workspace, "library", "retire", record_id, "--reason", "obsolete").ok
+    assert run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE).returncode == 3
+    assert run_ws(workspace, "check").ok
+
+
+def test_verified_record_with_broken_chapter_is_a_problem(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    _verify(workspace, record_id)
+    broken = chapter_body().replace("## 9. 来源与依据", "## 9. 来源")
+    set_body(workspace, record_id, broken)
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert "CH-2" in checked.stdout
+    # The aggregate gate sees the verified record's structural failure too.
+    assert run_ws(workspace, "check").returncode == 1
+
+
+def test_missing_catalog_directory_is_reported_not_ignored(workspace):
+    _new(workspace)
+    shutil.rmtree(workspace / "library" / "catalog")
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert "VIEW-1" in checked.stdout
+
+
+def test_direct_body_edit_shows_view_problem_before_drift_note(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    _verify(workspace, record_id)
+    set_body(workspace, record_id, chapter_body().replace("为了验证一章能不能完整走通", "为了验证目录刷新之前的状态"))
+    before = run_ws(workspace, "library", "check")
+    assert before.returncode == 1
+    assert "VIEW-2" in before.stdout
+    assert "changed since verified" not in before.stdout
+    assert run_ws(workspace, "library", "index").ok
+    after = run_ws(workspace, "library", "check")
+    assert after.returncode == 0
+    assert "changed since verified" in after.stdout
+
+
+def test_invalid_new_values_never_leave_broken_entries(workspace):
+    attempts = [
+        ["--title", "T", "--summary", "S", "--topic", "Bad Topic"],
+        ["--title", "T", "--summary", "S", "--topic", "a", "--topic", "a"],
+        ["--title", "T", "--summary", "S", "--topic", "a", "--alias", "X", "--alias", "X"],
+        ["--title", "a\nb", "--summary", "S", "--topic", "a"],
+    ]
+    for args in attempts:
+        result = run_ws(workspace, "library", "new", *args)
+        assert result.returncode == 2, (args, result.stdout, result.stderr)
+    entries = workspace / "library" / "entries"
+    assert not entries.exists() or list(entries.glob("*.md")) == []
+    assert run_ws(workspace, "check").ok
+
+
+def test_tabs_and_newlines_in_journal_options_are_rejected(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    bad = run_ws(
+        workspace,
+        "library",
+        "verify",
+        record_id,
+        "--note",
+        "scope=new;\nverification=pass;\tcold=pass; findings=0; not_checked=none",
+    )
+    assert bad.returncode == 2
+    assert "one line" in bad.stderr
+    assert not (workspace / "library" / "journal" / "events.tsv").exists()
+    assert run_ws(workspace, "library", "retire", record_id, "--reason", "obsolete", "--note", "a\nb").returncode == 2
+    assert run_ws(workspace, "library", "index").ok
+    assert run_ws(workspace, "check").ok
+
+
+def test_invalid_lifecycle_values_never_leave_a_journal_row(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    _verify(workspace, record_id)
+    bad_reason = run_ws(workspace, "library", "revise", record_id, "--reason", ";")
+    assert bad_reason.returncode == 2
+    assert not (workspace / "library" / "journal" / "events.tsv").read_text(encoding="utf-8").endswith("reason=;\n")
+    assert run_ws(workspace, "library", "check").ok
+
+    # A line separator that splitlines() recognizes must not reach the TSV.
+    weird_by = "agent\u2028rogue"
+    bad_by = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE, "--by", weird_by)
+    assert bad_by.returncode == 2
+    journal = (workspace / "library" / "journal" / "events.tsv").read_text(encoding="utf-8")
+    assert journal.count(f"{record_id}\tverify\t") == 1
+    assert run_ws(workspace, "library", "check").ok
+
+
+def test_new_can_bootstrap_a_checkout_without_library_directory(workspace):
+    shutil.rmtree(workspace / "library")
+    result = run_ws(
+        workspace,
+        "library",
+        "new",
+        "--title",
+        "新章",
+        "--summary",
+        "从无到有。",
+        "--topic",
+        "bootstrap",
+    )
+    assert result.ok, result.stdout + result.stderr
+    record_id = result.stdout.strip()
+    assert (workspace / "library" / "entries" / f"{record_id}.md").is_file()
+    assert (workspace / "library" / "catalog" / "index.md").is_file()
+    assert run_ws(workspace, "library", "check").returncode == 0
+
+
+def test_retired_body_and_reason_integrity(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    _verify(workspace, record_id)
+    assert run_ws(workspace, "library", "retire", record_id, "--reason", "obsolete").ok
+    set_body(workspace, record_id, chapter_body().replace("为了验证一章能不能完整走通", "退役后又被修改了"))
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert "JRN-3" in checked.stdout
+    assert "retired body" in checked.stdout
+    assert run_ws(workspace, "library", "restore", record_id).ok
+    assert run_ws(workspace, "library", "check").ok
+
+    journal = workspace / "library" / "journal" / "events.tsv"
+    text = journal.read_text(encoding="utf-8")
+    text = text.replace("reason=obsolete", "reason=not-a-code", 1)
+    journal.write_text(text, encoding="utf-8")
+    broken = run_ws(workspace, "library", "check")
+    assert broken.returncode == 1
+    assert "JRN-1" in broken.stdout
+
+
+def test_non_utf8_entry_and_journal_are_problems_not_crashes(workspace):
+    record_id = _new(workspace)
+    record = workspace / "library" / "entries" / f"{record_id}.md"
+    record.write_bytes(b"\xff\xfe not utf-8")
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert "LIB-3" in checked.stdout
+    assert "internal error" not in checked.stderr
+
+    record.write_text("# bad\n", encoding="utf-8")
+    journal = workspace / "library" / "journal" / "events.tsv"
+    journal.parent.mkdir(parents=True, exist_ok=True)
+    journal.write_bytes(b"\xff\xfe not utf-8")
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert "JRN-1" in checked.stdout
+    assert "internal error" not in checked.stderr
+
+
+def test_malformed_embedded_ids_are_rejected(workspace):
+    entries = workspace / "library" / "entries"
+    entries.mkdir(parents=True, exist_ok=True)
+    for bad_id in ("KNW20261220T000000ZIIII", "KNW20261399T996161Z0ABC"):
+        text = (
+            f"---\nid: {bad_id}\ntitle: T\nsummary: S\ntopics: [\"a\"]\nupdated_at: 2026-12-20T00:00:00+08:00\n---\n\n# T\n"
+        )
+        (entries / f"{bad_id}.md").write_text(text, encoding="utf-8")
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert "LIB-3" in checked.stdout

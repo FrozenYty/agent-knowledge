@@ -1,0 +1,41 @@
+schema = 1
+surface = "library"
+surface_api = 1
+protocol = "knowledge-entry"
+summary = "One knowledge entry, from drafting through quality-gated verification to retirement."
+description = "Editorial state is folded from an append-only journal; verified means the recorded body digest passed the quality gate."
+stm = "stm.md"
+initial = "drafted"
+terminal = []
+
+[[states]]
+name = "drafted"
+summary = "Author holds the entry; content may be incomplete."
+
+[[states]]
+name = "verified"
+summary = "The body at the recorded digest passed the quality gate; the entry is in the reader catalog."
+
+[[states]]
+name = "retired"
+summary = "No longer relied on; the entry is kept for history and can be restored."
+
+[[commands]]
+name = "verify"
+summary = "Record a quality-gate pass for the current body digest."
+mutates = true
+
+[[commands]]
+name = "revise"
+summary = "Reopen a verified entry for editing."
+mutates = true
+
+[[commands]]
+name = "retire"
+summary = "Withdraw an entry with a reason; keep it for history."
+mutates = true
+
+[[commands]]
+name = "restore"
+summary = "Return a retired entry to the drafting state."
+mutates = true

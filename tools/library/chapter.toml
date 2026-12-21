@@ -1,0 +1,69 @@
+schema = 1
+title = "Knowledge chapter readiness contract"
+
+[opener]
+labels = ["为什么学", "学习目标", "读前自测"]
+
+[[sections]]
+number = 0
+heading = "读前说明"
+required = true
+
+[[sections]]
+number = 1
+heading = "问题与直观"
+required = true
+
+[[sections]]
+number = 2
+heading = "核心内容"
+required = true
+
+[[sections]]
+number = 3
+heading = "示例与解析"
+required = true
+
+[[sections]]
+number = 4
+heading = "常见误区"
+required = true
+
+[[sections]]
+number = 5
+heading = "本章小结"
+required = true
+
+[[sections]]
+number = 6
+heading = "练习"
+required = true
+
+[[sections]]
+number = 7
+heading = "参考答案"
+required = true
+
+[[sections]]
+number = 8
+heading = "术语与符号"
+required = true
+
+[[sections]]
+number = 9
+heading = "来源与依据"
+required = true
+
+[[sections]]
+number = 10
+heading = "附件"
+required = false
+
+[markers]
+checkpoint = '\*\*检查点 C(\d+)\*\*'
+checkpoint_answer = '\*\*C(\d+)\.\*\*'
+exercise = '(?m)^(\d+)\.\s'
+exercise_answer = '\*\*(\d+)\.\*\*'
+
+[placeholders]
+forbidden = ["TODO", "TBD"]

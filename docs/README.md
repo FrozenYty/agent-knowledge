@@ -10,17 +10,27 @@ where a topic lives; every owner document or reference owns its exact rule.
 |---|---|
 | understand why this design is what it is | [explanation/philosophy.md](explanation/philosophy.md) |
 | understand why the tools are shaped this way | [explanation/tool-design.md](explanation/tool-design.md) |
+| understand check floor, quality bar, review and what `verified` means | [explanation/quality-model.md](explanation/quality-model.md) |
 | learn the knowledge vocabulary in one page | [reference/concepts.md](reference/concepts.md) |
 | see what is still open | [roadmap.md](roadmap.md) |
 | understand why a past choice changed | [decisions/](decisions/) |
 | look up the current system | [reference/architecture.md](reference/architecture.md) |
 | look up the tools, areas and owner documents | [reference/roles.md](reference/roles.md) |
-| look up the timestamp format | [reference/time.md](reference/time.md) |
+| look up the timestamp formats and their roles | [reference/time.md](reference/time.md) |
 | look up the ID format and ordering | [reference/ids.md](reference/ids.md) |
-| write or revise a knowledge record | [how-to/write-a-knowledge-file.md](how-to/write-a-knowledge-file.md) |
+| write, verify, revise or retire a knowledge entry | [how-to/write-a-knowledge-file.md](how-to/write-a-knowledge-file.md) |
 | check for or apply a template update | [how-to/apply-template-update.md](how-to/apply-template-update.md) |
+| follow the knowledge-lifecycle method | [knowledge-lifecycle SKILL.md](../.agents/skills/knowledge-lifecycle/SKILL.md) |
+| use the state-transition-matrix method | [state-transition-matrix SKILL.md](../.agents/skills/state-transition-matrix/SKILL.md) |
+| read the chapter form, quality bar or review briefs | [chapter.md](../.agents/skills/knowledge-lifecycle/references/chapter.md), [quality.md](../.agents/skills/knowledge-lifecycle/references/quality.md), [review.md](../.agents/skills/knowledge-lifecycle/references/review.md) |
+| look up the knowledge-entry protocol and state matrix | [tools/library/README.md](../tools/library/README.md), [protocol.toml](../tools/library/protocol.toml), [stm.md](../tools/library/stm.md) |
+| look up the chapter readiness contract | [tools/library/chapter.toml](../tools/library/chapter.toml) |
+| look up the entry, journal and catalog contract | [tools/library/README.md](../tools/library/README.md) |
 | look up the update tool, cache layout or release contract | [../tools/update/README.md](../tools/update/README.md) |
-| look up the knowledge record and view contract | [../tools/library/README.md](../tools/library/README.md) |
+
+The chapter template, quality bar and review briefs are method assets in the
+`knowledge-lifecycle` skill, not docs pages. The docs explain the system; the skill is what an
+author or reviewer loads when acting; the tool owns the machine-checkable floor.
 
 ## Foundational decisions
 
@@ -28,12 +38,15 @@ The decisions directory is chronological, not a reading path. If you are new and
 shape without reading all of it, start with:
 
 - [0001 — agent-knowledge is its own template line](decisions/0001-agent-knowledge-is-its-own-template-line.md)
-- [0002 — knowledge records are not state protocols](decisions/0002-knowledge-records-are-not-state-protocols.md)
+- [0002 — knowledge records are not state protocols](decisions/0002-knowledge-records-are-not-state-protocols.md) — superseded by 0009
 - [0003 — library owns its generated catalog](decisions/0003-library-owns-its-generated-catalog.md)
 - [0004 — time fields use host-offset RFC 3339](decisions/0004-time-fields-use-host-offset-rfc3339.md)
 - [0005 — record IDs use prefix, UTC and a Crockford suffix](decisions/0005-record-ids-use-prefix-utc-and-crockford-suffix.md)
 - [0006 — citations are inline, not bibliography fields](decisions/0006-citations-are-inline-not-bibliography-fields.md)
 - [0007 — template releases use annotated tags and update snapshots](decisions/0007-template-releases-use-annotated-tags-and-update-snapshots.md)
+- [0008 — library holds entries, catalog and journal](decisions/0008-library-holds-entries-catalog-and-journal.md)
+- [0009 — knowledge entries have a verified lifecycle](decisions/0009-knowledge-entries-have-a-verified-lifecycle.md)
+- [0010 — chapters follow a textbook form and a quality gate](decisions/0010-chapters-follow-a-textbook-form-and-a-quality-gate.md)
 
 ## Type directories
 
@@ -44,4 +57,5 @@ shape without reading all of it, start with:
 - `decisions/` — architecture decision records: one decision per file, four-digit numbering.
 
 A page stays flat in its type directory until a second page shares the same stable subject; an
-ADR's identity is its number.
+ADR's identity is its number. Chapter templates and rubrics are not docs pages; they live in
+`.agents/skills/`.
