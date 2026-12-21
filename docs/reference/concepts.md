@@ -32,6 +32,7 @@ authority.
 | **cold reader** | A fresh-context reviewer who reads using only the entry knowledge declared at the opening, tries checkpoints and exercises before answers, and reports blockers. |
 | **knowledge-lifecycle skill** | Template-owned method asset `.agents/skills/knowledge-lifecycle/`: chapter form, quality bar, review briefs and the workflow for writing, verifying, revising, retiring and restoring. |
 | **state-transition-matrix skill** | Template-owned basic skill `.agents/skills/state-transition-matrix/` for specifying and checking a complete event-by-state matrix; used for `tools/library/stm.md`. Not a state engine. |
+| **subagent-workflow skill** | Template-owned basic skill `.agents/skills/subagent-workflow/` for lead/worker delegation: self-contained briefs, disjoint scopes, exact acceptance, evidence review and integration. It creates no task, handoff, area or state record. |
 | **skill** | A self-contained method directory under `.agents/skills/`, discovered by the harness. Template-owned; owns no area, declares no commands, is not a tool. |
 | **template release** | An annotated SemVer tag of agent-knowledge, compared with local `VERSION` by `update`. |
 | **instance** | One checkout carrying its own entries, journal, config and generated catalog. |

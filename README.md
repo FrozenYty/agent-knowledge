@@ -12,10 +12,11 @@ for its owner. It keeps the family's disciplines — immutable IDs, generated vi
 authored-only root, explicit template updates — with one fixed knowledge-entry protocol owned by
 the library rather than a generic workbench state stack.
 
-> **Current checkout:** `v0.2.0` adds the `library/entries`, `catalog` and `journal` layout, the
-> `knowledge-entry` lifecycle with verified quality gate, chapters reviewed by a verifier and a
-> cold reader, and the `knowledge-lifecycle` skill. `figures` and connections are next; see the
-> [roadmap](docs/roadmap.md).
+> **Current checkout:** `v0.2.1` adds the adapted `subagent-workflow` basic skill for lead/worker
+> delegation. It builds on `v0.2.0`, which added the `library/entries`, `catalog` and `journal`
+> layout, the `knowledge-entry` lifecycle with verified quality gate, chapters reviewed by a
+> verifier and a cold reader, and the `knowledge-lifecycle` skill. `figures` and connections are
+> next; see the [roadmap](docs/roadmap.md).
 
 ## What this is
 
@@ -102,7 +103,8 @@ agent-knowledge/                 root = Obsidian vault; authored only
 ├── config.toml                  host name, internal command, ID prefixes, update source
 ├── .agents/skills/              template-owned method assets, not tools or areas
 │   ├── knowledge-lifecycle/     chapter form, quality bar, review briefs and lifecycle method
-│   └── state-transition-matrix/ basic skill for a complete event-by-state matrix
+│   ├── state-transition-matrix/ basic skill for a complete event-by-state matrix
+│   └── subagent-workflow/       basic skill for lead/worker delegation, scopes and acceptance
 ├── docs/                        explanation, reference, how-to, decisions and roadmap
 ├── tools/                       kernel, shared helpers and the five tools
 │   └── library/                 entry, journal, catalog, protocol, STM and chapter contracts

@@ -76,6 +76,10 @@ retire them — through `revise` and `retire`, not through an `accept` command.
 form, the quality bar, the verifier and cold-reader briefs, and the workflow that ends in
 `library verify --note`. `state-transition-matrix` is a generic basic skill for writing a
 complete event-by-state matrix, used for `stm.md`; it is not a knowledge-lifecycle resource.
+`subagent-workflow` is a generic basic skill for delegating independent work to subagents,
+keeping write scopes disjoint, reviewing evidence and integrating as lead. It is not a
+knowledge-lifecycle resource and creates no tool, area, task, handoff or state record; when a
+chapter review is delegated, the acceptance remains `quality.md` and `review.md`.
 
 A skill is discovered by the harness, owns no area, declares no commands and never enables a
 tool. Judgment lives in the skill; mechanical facts live in the owning tool's check. The template

@@ -18,8 +18,11 @@ description of it, including this page, and **done means a check that can fail**
    its [chapter form](.agents/skills/knowledge-lifecycle/references/chapter.md),
    [quality bar](.agents/skills/knowledge-lifecycle/references/quality.md) and
    [review briefs](.agents/skills/knowledge-lifecycle/references/review.md). For a state matrix,
-   use the [state-transition-matrix skill](.agents/skills/state-transition-matrix/SKILL.md). A
-   skill is self-contained; it never enables a tool or invents an entry type.
+   use the [state-transition-matrix skill](.agents/skills/state-transition-matrix/SKILL.md). When
+   delegating independent work to subagents, use the
+   [subagent-workflow skill](.agents/skills/subagent-workflow/SKILL.md) for briefs, scopes,
+   evidence and integration. A skill is self-contained; it never enables a tool or invents an
+   entry type.
 5. `update status` is an explicit read-only network query; `check` stays offline.
 
 ## Work

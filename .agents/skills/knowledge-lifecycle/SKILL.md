@@ -25,6 +25,7 @@ One knowledge entry is one stored record whose body is a complete teaching chapt
 
 - Read `tools/library/README.md` for the record schema, commands, journal rules, and catalog behavior. Run `python tools/tools.py spec`; if `library` is not listed, stop and do not hand-create its area.
 - Read `chapter.md` for the chapter form and `quality.md` for the bar. Read `review.md` before any review pass or before writing a `library verify --note`.
+- If you delegate a verifier or cold-reader pass to subagents, use the `subagent-workflow` basic skill for the briefs, read-only review scopes and evidence rules. Its acceptance remains the quality bar and review briefs in this skill.
 - Read the machine contract `tools/library/chapter.toml` for the floor: opener labels, required sections, marker syntax, and forbidden placeholders. This `chapter.toml` is not the quality bar and does not judge whether the chapter teaches.
 - Read the current state before acting. State is the fold of the library journal: an entry with no event is `drafted`. Do not look for a status field in the record, and never hand-edit the journal or the generated catalog.
 - For a new entry, `library new` allocates the ID and writes the scaffold; for an existing entry, use its ID. Confirm the scope of the change before editing: new, substantive, targeted, or editorial, as defined in `review.md`.

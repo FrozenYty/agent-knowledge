@@ -138,6 +138,7 @@ The state vocabulary, events, journal schema and drift rules are owned by
 | Readiness skeleton | [chapter.toml](../../tools/library/chapter.toml) | Machine-checked structure and numbering |
 | Lifecycle and journal | [tools/library/README.md](../../tools/library/README.md) | States, events, digest, drift, commands and checks |
 | Method workflow | [SKILL.md](../../.agents/skills/knowledge-lifecycle/SKILL.md) | When and how to run the whole loop |
+| Delegation method | [subagent-workflow](../../.agents/skills/subagent-workflow/SKILL.md) | Optional basic skill for running independent verifier/cold-reader workers with disjoint scopes and exact evidence |
 
 These are not copies of one another. The docs page explains the design; the skill is what an
 author or reviewer loads when acting; the tool enforces the mechanical floor. A change to the

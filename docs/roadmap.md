@@ -3,7 +3,13 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.2.0
+## Current — v0.2.1
+
+- v0.2.1 adds the adapted generic basic skill `subagent-workflow` for lead/worker delegation,
+  disjoint scopes, exact acceptance and integration; it is template-owned and creates no tool,
+  area, task or state record.
+
+v0.2.0 built the chapter-quality release:
 
 - the library area split into `library/entries/`, `library/catalog/` and `library/journal/`, one
   owner, keeping the name `library` ([ADR 0008](decisions/0008-library-holds-entries-catalog-and-journal.md));
@@ -15,7 +21,7 @@ and what remains intentionally open.
   cold-reader reviews; `chapter.toml` as the machine skeleton; pass/fail with no score
   ([ADR 0010](decisions/0010-chapters-follow-a-textbook-form-and-a-quality-gate.md));
 - template-owned skills: `knowledge-lifecycle` with `chapter.md`, `quality.md` and `review.md`,
-  and the generic `state-transition-matrix` skill;
+  the generic `state-transition-matrix` skill, and the generic `subagent-workflow` skill;
 - state-aware catalog views: state-grouped contents and index; topic pages and terms only for
   verified entries; generated freshness unchanged;
 - the `library` tool's `protocol.toml`, `stm.md` and `chapter.toml` contracts; kernel support
