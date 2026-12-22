@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import base64
 import re
 from pathlib import Path
 
 VERIFY_NOTE = "scope=new; verification=re-derived; cold=read; findings=0; not_checked=none; evidence=test"
+PNG_1X1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="
+)
+SVG_1X1 = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="#fff"/></svg>\n'
 
 
 def chapter_body(title: str = "测试章") -> str:
@@ -30,6 +35,10 @@ def chapter_body(title: str = "测试章") -> str:
 ### 2.1 一个函数
 
 函数把一段可复用的步骤起名字。**微例**：`len("abc")` 返回 3。
+
+![一张说明函数调用的示意图](../../figures/__ID__/sample.png)
+
+*图 1：函数定义与调用。*
 
 ### 2.2 一个调用
 
@@ -78,6 +87,7 @@ def chapter_body(title: str = "测试章") -> str:
 
 
 def set_body(workspace: Path, record_id: str, body: str) -> Path:
+    body = body.replace("__ID__", record_id)
     path = workspace / "library" / "entries" / f"{record_id}.md"
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -91,4 +101,9 @@ def set_body(workspace: Path, record_id: str, body: str) -> Path:
             for line in front
         ]
     path.write_text("\n".join(front) + "\n\n" + body, encoding="utf-8")
+    package = workspace / "figures" / record_id
+    package.mkdir(parents=True, exist_ok=True)
+    (package / "sample.png").write_bytes(PNG_1X1)
+    (package / "sample.svg").write_text(SVG_1X1, encoding="utf-8")
+    (package / "figures.py").write_text('"""Test figure generator."""\n', encoding="utf-8")
     return path

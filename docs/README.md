@@ -10,7 +10,7 @@ where a topic lives; every owner document or reference owns its exact rule.
 |---|---|
 | understand why this design is what it is | [explanation/philosophy.md](explanation/philosophy.md) |
 | understand why the tools are shaped this way | [explanation/tool-design.md](explanation/tool-design.md) |
-| understand check floor, quality bar, review and what `verified` means | [explanation/quality-model.md](explanation/quality-model.md) |
+| understand checks, the figure contract, the quality bar, review and what `verified` means | [explanation/quality-model.md](explanation/quality-model.md) |
 | learn the knowledge vocabulary in one page | [reference/concepts.md](reference/concepts.md) |
 | see what is still open | [roadmap.md](roadmap.md) |
 | understand why a past choice changed | [decisions/](decisions/) |
@@ -19,18 +19,24 @@ where a topic lives; every owner document or reference owns its exact rule.
 | look up the timestamp formats and their roles | [reference/time.md](reference/time.md) |
 | look up the ID format and ordering | [reference/ids.md](reference/ids.md) |
 | write, verify, revise or retire a knowledge entry | [how-to/write-a-knowledge-file.md](how-to/write-a-knowledge-file.md) |
+| make, rebuild or visually review a chapter figure | [how-to/make-a-figure.md](how-to/make-a-figure.md) |
 | check for or apply a template update | [how-to/apply-template-update.md](how-to/apply-template-update.md) |
-| follow the knowledge-lifecycle method | [knowledge-lifecycle SKILL.md](../.agents/skills/knowledge-lifecycle/SKILL.md) |
+| follow the chapter text and editorial method | [text-workflow SKILL.md](../.agents/skills/text-workflow/SKILL.md) |
+| follow the figure design and review method | [figure-workflow SKILL.md](../.agents/skills/figure-workflow/SKILL.md) |
 | use the state-transition-matrix method | [state-transition-matrix SKILL.md](../.agents/skills/state-transition-matrix/SKILL.md) |
-| read the chapter form, quality bar or review briefs | [chapter.md](../.agents/skills/knowledge-lifecycle/references/chapter.md), [quality.md](../.agents/skills/knowledge-lifecycle/references/quality.md), [review.md](../.agents/skills/knowledge-lifecycle/references/review.md) |
+| use the subagent-workflow method | [subagent-workflow SKILL.md](../.agents/skills/subagent-workflow/SKILL.md) |
+| read the chapter form, quality bar or review briefs | [chapter.md](../.agents/skills/text-workflow/references/chapter.md), [quality.md](../.agents/skills/text-workflow/references/quality.md), [review.md](../.agents/skills/text-workflow/references/review.md) |
+| read the figure design, style, engine or review references | [figure.md](../.agents/skills/figure-workflow/references/figure.md), [style.md](../.agents/skills/figure-workflow/references/style.md), [engines.md](../.agents/skills/figure-workflow/references/engines.md), [review.md](../.agents/skills/figure-workflow/references/review.md) |
 | look up the knowledge-entry protocol and state matrix | [tools/library/README.md](../tools/library/README.md), [protocol.toml](../tools/library/protocol.toml), [stm.md](../tools/library/stm.md) |
-| look up the chapter readiness contract | [tools/library/chapter.toml](../tools/library/chapter.toml) |
+| look up the chapter readiness contract and figure floor | [tools/library/chapter.toml](../tools/library/chapter.toml) |
 | look up the entry, journal and catalog contract | [tools/library/README.md](../tools/library/README.md) |
-| look up the update tool, cache layout or release contract | [../tools/update/README.md](../tools/update/README.md) |
+| look up the figure package, engine and check contract | [tools/figures/README.md](../tools/figures/README.md) |
+| look up the update tool, cache layout or release contract | [tools/update/README.md](../tools/update/README.md) |
 
-The chapter template, quality bar and review briefs are method assets in the
-`knowledge-lifecycle` skill, not docs pages. The docs explain the system; the skill is what an
-author or reviewer loads when acting; the tool owns the machine-checkable floor.
+The chapter template, quality bar and review briefs are method assets in the `text-workflow`
+skill; figure design, style, engines and visual review are method assets in the `figure-workflow`
+skill. They are not docs pages. The docs explain the system; the skill is what an author or
+reviewer loads when acting; the tools own the machine-checkable floors.
 
 ## Foundational decisions
 
@@ -45,8 +51,11 @@ shape without reading all of it, start with:
 - [0006 — citations are inline, not bibliography fields](decisions/0006-citations-are-inline-not-bibliography-fields.md)
 - [0007 — template releases use annotated tags and update snapshots](decisions/0007-template-releases-use-annotated-tags-and-update-snapshots.md)
 - [0008 — library holds entries, catalog and journal](decisions/0008-library-holds-entries-catalog-and-journal.md)
-- [0009 — knowledge entries have a verified lifecycle](decisions/0009-knowledge-entries-have-a-verified-lifecycle.md)
-- [0010 — chapters follow a textbook form and a quality gate](decisions/0010-chapters-follow-a-textbook-form-and-a-quality-gate.md)
+- [0009 — knowledge entries have a verified lifecycle](decisions/0009-knowledge-entries-have-a-verified-lifecycle.md) — digest scope extended by 0012
+- [0010 — chapters follow a textbook form and a quality gate](decisions/0010-chapters-follow-a-textbook-form-and-a-quality-gate.md) — workflow names updated by 0013
+- [0011 — figures are generated dual-engine chapter assets](decisions/0011-figures-are-generated-dual-engine-chapter-assets.md)
+- [0012 — verified chapters bind their figure package](decisions/0012-verified-chapters-bind-their-figure-package.md)
+- [0013 — text and figure workflows are separate skills](decisions/0013-text-and-figure-workflows-are-separate-skills.md)
 
 ## Type directories
 

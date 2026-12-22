@@ -69,6 +69,6 @@ calls. No tool formats time itself.
 The old knowledge workspace stored a UTC `created` timestamp beside the ID and a date-only
 `checked` field for review. Both were dropped for this library: `created` repeated the ID's UTC
 stamp, and `checked` belonged to an owner acceptance flow that no longer exists. `updated_at` is
-an instant and therefore uses the full host-offset timestamp, not a date. v0.2 does not revive a
-date field: verification is a journal event with its own `at` and a body digest, not a field in
-the entry.
+an instant and therefore uses the full host-offset timestamp, not a date. v0.3 does not revive a
+date field: verification is a journal event with its own `at` and a chapter material digest, not a
+field in the entry.

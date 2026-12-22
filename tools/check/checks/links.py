@@ -8,6 +8,27 @@ from pathlib import Path
 import lib
 
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+INLINE_CODE = re.compile(r"`+[^`\n]*`+")
+
+
+def _authored_markdown(text: str) -> str:
+    """Drop fenced blocks and inline code; their brackets are examples, not links."""
+    lines: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if fence is not None:
+            if stripped.startswith(fence):
+                fence = None
+            continue
+        if stripped.startswith("```"):
+            fence = "```"
+            continue
+        if stripped.startswith("~~~"):
+            fence = "~~~"
+            continue
+        lines.append(line)
+    return INLINE_CODE.sub("", "\n".join(lines))
 
 
 def _pages() -> list[Path]:
@@ -20,7 +41,7 @@ def _pages() -> list[Path]:
 def _link_problems(page: Path) -> list[str]:
     problems: list[str] = []
     where = page.relative_to(lib.ROOT).as_posix()
-    text = page.read_text(encoding="utf-8", errors="replace")
+    text = _authored_markdown(page.read_text(encoding="utf-8", errors="replace"))
     for target in LINK.findall(text):
         target = target.strip().strip("<>")
         if not target or target.startswith(("http://", "https://", "mailto:", "#")):

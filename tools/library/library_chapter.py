@@ -11,9 +11,7 @@ from pathlib import Path
 import lib
 
 CONTRACT_PATH = Path(__file__).resolve().parent / "chapter.toml"
-IMAGE_RE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
-INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
 
 
 def _fail(message: str) -> None:
@@ -69,6 +67,12 @@ def load_contract(path: Path | None = None) -> dict:
         _fail("placeholders.forbidden must be a list")
     if not all(isinstance(item, str) and item for item in placeholders["forbidden"]):
         _fail("placeholders.forbidden must contain non-empty strings")
+    figures = data.get("figures")
+    if not isinstance(figures, dict):
+        _fail("figures table is required")
+    minimum = figures.get("minimum")
+    if isinstance(minimum, bool) or not isinstance(minimum, int) or minimum < 0:
+        _fail("figures.minimum must be a non-negative integer")
     return data
 
 
@@ -101,9 +105,8 @@ def _text_without_fences(lines: list[str]) -> str:
 
 
 def _plain_text(text: str) -> str:
-    """Drop fenced blocks and inline code spans from text before marker scans."""
-    without_fences = "\n".join(line for _, line in _outside_fences(text.splitlines()))
-    return INLINE_CODE_RE.sub("", without_fences)
+    """Drop comments, code blocks and inline code spans before marker/image scans."""
+    return lib.markdown_visible(text)
 
 
 def section_heading(section: dict) -> str:
@@ -122,6 +125,18 @@ def _duplicates(values: list[int]) -> list[int]:
             repeated.add(value)
         seen.add(value)
     return sorted(repeated)
+
+
+def _italic_caption(line: str) -> bool:
+    line = line.strip()
+    if len(line) < 3:
+        return False
+    for marker in ("*", "_"):
+        if line.startswith(marker * 2) or line.endswith(marker * 2):
+            continue
+        if line.startswith(marker) and line.endswith(marker):
+            return True
+    return False
 
 
 def _local_target_problem(record_path: Path | None, target: str, kind: str) -> str | None:
@@ -255,10 +270,26 @@ def readiness_problems(body: str, contract: dict, record_path: Path | None = Non
             problems.append(f"placeholder {token!r} is still present")
 
     text = plain_body
-    for match in IMAGE_RE.finditer(text):
+    image_count = 0
+    for match in lib.MARKDOWN_IMAGE_RE.finditer(text):
         alt, target = match.group(1).strip(), match.group(2).strip()
         if not alt:
             problems.append(f"image without alt text: {target}")
+        if record_path is None:
+            # The prose template is not a record yet; its placeholder counts as the shape.
+            if target.strip().strip("<>").split("#", 1)[0].startswith("../../figures/"):
+                image_count += 1
+        else:
+            _name, figure_problem = lib.figure_image_problem(record_path.stem, target)
+            if figure_problem:
+                problems.append(figure_problem)
+            else:
+                raw = target.strip().strip("<>").split("#", 1)[0]
+                candidate = (record_path.parent / raw).resolve()
+                if candidate.is_file():
+                    image_count += 1
+                else:
+                    problems.append(f"image target is missing or not a file: {target}")
         target_problem = _local_target_problem(record_path, target, "image")
         if target_problem:
             problems.append(target_problem)
@@ -267,8 +298,15 @@ def readiness_problems(body: str, contract: dict, record_path: Path | None = Non
             lines = text.splitlines()
             line_index = text.count("\n", 0, match.start())
             following = next((line.strip() for line in lines[line_index + 1 :] if line.strip()), "")
-            if not (following.startswith("*") or following.startswith("_")):
+            if not _italic_caption(following):
                 problems.append(f"image needs an italic caption line after it: {target}")
+
+    problems.extend(lib.markdown_image_syntax_issues(body))
+    minimum_figures = contract["figures"]["minimum"]
+    if image_count < minimum_figures:
+        problems.append(
+            f"chapter needs at least {minimum_figures} generated figure(s); found {image_count}"
+        )
 
     for match in LINK_RE.finditer(text):
         target = match.group(1).strip()

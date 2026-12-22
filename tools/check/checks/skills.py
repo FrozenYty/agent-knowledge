@@ -9,7 +9,9 @@ import lib
 
 SKILLS = lib.ROOT / ".agents" / "skills"
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
+FIGURE_PLACEHOLDER_RE = re.compile(r"\.\./\.\./figures/<[^>\n]+>/<[^>\n]+>\.png")
 RESOURCE_DIRS = {"references", "scripts", "assets"}
 FILL = "<!-- fill:"
 REQUIRED = ["When to use", "When not to use", "Before you start", "Method", "Done when", "Failure modes"]
@@ -153,15 +155,37 @@ def _description_problems(text: str) -> list[str]:
     return []
 
 
+def _authored_markdown(text: str) -> str:
+    """Ignore code examples when checking resource links."""
+    lines: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        if fence is not None:
+            if stripped.startswith(fence):
+                fence = None
+            continue
+        if stripped.startswith("```"):
+            fence = "```"
+            continue
+        if stripped.startswith("~~~"):
+            fence = "~~~"
+            continue
+        lines.append(line)
+    return INLINE_CODE_RE.sub("", "\n".join(lines))
+
+
 def _link_problems(skill_dir: Path, body: str, base: Path | None = None) -> list[str]:
     problems: list[str] = []
     base = base or skill_dir
-    for target in LINK_RE.findall(body):
+    for target in LINK_RE.findall(_authored_markdown(body)):
         target = target.strip()
         if target.startswith(("#", "http://", "https://", "mailto:")):
             continue
         raw = target.split("#", 1)[0]
         if not raw:
+            continue
+        if FIGURE_PLACEHOLDER_RE.fullmatch(raw):
             continue
         if raw.startswith(("/", "\\")):
             problems.append(f"SKILL-17 absolute link is not portable: {target}")

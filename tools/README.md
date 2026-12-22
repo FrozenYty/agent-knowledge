@@ -73,6 +73,9 @@ checks every tool's owner README; `ARCH-3` checks config table and prefix-group 
 - The owner's area classes live in the owning area. `library` owns `library/entries/` (authored
   knowledge entries), `library/catalog/` (generated views) and `library/journal/` (append-only
   editorial events); there is no independent catalog tool and no second state store.
+- `figures` owns `figures/`: one instance-owned package per live knowledge entry
+  (`figures/<KNW…>/`), holding its generator, PNG/SVG outputs and optional `.drawio` source.
+  The area is a separate asset class, not a library projection, and has no lifecycle or catalog.
 - Generated views carry a marker and are validated by their owner; no reader edits them.
 - A tool's check owns the rules of its area; repository-wide contracts that no single tool owns
   live in `tools/check/`.

@@ -3,9 +3,10 @@
 The workspace is a small set of tools over one checkout. It inherits the agent-workspace habit of
 locating every durable fact in exactly one owned area, but it is not a workbench: there are no
 tasks, handoffs, succession records or session registry. The durable fact is the knowledge
-library itself, with one editorial lifecycle owned by the library that needs it.
+library itself, with one editorial lifecycle owned by the library that needs it; its generated
+figures are a second, separate kind of durable material with their own owner.
 
-## One engine, five tools
+## One engine, six tools
 
 `tools/tools.py` discovers `tools/*/tool.toml`, validates the manifest, builds the command tree
 and dispatches. `tools/lib.py` holds the shared host-independent vocabulary: RFC 3339 time, the
@@ -18,11 +19,13 @@ A tool owns:
 - the rules that hold only for its entries.
 
 The kernel knows no tool by name. A new tool inserts by declaring a manifest and a name; a new
-knowledge view is a function on the library, not a new database. A manifest may also declare a
-protocol file; the kernel validates that declaration and the file's presence without becoming a
-generic state engine. The owning tool defines and checks the protocol.
+knowledge view is a function on the library, not a new database. `figures` arrived in v0.3 exactly
+that way: a new manifest, a new area and new checks, with no kernel special case. A manifest may
+also declare a protocol file; the kernel validates that declaration and the file's presence without
+becoming a generic state engine. The owning tool defines and checks the protocol. The canonical
+order in v0.3 is `host`, `check`, `figures`, `library`, `tmp`, `update`.
 
-## One area, three classes
+## One knowledge area, three classes
 
 `library` owns one area and both sides of the authored/generated line:
 
@@ -37,16 +40,66 @@ check failure, not something a reader should fix. The generated marker, freshnes
 view-owned ordering follow the family's view contract.
 
 The journal is an event log, not a second record store: it holds IDs, event names, host-offset
-times, body digests and short notes, and it is appended only through lifecycle commands. The
-catalog groups entries by the journal fold; `contents.md` and `index.md` show all three states,
-while topic pages and `terms.md` list only `verified` entries. There is no hand-maintained index
-and no separate catalog tool or database.
+times, chapter material digests and short notes, and it is appended only through lifecycle
+commands. The catalog groups entries by the journal fold; `contents.md` and `index.md` show all
+three states, while topic pages and `terms.md` list only `verified` entries. There is no
+hand-maintained index and no separate catalog tool or database.
+
+## A second area for generated figures
+
+`figures` owns a separate asset area, `figures/`. It is not a fourth class directory inside
+`library/`; that area remains entries, catalog and journal. A figure package is
+`figures/<KNW…>/`, one flat directory per live entry and keyed by the entry's immutable ID. It
+contains one `figures.py` generator, a PNG and an SVG for every lowercase-hyphenated figure stem,
+and an optional matching `.drawio` source. The packages are instance-owned; `tools/figures/` and
+its helpers are template-owned. The chapter embeds only the PNG through a relative Markdown image
+inside its own package; the generator, SVG and source stay with it as reproducibility and editing
+artifacts. The full package and check contract is
+[tools/figures/README.md](../../tools/figures/README.md).
+
+Two engines share one semantic style, chosen by the figure's job rather than by taste:
+
+| Figure's job | Engine | Source and outputs |
+|---|---|---|
+| Data plot, formula-driven geometry, simple annotated schematic | matplotlib | `figures.py` calls `tools/figures/figure_style.py`; PNG and editable SVG |
+| Layered structure — block diagram, pipeline, state machine, architecture | draw.io + ELK | semantic `<stem>.drawio` plus a small `figures.py` wrapper; `figure_drawio.py` exports PNG/SVG and writes the laid-out XML back to the source |
+| Geometry-critical — mechanism, construction, force/velocity layout | draw.io with `layout=None`, or formula-driven matplotlib | authored coordinates exported as written; no layout engine moves the construction |
+
+Matplotlib is the default for numerical figures and gives exact control of data coordinates.
+draw.io gives a real graph model and ELK layout for layered structures that hand-positioned
+schematics do not generalise; the hand-positioned class exists because a layout engine must never
+silently move geometry that carries the message. The helpers are two small shared modules, not a
+plugin framework; a third engine would need its own design. `figure_style.py` supplies the
+Okabe-Ito semantic roles, neutral ink, tints, type/line hierarchy, CJK font selection, a 7.4-inch
+normal width and 240 dpi PNG plus editable SVG for matplotlib. draw.io sources must author the
+same role palette, ink, type and CJK family explicitly; `figure_drawio.py` only runs layout and
+exports. The `figure-workflow` skill owns the choice guide, visual system and review; the modules
+reduce the cost of applying the matplotlib half and of exporting the draw.io half.
+
+The build seam is explicit. `figures new <KNW…>` scaffolds the generator for a live entry and does
+not create a placeholder figure. `figures build [<KNW…>]` runs the generator from the repository
+root and needs local matplotlib/numpy for plots and the draw.io desktop CLI only for `.drawio`
+sources. `figures check` is static and read-only: package shape, allowed files, PNG/SVG pairs,
+vector integrity, references and chapter ownership (`FIG-1`…`FIG-5`), with no engine and no build.
+It runs inside the aggregate gate; `build` does not. The draw.io CLI is located through
+`[tools.figures].drawio` in the instance `config.toml`, then `DRAWIO_EXE`, then `drawio` or
+`draw.io` on `PATH`; a missing CLI fails only the affected build, and no template code carries a
+machine path.
+
+A figure is chapter material, not an independently verified record. There is no figure lifecycle,
+figure catalog, approval queue or attachment store. What makes the package part of the chapter is
+the floor and the material digest described below: `tools/library/chapter.toml` requires at least
+one figure (`[figures] minimum = 1`), and `library verify` binds every package file to the chapter.
+`figures check` proves the artifact contract; whether the figure carries its claim, matches the
+worked example and is readable is judged by the author's open-PNG review and the independent
+figure review in the `figure-workflow` skill.
 
 ## One protocol, owned by the library
 
 The knowledge loop has an editorial lifecycle, so the kernel supports a single protocol file —
 but the protocol belongs to the library, not to a generic layer. `tools/library/tool.toml`
-declares `protocol = "protocol.toml"`; every other tool declares `protocol = "none"`.
+declares `protocol = "protocol.toml"`; every other tool, including `figures`, declares
+`protocol = "none"`.
 
 - `tools/library/protocol.toml` names the protocol `knowledge-entry`, its three states
   (`drafted`, `verified`, `retired`), four events (`verify`, `revise`, `retire`, `restore`),
@@ -54,55 +107,80 @@ declares `protocol = "protocol.toml"`; every other tool declares `protocol = "no
 - `tools/library/stm.md` is the complete event-by-state matrix. The
   `state-transition-matrix` skill is the method used to write and inspect it; the library's
   check parses it. The skill is not a runtime.
-- `tools/library/chapter.toml` is the machine-readable chapter skeleton. `library check` and
-  `library verify` use it for readiness; a pytest fixture compares it with the human-facing
-  chapter form in the skill, so the runtime check never reads `.agents/`.
+- `tools/library/chapter.toml` is the machine-readable chapter skeleton, now including the
+  `[figures] minimum = 1` floor. `library check` and `library verify` use it for readiness; a
+  pytest fixture compares it with the human-facing chapter form in the skill, so the runtime check
+  never reads `.agents/`.
 
-State is the fold of journal rows, not a field. The canonical body digest binds `verify` and
-`retire` to an exact text; frontmatter edits and `library touch` do not change it. `verify` may
-be repeated on a verified entry as a self-transition, so re-verifying a changed body needs no
-ceremonial reopen. `revise` returns a verified entry to drafting with a reason; `retire` keeps
-the entry for history; `restore` returns it to drafting without restoring verification.
+State is the fold of journal rows, not a field. The **chapter material digest** binds `verify` and
+`retire` to exact material: for an entry without a figure package it is the canonical body digest;
+with a package it is SHA-256 over a versioned material prefix, the body digest, and every file in
+`figures/<ID>/` sorted by relative path and read as bytes. PNG, SVG, generator and `.drawio` source
+are all covered. Frontmatter edits and `library touch` do not change the body digest; any body or
+figure change does. A verified chapter whose material no longer matches is `changed since
+verified` once the catalog is refreshed, and `library index` is what refreshes it; a retired
+chapter whose material no longer matches its recorded digest is a problem. `verify` may be repeated
+on a verified entry as a self-transition, so re-verifying changed material needs no ceremonial
+reopen. `revise` returns a verified entry to drafting with a reason; `retire` keeps the entry for
+history; `restore` returns it to drafting without restoring verification. The digest scope and
+figure floor are [ADR 0012](../decisions/0012-verified-chapters-bind-their-figure-package.md).
 
 Why not a generic engine or an acceptance queue? One fixed lifecycle does not pay for a state
-platform, task states or a session registry. A quality gate is evidence about a body, so
+platform, task states or a session registry. A quality gate is evidence about material, so
 `library verify` records a passed review; owner acceptance would be a second truth beside that
 evidence and a bottleneck. The owner still reads verified entries and can ask for revision or
-retire them — through `revise` and `retire`, not through an `accept` command.
+retire them — through `revise` and `retire`, not through an `accept` command. For the same reason
+figures have no state of their own: the chapter gate covers them.
 
 ## Skills are methods, not tools
 
-`.agents/skills/` holds template-owned method assets. `knowledge-lifecycle` contains the chapter
-form, the quality bar, the verifier and cold-reader briefs, and the workflow that ends in
-`library verify --note`. `state-transition-matrix` is a generic basic skill for writing a
-complete event-by-state matrix, used for `stm.md`; it is not a knowledge-lifecycle resource.
-`subagent-workflow` is a generic basic skill for delegating independent work to subagents,
-keeping write scopes disjoint, reviewing evidence and integrating as lead. It is not a
-knowledge-lifecycle resource and creates no tool, area, task, handoff or state record; when a
-chapter review is delegated, the acceptance remains `quality.md` and `review.md`.
+`.agents/skills/` holds four template-owned method assets, none of them a tool:
 
-A skill is discovered by the harness, owns no area, declares no commands and never enables a
-tool. Judgment lives in the skill; mechanical facts live in the owning tool's check. The template
-and rubric live with the skill so they travel with the method that uses them; docs describe the
-design and do not duplicate them.
+- `text-workflow` holds the chapter form, the quality bar, the verifier and cold-reader briefs,
+  and the editorial workflow that ends in `library verify --note`. It is the renamed v0.2
+  `knowledge-lifecycle` and also owns the figure's placement, caption and alt text as chapter text.
+- `figure-workflow` holds figure design, role and engine choice, generation and build mechanics,
+  the shared visual style, the author's open-PNG check, and the figure-specific review briefs and
+  evidence. It works in `figures/<ID>/` and returns mismatches in caption, alt or placement to the
+  `text-workflow` author.
+- `state-transition-matrix` is a generic basic skill for writing a complete event-by-state matrix,
+  used for `stm.md`; it is not a chapter-workflow resource.
+- `subagent-workflow` is a generic basic skill for delegating independent work to subagents,
+  keeping write scopes disjoint, reviewing evidence and integrating as lead. It creates no tool,
+  area, task, handoff or state record; when a chapter review is delegated, the acceptance remains
+  `quality.md` and `review.md`.
+
+The two chapter skills meet at the chapter and its one gate: the figure review uses the same
+verifier and cold-reader passes, and its evidence goes into the same `library verify --note`. There
+is no umbrella skill and no separate figure review pass, state or queue. A skill is discovered by
+the harness, owns no area, declares no commands and never enables a tool. Judgment lives in the
+skill; mechanical facts live in the owning tool's check. The template and rubric live with the
+skill so they travel with the method that uses them; docs describe the design and do not duplicate
+them. `tools/library/chapter.toml` and the `figures` check rules are the machine floors; the style
+modules are shared code, not a method.
 
 ## What is deliberately absent
 
 - **No generic state tool, task/handoff/succession protocols or session registry.** `library`
   owns one fixed protocol; the library, git and the journal are the history.
 - **No owner acceptance, submitted state or review queue.** `verified` is a recorded quality
-  gate for a body digest, not approval. `accept` and `submit` commands do not exist.
-- **No revision packets, revision tokens or mutable ledger.** An append-only journal and body
-  digest carry the editorial history; an evidence directory is deferred until it is designed.
+  gate for chapter material, not approval. `accept` and `submit` commands do not exist.
+- **No revision packets, revision tokens or mutable ledger.** An append-only journal and chapter
+  material digest carry the editorial history; an evidence directory is deferred until it is
+  designed.
 - **No delete or purge command.** Withdrawing knowledge is `retire`, which keeps the entry and
   its history; `restore` opens a new draft. An entry with journal history is never physically
   deleted.
+- **No figure lifecycle, figure catalog, figure approval queue, screenshot import or attachment
+  store.** Figures are generated chapter material bound to the chapter's verification.
+  Non-generated evidence and attachments remain a later design. `figures check` verifies
+  artifacts, not beauty; visual quality is judged by opening the PNG and by the figure review.
 - **No score, levels or finding quotas.** The quality bar is pass/fail with findings.
 - **No optional tools and no second index.** Every tool serves the knowledge loop; topics and
   terms are views of entries, not maintained lists; the root is authored-only and the generated
   home lives under `library/catalog/`.
-- **No template or rubric in docs.** They are method assets in the skill; the machine floor is
-  in `tools/library/chapter.toml`.
+- **No template or rubric in docs.** They are method assets in the two chapter skills; the
+  machine floors are in `tools/library/chapter.toml` and `tools/figures/`.
 
 `update` is the exception that proves the ownership rule: it owns no records and no area. It
 reads local `VERSION`, the configured release source and release tags, then writes only the
@@ -114,11 +192,19 @@ out of scope.
 Each tool returns problems for its own area. `python tools/tools.py check` aggregates them and
 owns repository-wide contracts (docs layout, links, caches, tool order). The aggregate gate
 shows problems only. `python tools/tools.py library check` shows problems and notes: a drafted
-chapter's missing readiness is a note that does not turn the aggregate gate red, while the same
-gap in a `verified` entry is a problem. `library verify` runs strict readiness and writes no
-event when it fails. A verified body that changed is a `changed since verified` note once the
-catalog is fresh; a stale catalog is still a problem, repaired with `library index`.
+chapter's missing readiness — including a missing figure — is a note that does not turn the
+aggregate gate red, while the same gap in a `verified` entry is a problem. `library verify` runs
+strict readiness (the figure floor included) and writes no event when it fails. A verified chapter
+whose body or figure package changed is a `changed since verified` note once the catalog is fresh;
+a stale catalog is still a problem, repaired with `library index`. A retired chapter whose material
+no longer matches its recorded digest is a problem.
+
+`figures check` adds its static rules to the aggregate gate: package shape, allowed files, PNG/SVG
+pairs, `.drawio` exports, SVG vector integrity, path ownership and references. It never runs a
+generator or engine. `figures build` is a local step and its failures do not make `check` red; it
+writes artifacts but never edits chapter text or library state.
 
 A check is read-only; its findings are reported, never repaired silently. A green result is
 evidence only for the rules that ran and is a floor, not a certificate that a chapter teaches
-well; the quality gate is the recorded review behind `verify`.
+well; the quality gate is the recorded review behind `verify`, and the figure review is part of
+that gate.

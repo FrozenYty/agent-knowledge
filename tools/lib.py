@@ -28,6 +28,9 @@ ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 CJK = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 STAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$")
 ID_SUFFIX_RE = re.compile(r"^[A-Z0-9]{3}\d{8}T\d{6}Z([0-9A-Z]{4})$")
+INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
+MARKDOWN_IMAGE_RE = re.compile(r"(?<!\\)!\[([^\]]*)\]\(\s*(<[^>\n]+>|[^)\n]+?)\s*\)")
+FIGURE_STEM_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SUFFIX_BASE = len(ALPHABET)
 SUFFIX_MAX = SUFFIX_BASE**4 - 1
 SUFFIX_WINDOW = 4096
@@ -210,6 +213,72 @@ def parse_markdown(text: str) -> tuple[dict, str]:
         index += 1
     body = "\n".join(lines[end + 1 :]).lstrip("\n")
     return fields, body
+
+
+def markdown_visible(text: str) -> str:
+    """Return the Markdown a reader can see: no comments, code blocks or inline code.
+
+    This is deliberately a small, deterministic normalizer for chapter image and marker
+    scans, not a general Markdown parser. It removes HTML comments (including multi-line),
+    fenced code, indented code lines and inline code spans. The chapter form embeds figures
+    as inline images, so image-like text inside those regions is not a figure.
+    """
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    if "<!--" in text:
+        text = text.split("<!--", 1)[0]
+    lines: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines():
+        stripped = line.lstrip(" \t")
+        if fence is not None:
+            if stripped.startswith(fence):
+                fence = None
+            continue
+        if stripped.startswith("```"):
+            fence = "```"
+            continue
+        if stripped.startswith("~~~"):
+            fence = "~~~"
+            continue
+        if line.startswith("\t") or line.startswith("    "):
+            continue
+        lines.append(line)
+    return INLINE_CODE_RE.sub("", "\n".join(lines))
+
+
+def markdown_image_syntax_issues(text: str) -> list[str]:
+    """Describe image syntax the chapter form does not accept or cannot validate.
+
+    Inline Markdown images are validated by the caller. Reference-style images and raw HTML
+    ``<img>`` tags would otherwise bypass the figure-package rule, so they are findings.
+    """
+    visible = markdown_visible(text)
+    residual = MARKDOWN_IMAGE_RE.sub("", visible)
+    issues: list[str] = []
+    if re.search(r"(?<!\\)!\[", residual):
+        issues.append("unsupported image syntax: use an inline Markdown image ![alt](../../figures/<ID>/<stem>.png)")
+    if re.search(r"<img\b", visible, flags=re.IGNORECASE):
+        issues.append("raw HTML <img> is not allowed in a chapter; use an inline Markdown figure image")
+    return issues
+
+
+def figure_image_problem(entry_id: str, target: str) -> tuple[str | None, str | None]:
+    """Return (filename, problem) for a chapter image target.
+
+    A generated chapter figure is one flat PNG in the entry's own package. SVG, generators,
+    nested paths, another entry's package and external URLs are not chapter image targets.
+    """
+    prefix = f"../../figures/{entry_id}/"
+    value = target.strip().strip("<>").strip()
+    raw = value.split("#", 1)[0].strip()
+    if not raw or raw.startswith(("http://", "https://", "data:", "mailto:")) or not raw.startswith(prefix):
+        return None, f"image must be a generated figure under {prefix}<stem>.png: {target}"
+    name = raw[len(prefix) :]
+    if "/" in name or "\\" in name or not name.endswith(".png"):
+        return None, f"image must name one lowercase-hyphenated <stem>.png in its own package: {target}"
+    if not FIGURE_STEM_RE.fullmatch(name[:-4]):
+        return None, f"image stem must be lowercase-hyphenated: {target}"
+    return name, None
 
 
 def _render_value(value: object) -> str:

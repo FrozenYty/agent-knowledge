@@ -16,7 +16,7 @@ mutates = true
 
 [[commands]]
 path = ["verify"]
-summary = "Check chapter readiness, record a quality-gate pass for the current body digest and verify the entry."
+summary = "Check chapter readiness, record a quality-gate pass for the current chapter material digest and verify the entry."
 mutates = true
 
 [[commands]]
@@ -26,7 +26,7 @@ mutates = true
 
 [[commands]]
 path = ["retire"]
-summary = "Withdraw an entry with a reason and record its current body digest."
+summary = "Withdraw an entry with a reason and record its current chapter material digest."
 mutates = true
 
 [[commands]]

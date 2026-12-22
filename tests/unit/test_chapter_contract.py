@@ -13,7 +13,7 @@ from tests.library_support import chapter_body  # noqa: E402
 
 def test_chapter_contract_matches_the_skill_template():
     contract = library_chapter.load_contract()
-    template = ROOT / ".agents" / "skills" / "knowledge-lifecycle" / "references" / "chapter.md"
+    template = ROOT / ".agents" / "skills" / "text-workflow" / "references" / "chapter.md"
     source = template.read_text(encoding="utf-8")
     headings, labels = library_chapter.chapter_md_shape(source)
     assert headings == [library_chapter.section_heading(section) for section in contract["sections"]]

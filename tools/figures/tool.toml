@@ -1,0 +1,25 @@
+schema = 1
+name = "figures"
+summary = "Generated figure packages for knowledge chapters: dual-engine build and static checks."
+entry = "figures.py"
+protocol = "none"
+
+[[commands]]
+path = ["new"]
+summary = "Create a figure package scaffold for a live knowledge entry."
+mutates = true
+
+[[commands]]
+path = ["build"]
+summary = "Run chapter figure generators and write PNG/SVG outputs."
+mutates = true
+
+[[commands]]
+path = ["list"]
+summary = "List figure packages and their figure stems."
+mutates = false
+
+[[commands]]
+path = ["check"]
+summary = "Statically validate figure packages, outputs and chapter references."
+mutates = false

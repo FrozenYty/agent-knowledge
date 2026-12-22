@@ -34,10 +34,10 @@ It refuses the path that changes when the reader's understanding changes.
 
 An entry's editorial state is the fold of an append-only journal: `drafted`, `verified` or
 `retired`, moved by `verify`, `revise`, `retire` and `restore`. A field can disagree with the
-history; a fold cannot. Verification is bound to the body digest, so it says exactly which text
-passed; editing the body makes that claim visible as drift until the entry is verified again.
-Retirement ends reliance, not history — the file and the journal row remain, and `restore` can
-open a new draft.
+history; a fold cannot. Verification is bound to the chapter material digest — the body and its
+figure package — so it says exactly which text and figures passed; editing either makes that
+claim visible as drift until the entry is verified again. Retirement ends reliance, not history —
+the file and the journal row remain, and `restore` can open a new draft.
 
 It refuses the status field that pins a moving truth.
 
@@ -46,8 +46,9 @@ It refuses the status field that pins a moving truth.
 Mechanical readiness checks the skeleton; it cannot tell whether a reader learns. The quality
 gate adds independent review: a verifier recomputes examples and answers from the prompt and
 sources; a cold reader tries to learn from only what the chapter declares. The gate returns pass
-or fail with findings, not a number. `verified` records that the body at a digest passed; it does
-not make the claims true, and it does not make the owner accept the entry.
+or fail with findings, not a number. `verified` records that the chapter material at a digest —
+body and figure package — passed; it does not make the claims true, and it does not make the
+owner accept the entry.
 
 It refuses the green result that claims more than it verified.
 
@@ -64,8 +65,8 @@ It refuses the edit at the centre.
 
 A boundary is made for the changes still to come, not for the size of today's data. Make the next
 entry, topic or figure addition local; do not build empty rooms for a future that has not
-arrived. There are no revision packets, no evidence directory, no exemplar corpus and no figure
-pipeline before their designs exist.
+arrived. The figure pipeline arrived only after its design did; there are still no revision
+packets, no evidence directory, no exemplar corpus and no attachment store.
 
 It refuses the structure that only fits the present.
 

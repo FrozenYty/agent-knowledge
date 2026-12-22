@@ -372,7 +372,7 @@ def test_retired_body_and_reason_integrity(workspace):
     checked = run_ws(workspace, "library", "check")
     assert checked.returncode == 1
     assert "JRN-3" in checked.stdout
-    assert "retired body" in checked.stdout
+    assert "retired chapter material" in checked.stdout
     assert run_ws(workspace, "library", "restore", record_id).ok
     assert run_ws(workspace, "library", "check").ok
 

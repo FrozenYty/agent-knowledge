@@ -1,6 +1,7 @@
 # IDs — format and ordering
 
-An ID is a fixed-shape knowledge entry key and the ordering key inside `library/entries/`:
+An ID is a fixed-shape knowledge entry key and the ordering key inside `library/entries/`. The same
+ID names the entry's figure package directory, `figures/<ID>/`:
 
 ```text
 KNW20261218T213000Z0ABC
@@ -51,7 +52,8 @@ Prefixes are declared in `config.toml` under `[ids.prefixes.<tool>]`:
 `KNW` is allocated by `library new` and is the filename stem of a knowledge entry at
 `library/entries/<KNW…>.md`. It is never typed by hand; reusing or editing an ID is a migration,
 not a rename. Journal rows refer to entries by the same ID, and the ID is never reused: a retired
-entry keeps its file and its ID.
+entry keeps its file and its ID. A figure package is `figures/<KNW…>/`, named by the same ID; it is
+never renamed or moved on retitle, and it must belong to a live entry (`figures check`, `FIG-2`).
 
 ## Boundaries
 

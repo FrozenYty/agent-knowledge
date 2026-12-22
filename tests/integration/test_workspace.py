@@ -15,7 +15,7 @@ def test_spec_exposes_tools_in_canonical_order(workspace):
     import json
 
     tools = [tool["name"] for tool in json.loads(result.stdout)["tools"]]
-    assert tools == ["host", "check", "library", "tmp", "update"]
+    assert tools == ["host", "check", "figures", "library", "tmp", "update"]
 
 
 def test_host_check_reports_no_failures(workspace):

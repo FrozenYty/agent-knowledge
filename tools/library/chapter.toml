@@ -67,3 +67,6 @@ exercise_answer = '\*\*(\d+)\.\*\*'
 
 [placeholders]
 forbidden = ["TODO", "TBD"]
+
+[figures]
+minimum = 1

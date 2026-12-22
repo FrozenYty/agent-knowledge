@@ -19,5 +19,9 @@ KNW = "knowledge"
 SCR = "scratch"
 
 # Tool settings follow the canonical tool order.
+[tools.figures]
+# Optional local draw.io CLI path for structural figures; DRAWIO_EXE and PATH are fallbacks.
+# drawio = "D:/path/to/drawio.exe"
+
 [tools.update]
 source = "https://github.com/FrozenYty/agent-knowledge"

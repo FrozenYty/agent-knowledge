@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from datetime import datetime
@@ -24,6 +25,7 @@ ENTRIES = LIBRARY / "entries"
 CATALOG = LIBRARY / "catalog"
 JOURNAL = LIBRARY / "journal"
 JOURNAL_EVENTS = JOURNAL / "events.tsv"
+FIGURES = lib.ROOT / "figures"
 LOCK = lib.ROOT / "tmp" / "cache" / "library" / "library.lock"
 PROTOCOL = Path(__file__).resolve().parent / "protocol.toml"
 STM = Path(__file__).resolve().parent / "stm.md"
@@ -55,6 +57,36 @@ def _valid_id(value: object) -> bool:
     except (ValueError, lib.WorkspaceError):
         return False
     return True
+
+
+def _chapter_digest(record: dict) -> str:
+    """Digest the reader-visible chapter: Markdown body plus its figure package.
+
+    Entries without a figure package or with an empty package keep the v0.2 body-only digest.
+    With figures, every file in ``figures/<ID>/`` is bound (outputs, generator and editable
+    sources), so a changed image or source invalidates ``verified`` until re-verification.
+    """
+    base = lifecycle.body_digest(record["body"])
+    package = FIGURES / record["id"]
+    if not package.is_dir():
+        return base
+    files = sorted(
+        (path for path in package.rglob("*") if path.is_file()),
+        key=lambda path: path.relative_to(package).as_posix(),
+    )
+    if not files:
+        return base
+    digest = hashlib.sha256()
+    digest.update(b"knowledge-chapter-material-v1\0")
+    digest.update(base.encode("ascii"))
+    digest.update(b"\0")
+    for path in files:
+        relative = path.relative_to(package).as_posix()
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return "sha256:" + digest.hexdigest()
 
 
 def _text(value: object, field: str, where: str, *, nonempty: bool = True) -> str:
@@ -197,15 +229,14 @@ def _state_context() -> tuple[list[dict], list[dict], dict[str, str], list[str]]
     for record in records:
         state = states.get(record["id"], "drafted")
         last = latest.get(record["id"])
+        digest = _chapter_digest(record)
         verified_at = last["at"] if last and state == "verified" and last["event"] == "verify" else None
-        changed = bool(
-            state == "verified" and last and last["digest"] != lifecycle.body_digest(record["body"])
-        )
+        changed = bool(state == "verified" and last and last["digest"] != digest)
         item = dict(record)
         retired_digest_matches = True
         retired_reason_valid = True
         if state == "retired" and last and last["event"] == "retire":
-            retired_digest_matches = last["digest"] == lifecycle.body_digest(record["body"])
+            retired_digest_matches = last["digest"] == digest
             retired_reason_valid = lifecycle.retire_reason(last["note"]) is not None
         item.update(
             state=state,
@@ -310,7 +341,7 @@ def check(ctx) -> list[str]:
             continue
         where = record["path"].relative_to(lib.ROOT).as_posix()
         if not record["retired_digest_matches"]:
-            problems.append(_problem(where, "JRN-3", "retired body no longer matches the recorded digest"))
+            problems.append(_problem(where, "JRN-3", "retired chapter material no longer matches the recorded digest"))
         if not record["retired_reason_valid"]:
             problems.append(_problem(where, "JRN-3", "retired event has no valid reason code"))
     if not data_problems:
@@ -531,7 +562,7 @@ def cmd_verify(ctx, argv: list[str]) -> int:
             print(f"library verify: {len(readiness)} readiness problem(s); state unchanged")
             return 1
         at = lifecycle.now_clamped(events, record_id)
-        digest = lifecycle.body_digest(record["body"])
+        digest = _chapter_digest(record)
         lifecycle.append_event(
             JOURNAL_EVENTS,
             lifecycle.row_for(record_id, "verify", at, digest, by, note),
@@ -604,7 +635,7 @@ def cmd_retire(ctx, argv: list[str]) -> int:
             return 0
         record = next(item for item in records if item["id"] == record_id)
         at = lifecycle.now_clamped(events, record_id)
-        digest = lifecycle.body_digest(record["body"])
+        digest = _chapter_digest(record)
         lifecycle.append_event(
             JOURNAL_EVENTS,
             lifecycle.row_for(record_id, "retire", at, digest, by, f"reason={reason}; note={note}"),
