@@ -15,7 +15,7 @@ description of it, including this page, and **done means a check that can fail**
    journal and generated catalog; `figures` owns `figures/` — one generated package per live
    entry, with its generator, PNG/SVG pairs and optional `.drawio` sources. The figure commands and
    `FIG-*` rules are in [tools/figures/README.md](tools/figures/README.md).
-4. `.agents/skills/` holds four method assets. Before writing, reviewing or changing the state
+4. `.agents/skills/` holds five method assets. Before writing, reviewing or changing the state
    of an entry, follow the [text-workflow skill](.agents/skills/text-workflow/SKILL.md) and its
    [chapter form](.agents/skills/text-workflow/references/chapter.md),
    [quality bar](.agents/skills/text-workflow/references/quality.md) and
@@ -27,7 +27,11 @@ description of it, including this page, and **done means a check that can fail**
    [engines](.agents/skills/figure-workflow/references/engines.md) and
    [review](.agents/skills/figure-workflow/references/review.md) references. Every chapter needs
    at least one generated figure; the two methods meet at the chapter's one
-   `library verify --note`. For a state matrix, use the
+   `library verify --note`. When answering a question from the local library, follow the
+   [search-workflow skill](.agents/skills/search-workflow/SKILL.md): build short terms, search
+   verified first, treat drafts as an explicit gap, read full sections, cite `KNW… §` and state
+   what the library does not cover. `library search` is read-only and never verifies an entry or
+   changes editorial state. For a state matrix, use the
    [state-transition-matrix skill](.agents/skills/state-transition-matrix/SKILL.md). When
    delegating independent work to subagents, use the
    [subagent-workflow skill](.agents/skills/subagent-workflow/SKILL.md) for briefs, scopes,
@@ -44,6 +48,21 @@ description of it, including this page, and **done means a check that can fail**
   catalog or the journal. `library/entries/` and `library/journal/` are instance-owned;
   `figures/` packages are instance-owned too; `.agents/skills/`, tools, tests and docs are
   template-owned.
+- **Find and answer read-only.** Run `python tools/tools.py library search <terms...>` to find
+  candidate entries and sections before answering a library question or creating an entry. The
+  command scans `library/entries/` on demand and returns candidates with section, 1-based file
+  line, field, bounded snippet and `why` — never a full body and never an answer. Defaults:
+  `--state live` (`verified` + `drafted`, verified first on ties), all terms AND (`--any` for
+  OR), `--limit 5`; `--state verified|drafted|retired|all` and `--topic TOPIC` narrow results;
+  `--json` gives the stable machine contract. It matches exact `KNW` ID, title, aliases, topics,
+  summary, H2/H3 headings and body (HTML comments are blanked; code examples stay searchable)
+  lexically and deterministically — no tokenizer, embedding or index. It writes no entry, journal
+  row, `updated_at`, lock, catalog page, query log or answer. Exit 0 includes no matches; usage
+  errors exit 2; library read/parse errors exit 1 and point at `library check`. A hit is a
+  candidate, not coverage: read the full matched section, use `search-workflow` to answer with
+  `KNW… §` citations, prefer verified material, treat a draft as a gap and report what the
+  library does not cover. Search adds no tool, area, config key, prefix, catalog view, state,
+  protocol or STM; the `knowledge-entry` lifecycle is unchanged.
 - A **knowledge entry** is the stored artifact; its reading form is a **chapter** — one complete
   textbook chapter, not a summary or a Q&A card. Title it with the concept after research; put
   colloquial phrasings, abbreviations and synonyms in `aliases`. Do not store a `question` field.
@@ -148,7 +167,10 @@ description of it, including this page, and **done means a check that can fail**
   problem. `figures check` is static, part of the aggregate gate, and never needs an engine;
   `figures build` is a separate local step whose failure is not a `check` failure. `library verify`
   runs strict readiness and writes no event on failure. Library exit codes: 0 success; 1 check or
-  verify readiness failure; 2 usage, I/O or unknown ID; 3 a transition the current state refuses.
+  verify readiness failure or a library read/parse failure in `search`; 2 usage, I/O or unknown ID;
+  3 a transition the current state refuses. `library search` is read-only, exits 0 on no matches,
+  2 on usage errors and 1 on library read/parse errors; it adds no check domain and writes
+  nothing.
   Figures exit codes: 0 success; 1 check or build failure; 2 usage, an unknown or non-live entry,
   a missing package, or an existing package for `new`. Checks are read-only; never edit check or
   view output.
@@ -162,9 +184,11 @@ description of it, including this page, and **done means a check that can fail**
   `figures/` — generated figure packages (instance-owned, one flat `<KNW…>/` per live entry, owned
   by `figures`); `tools/figures/` — figure tool code, style helpers and checks (template-owned);
   `.agents/skills/` — one self-contained method per directory: `text-workflow`,
-  `figure-workflow`, `state-transition-matrix`, `subagent-workflow` (template-owned, not areas or
-  tools); `docs/` — design, reference, how-to, decisions; `tools/` — source only; `tests/` —
-  behavior suite; `tmp/` — disposable `tmp scratch new` entries and `tmp/cache/<tool>/`. Do not
+  `figure-workflow`, `search-workflow`, `state-transition-matrix`, `subagent-workflow`
+  (template-owned, not areas or tools); `docs/` — design, reference, how-to, decisions; `tools/`
+  — source only; `tests/` — behavior suite; `tmp/` — disposable `tmp scratch new` entries and
+  `tmp/cache/<tool>/`. `library search` is a read-only capability of `library` over
+  `library/entries/`: it has no area, index, prefix, config key or catalog view of its own. Do not
   write scratch, caches, probes or generated output at the repository root.
 - **Template updates.** Template-owned: `tools/`, `tests/`, `docs/`, `.agents/skills/`,
   `.github/`, root policy (`README.md`, `AGENTS.md`, `LICENSE`, `.gitattributes`, `pytest.ini`,
@@ -177,12 +201,15 @@ description of it, including this page, and **done means a check that can fail**
   every chapter needs at least one generated figure, and a v0.2 verified entry without a figure
   package keeps its body-only digest but must add a figure and re-verify under the chapter
   material digest before it is clean under the v0.3 floor. Merge `[tools.figures]` into
-  `config.toml` by hand; never overwrite `figures/` packages.
+  `config.toml` by hand; never overwrite `figures/` packages. From v0.3 to v0.4, take the
+  read-only `library search` command and the `search-workflow` skill; no entry, journal, figure
+  package or `config.toml` migration is needed, no state is rewritten and no entry is re-verified.
 - **Code.** Read the owner README before adding or changing code in `tools/`. A tool owns its
   area, commands and checks and does not import another tool's internals. `library` is the only
   protocol-owning tool; the kernel has no generic state engine. `figures` owns figure packages,
   builds and static checks; it imports shared helpers from its own directory and `lib`, never
-  `library`'s internals.
+  `library`'s internals. `library`'s read-only search helper works on records the library already
+  parsed; it adds no area, manifest or protocol.
 
 ## Boundaries
 
@@ -199,12 +226,16 @@ description of it, including this page, and **done means a check that can fail**
   attachment store. A figure is generated chapter material bound to the chapter's `verify`;
   `figures check` proves the artifact contract and visual quality is judged in `figure-workflow`.
   Non-generated attachments and screenshots remain a later concern.
+- No search index, embedding store, RAG service, query log, saved search, answer store or search
+  state. `library search` is a read-only lexical scan of existing entries; it adds no tool, area,
+  config key, prefix, catalog view or STM, and the `knowledge-entry` lifecycle is unchanged.
 - No optional tools and no hand-maintained corpus index. The directory, the owner READMEs, the
   generated catalog and the skills are the discovery surface.
 - The chapter template, quality bar and review briefs live in the `text-workflow` skill; figure
-  design, style, engines and visual review live in the `figure-workflow` skill. Docs describe the
-  system and do not duplicate them. `tools/library/chapter.toml` and the `figures` check rules are
-  the machine floors.
+  design, style, engines and visual review live in the `figure-workflow` skill; the
+  library-question search and citation method lives in the `search-workflow` skill. Docs describe
+  the system and do not duplicate them. `tools/library/chapter.toml` and the `figures` check rules
+  are the machine floors.
 - No hard-coded machine path in template code, docs or a figure package. The draw.io CLI location
   belongs in the instance `config.toml` (`[tools.figures].drawio`), `DRAWIO_EXE` or `PATH`.
 - English is the language of code, docs, frontmatter keys, generated scaffolding and skills.
@@ -232,6 +263,12 @@ tools/tools.py figures check` runs inside the aggregate gate; `python tools/tool
 is a local step that needs matplotlib/numpy and, for `.drawio`, the draw.io CLI. `check` is the
 structural gate over the current tree; `pytest` is the behavior gate for tools and their entry
 contracts. Report in three parts: what changed, how it was verified, and what is left.
+
+A library answer is finished when `search-workflow`'s conditions hold: every load-bearing claim
+has a real `KNW… §` citation or is labelled external or inference, the evidence state is stated,
+the relevant sections were read in full, conflicts and gaps are visible, and the library is
+unchanged. `library search` is read-only — it never writes the journal, catalog, entries or state
+— and a search hit is neither proof nor coverage.
 
 `update` reports and downloads snapshots; it never merges, applies, commits or edits knowledge.
 To update, follow [apply a template update](docs/how-to/apply-template-update.md); the owner

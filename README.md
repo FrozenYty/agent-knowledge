@@ -12,12 +12,16 @@ for its owner. It keeps the family's disciplines — immutable IDs, generated vi
 authored-only root, explicit template updates — with one fixed knowledge-entry protocol owned by
 the library rather than a generic workbench state stack.
 
-> **Current checkout:** `v0.3.0` adds the required `figures` tool and generated figure packages
-> under `figures/<KNW…>/`, the dual-engine figure pipeline (matplotlib; draw.io with ELK or
-> authored coordinates), the split `text-workflow` and `figure-workflow` skills, the chapter
-> figure floor, and verification bound to a chapter material digest over the body and every file
-> in its figure package. It builds on the v0.2.x chapter quality gate and `knowledge-entry`
-> lifecycle. Connections are next; see the [roadmap](docs/roadmap.md).
+> **Current checkout:** `v0.4.0` adds the read-only `library search` command and the
+> `search-workflow` skill. Search finds candidate entries and sections on demand — by exact `KNW`
+> ID, title, aliases, topics, summary, H2/H3 headings and body — and returns section, line, field,
+> snippet and `why`, never a full body or an answer. It defaults to live entries (`verified` and
+> `drafted`, verified first on ties), matches all terms unless `--any` is given, and keeps no
+> index, query log, state or STM. It builds on the v0.3.0 figures release: the `figures` tool and
+> generated packages under `figures/<KNW…>/`, the dual-engine figure pipeline, the split
+> `text-workflow` and `figure-workflow` skills, the chapter figure floor, and verification bound
+> to a chapter material digest. Connections and routes are next; see the
+> [roadmap](docs/roadmap.md).
 
 ## What this is
 
@@ -33,6 +37,14 @@ six frontmatter fields, a stable ID as its filename and a concept title as its h
 and colloquial phrasings belong in `aliases`. The AI researches public authoritative sources,
 writes the chapter in Chinese and cites sources inline at the claim — there is no bibliography
 block in an entry.
+
+Every entry is findable through the read-only
+[search workflow](.agents/skills/search-workflow/SKILL.md). Run
+`python tools/tools.py library search <terms...>` to scan entries on demand and get candidate
+sections with their location and a bounded snippet. Matching is lexical and deterministic — no
+index, embedding store or answer store — and the agent reads the full matched section, prefers
+`verified` material, cites `KNW… §` and states what the library does not cover. Search is a
+capability of `library`, not a separate tool or area, and it never changes editorial state.
 
 Each chapter carries at least one **generated figure** from its own `figures/<KNW…>/` package: a
 `figures.py` generator, PNG/SVG pairs, and an optional `.drawio` source. The PNG is what the
@@ -64,7 +76,7 @@ the other `## Tools` maps.
 | host | required (foundation) | — | filesystem, clock and advisory-lock ports |
 | check | required (foundation) | — | aggregate gate over tools, docs, links and caches |
 | figures | required | `figures/` | generated figure packages: dual-engine build, static checks and chapter references; owns the figure artifact contract |
-| library | required | `library/` | knowledge entries, append-only journal and generated catalog; owns the `knowledge-entry` protocol |
+| library | required | `library/` | knowledge entries, read-only search, append-only journal and generated catalog; owns the `knowledge-entry` protocol |
 | tmp | required | `tmp/` | disposable scratch entries and tool-owned caches |
 | update | required | — | agent-knowledge release status and snapshot downloads; never merges |
 
@@ -73,9 +85,16 @@ area has one owner, and every generated view belongs to the tool that owns the e
 it. `library` is the only protocol-owning tool: its manifest declares `protocol = "protocol.toml"`
 for the single `knowledge-entry` lifecycle; every other tool, `figures` included, declares
 `protocol = "none"`. The kernel has no generic state engine. The method assets in
-`.agents/skills/` — `text-workflow`, `figure-workflow`, `state-transition-matrix` and
-`subagent-workflow` — are **not tools**: they own no area, declare no commands and are discovered
-by the harness. This workspace has no optional tools.
+`.agents/skills/` — `text-workflow`, `figure-workflow`, `search-workflow`,
+`state-transition-matrix` and `subagent-workflow` — are **not tools**: they own no area, declare
+no commands and are discovered by the harness. This workspace has no optional tools.
+
+`library search` is a read-only command inside `library`, not a seventh tool or a protocol: it
+adds no area, manifest, config key, ID prefix or catalog view, and no new state; the existing
+`knowledge-entry` lifecycle is unchanged. It scans `library/entries/` on demand and returns
+candidate sections, not an answer; the
+[search workflow](.agents/skills/search-workflow/SKILL.md) turns those candidates into a cited
+answer. The command contract is [tools/library/README.md](tools/library/README.md).
 
 `figures check` is static and runs inside the aggregate `check`. `figures build` runs the package
 generators locally: matplotlib/numpy for plots, and the draw.io desktop CLI only for `.drawio`
@@ -87,7 +106,8 @@ sources, located through `[tools.figures].drawio`, then `DRAWIO_EXE`, then `PATH
 | If you are… | Start here |
 |---|---|
 | A new owner with an AI assistant | Read [AGENTS.md](AGENTS.md) and the [docs router](docs/README.md), then run `python tools/tools.py check`. |
-| Looking for verified knowledge | Open the generated home at [`library/catalog/index.md`](library/catalog/index.md) or [`contents.md`](library/catalog/contents.md); topic pages and terms list verified entries only. |
+| Looking for verified knowledge | Open the generated home at [`library/catalog/index.md`](library/catalog/index.md) or [`contents.md`](library/catalog/contents.md); topic pages and terms list verified entries only. To find candidates by term, run `python tools/tools.py library search <terms...> --state verified`. |
+| Asking a question the library should answer | Follow the [search-workflow skill](.agents/skills/search-workflow/SKILL.md): run `python tools/tools.py library search <terms...>` (default `live`; `--state verified` for authoritative answers), read the full matched sections, prefer verified material and cite `KNW… §`. |
 | Adding, revising or retiring an entry | Follow [write or revise a knowledge entry](docs/how-to/write-a-knowledge-file.md) and the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); finish with `python tools/tools.py check`. |
 | Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with `python tools/tools.py figures check` and `python tools/tools.py check`. |
 | Understanding verification, figures and the quality gate | Read [the quality model](docs/explanation/quality-model.md) and [architecture](docs/reference/architecture.md). |
@@ -100,7 +120,7 @@ Copy this to your assistant:
 
 ```text
 Read AGENTS.md and the docs router, then tell me what this knowledge library currently holds and how its tools work.
-Follow the library contract: knowledge entries are chapters with stable KNW IDs and Chinese explanations; cite sources inline; use the text-workflow skill for writing, review and editorial state, and the figure-workflow skill for figures. Every chapter needs at least one generated figure; library verify binds the body and the whole figure package together.
+Follow the library contract: knowledge entries are chapters with stable KNW IDs and Chinese explanations; cite sources inline; use the text-workflow skill for writing, review and editorial state, the figure-workflow skill for figures, and the search-workflow skill to answer questions from the library. library search is read-only and never changes editorial state; read full sections before citing them. Every chapter needs at least one generated figure; library verify binds the body and the whole figure package together.
 Use only the documented library and figures commands; never hand-edit the catalog, journal or generated figures, and never delete an entry — retire it. Run the checks and tell me what is true.
 ```
 
@@ -120,12 +140,13 @@ agent-knowledge/                 root = Obsidian vault; authored only
 ├── .agents/skills/              template-owned method assets, not tools or areas
 │   ├── text-workflow/           chapter form, quality bar, review briefs and editorial lifecycle method
 │   ├── figure-workflow/         figure design, style, engines and visual review method
+│   ├── search-workflow/         library-question search, verified-first reading and citation method
 │   ├── state-transition-matrix/ basic skill for a complete event-by-state matrix
 │   └── subagent-workflow/       basic skill for lead/worker delegation, scopes and acceptance
 ├── docs/                        explanation, reference, how-to, decisions and roadmap
 ├── tools/                       kernel, shared helpers and the six tools
 │   ├── figures/                 figure packages, dual-engine helpers, style and static checks
-│   └── library/                 entry, journal, catalog, protocol, STM and chapter contracts
+│   └── library/                 entry, journal, catalog, protocol, STM, chapter contracts and read-only search
 ├── library/                     one knowledge area, owned by library
 │   ├── entries/                 authored knowledge entries: flat, one KNW ID per file
 │   ├── catalog/                 generated views: index, contents, topics, terms
@@ -140,7 +161,7 @@ A pristine clone may have no `library/entries/`, `library/journal/` or `figures/
 empty, and the first owning command creates what it needs (`library new`, the first lifecycle
 event, `figures new`). The system map and ownership rules live in
 [architecture](docs/reference/architecture.md) and [roles](docs/reference/roles.md). The entry,
-journal, catalog and figure-floor contract, and the commands, are owned by
+journal, catalog, search and figure-floor contract, and the commands, are owned by
 [tools/library/README.md](tools/library/README.md). The figure package, engine, style and check
 contract is [tools/figures/README.md](tools/figures/README.md). The ID and time contracts are
 [ids.md](docs/reference/ids.md) and [time.md](docs/reference/time.md).

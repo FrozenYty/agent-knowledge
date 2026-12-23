@@ -1,6 +1,6 @@
 schema = 1
 name = "library"
-summary = "Knowledge entries, chapter readiness, journal-backed lifecycle and generated catalog views."
+summary = "Knowledge entries, chapter readiness, journal-backed lifecycle, read-only search and generated catalog views."
 entry = "library.py"
 protocol = "protocol.toml"
 
@@ -42,6 +42,11 @@ mutates = true
 [[commands]]
 path = ["list"]
 summary = "List knowledge entries, optionally filtered by editorial state."
+mutates = false
+
+[[commands]]
+path = ["search"]
+summary = "Find candidate entries and sections by title, alias, topic, summary, heading or body text."
 mutates = false
 
 [[commands]]

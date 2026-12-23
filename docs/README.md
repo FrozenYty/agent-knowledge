@@ -11,6 +11,7 @@ where a topic lives; every owner document or reference owns its exact rule.
 | understand why this design is what it is | [explanation/philosophy.md](explanation/philosophy.md) |
 | understand why the tools are shaped this way | [explanation/tool-design.md](explanation/tool-design.md) |
 | understand checks, the figure contract, the quality bar, review and what `verified` means | [explanation/quality-model.md](explanation/quality-model.md) |
+| understand why search is a read-only library command | [ADR 0014](decisions/0014-search-is-a-read-only-library-command.md) |
 | learn the knowledge vocabulary in one page | [reference/concepts.md](reference/concepts.md) |
 | see what is still open | [roadmap.md](roadmap.md) |
 | understand why a past choice changed | [decisions/](decisions/) |
@@ -21,8 +22,10 @@ where a topic lives; every owner document or reference owns its exact rule.
 | write, verify, revise or retire a knowledge entry | [how-to/write-a-knowledge-file.md](how-to/write-a-knowledge-file.md) |
 | make, rebuild or visually review a chapter figure | [how-to/make-a-figure.md](how-to/make-a-figure.md) |
 | check for or apply a template update | [how-to/apply-template-update.md](how-to/apply-template-update.md) |
+| search the library and answer from it | [search-workflow SKILL.md](../.agents/skills/search-workflow/SKILL.md), [library search contract](../tools/library/README.md) |
 | follow the chapter text and editorial method | [text-workflow SKILL.md](../.agents/skills/text-workflow/SKILL.md) |
 | follow the figure design and review method | [figure-workflow SKILL.md](../.agents/skills/figure-workflow/SKILL.md) |
+| follow the library-question search and citation method | [search-workflow SKILL.md](../.agents/skills/search-workflow/SKILL.md) |
 | use the state-transition-matrix method | [state-transition-matrix SKILL.md](../.agents/skills/state-transition-matrix/SKILL.md) |
 | use the subagent-workflow method | [subagent-workflow SKILL.md](../.agents/skills/subagent-workflow/SKILL.md) |
 | read the chapter form, quality bar or review briefs | [chapter.md](../.agents/skills/text-workflow/references/chapter.md), [quality.md](../.agents/skills/text-workflow/references/quality.md), [review.md](../.agents/skills/text-workflow/references/review.md) |
@@ -35,8 +38,9 @@ where a topic lives; every owner document or reference owns its exact rule.
 
 The chapter template, quality bar and review briefs are method assets in the `text-workflow`
 skill; figure design, style, engines and visual review are method assets in the `figure-workflow`
-skill. They are not docs pages. The docs explain the system; the skill is what an author or
-reviewer loads when acting; the tools own the machine-checkable floors.
+skill; the local-library question method and citation discipline are in the `search-workflow`
+skill. They are not docs pages. The docs explain the system; the skill is what an author,
+reviewer or searcher loads when acting; the tools own the machine-checkable floors.
 
 ## Foundational decisions
 
@@ -56,6 +60,7 @@ shape without reading all of it, start with:
 - [0011 — figures are generated dual-engine chapter assets](decisions/0011-figures-are-generated-dual-engine-chapter-assets.md)
 - [0012 — verified chapters bind their figure package](decisions/0012-verified-chapters-bind-their-figure-package.md)
 - [0013 — text and figure workflows are separate skills](decisions/0013-text-and-figure-workflows-are-separate-skills.md)
+- [0014 — search is a read-only library command](decisions/0014-search-is-a-read-only-library-command.md)
 
 ## Type directories
 

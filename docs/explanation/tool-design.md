@@ -23,7 +23,8 @@ knowledge view is a function on the library, not a new database. `figures` arriv
 that way: a new manifest, a new area and new checks, with no kernel special case. A manifest may
 also declare a protocol file; the kernel validates that declaration and the file's presence without
 becoming a generic state engine. The owning tool defines and checks the protocol. The canonical
-order in v0.3 is `host`, `check`, `figures`, `library`, `tmp`, `update`.
+order in v0.4 is `host`, `check`, `figures`, `library`, `tmp`, `update`. The v0.4 search release
+adds no manifest: `library search` is a read-only subcommand of `library`, not a seventh tool.
 
 ## One knowledge area, three classes
 
@@ -44,6 +45,44 @@ times, chapter material digests and short notes, and it is appended only through
 commands. The catalog groups entries by the journal fold; `contents.md` and `index.md` show all
 three states, while topic pages and `terms.md` list only `verified` entries. There is no
 hand-maintained index and no separate catalog tool or database.
+
+## Search is a read-only library command
+
+v0.4 adds `library search`, a read-only query over the existing entry files. It is a command of the
+`library` tool, not a new tool or area: no manifest, no Tools table row, no config key, no ID
+prefix, no catalog view, no lifecycle event and no state. The `library` command surface now
+includes:
+
+```text
+library search <terms...> [--state live|verified|drafted|retired|all] [--topic TOPIC] [--limit N] [--any] [--json]
+```
+
+Search scans `library/entries/` on demand and returns candidate entries with section-level
+locations: `section`, 1-based file `line`, `field`, bounded `snippet` and `why`. It never returns
+the full body or synthesises an answer. It matches exact `KNW` ID, title, aliases, topics, summary,
+H2/H3 headings and body; HTML comments outside fenced code are blanked while fenced code examples
+remain searchable.
+Matching is lexical and deterministic — NFKC/casefold normalisation, English term/substring and
+Chinese substring — and aliases and topics are the synonym mechanism, with no tokenizer, stemming,
+embedding or RAG. Defaults are `--state live` (verified + drafted, verified first on ties), all
+terms AND (`--any` for OR) and `--limit 5`. `--state verified` is the starting filter for
+authoritative answers; `drafted` is checked separately as an unverified gap; `retired` is
+history. Search reports journal state only and does not compute the chapter material digest: a
+`verified` hit may be `changed since verified`, so an authoritative answer checks the catalog or
+`library check` for drift. No matches is a successful exit 0; usage errors exit 2; library read/parse errors exit 1
+and point at `library check`. The command writes nothing: no entry, journal row, `updated_at`,
+lock, catalog page, query log or answer store.
+
+Why not a separate search tool or an index? `library` already parses entries and owns their
+schema, state and catalog; a second tool would duplicate that contract for no new area or state,
+and an index would be a second store that can go stale before the library is large enough to need
+one. A lexical on-demand scan is sufficient and inspectable at the current scale. Search has no
+stateful behaviour — no object is created, migrated or archived and no query is recorded — so it
+has no `protocol.toml`, no `stm.md` and does not use `state-transition-matrix`; the existing
+`knowledge-entry` protocol is untouched. The full command contract is
+[tools/library/README.md](../../tools/library/README.md); the decision is
+[ADR 0014](../decisions/0014-search-is-a-read-only-library-command.md); the method is the
+[search-workflow skill](../../.agents/skills/search-workflow/SKILL.md).
 
 ## A second area for generated figures
 
@@ -134,7 +173,7 @@ figures have no state of their own: the chapter gate covers them.
 
 ## Skills are methods, not tools
 
-`.agents/skills/` holds four template-owned method assets, none of them a tool:
+`.agents/skills/` holds five template-owned method assets, none of them a tool:
 
 - `text-workflow` holds the chapter form, the quality bar, the verifier and cold-reader briefs,
   and the editorial workflow that ends in `library verify --note`. It is the renamed v0.2
@@ -143,6 +182,12 @@ figures have no state of their own: the chapter gate covers them.
   the shared visual style, the author's open-PNG check, and the figure-specific review briefs and
   evidence. It works in `figures/<ID>/` and returns mismatches in caption, alt or placement to the
   `text-workflow` author.
+- `search-workflow` is the method for answering from the local library. It classifies the
+  question, builds short terms, searches verified first, treats drafts as an explicit gap, reads
+  full sections, cites `KNW… §`, and states editorial labels, conflicts and gaps without writing
+  state. It is not external research (`research-workflow`) and not chapter authoring or editorial
+  state (`text-workflow`); no STM is involved. The tool returns candidates; the skill owns the
+  answer.
 - `state-transition-matrix` is a generic basic skill for writing a complete event-by-state matrix,
   used for `stm.md`; it is not a chapter-workflow resource.
 - `subagent-workflow` is a generic basic skill for delegating independent work to subagents,
@@ -158,6 +203,10 @@ skill; mechanical facts live in the owning tool's check. The template and rubric
 skill so they travel with the method that uses them; docs describe the design and do not duplicate
 them. `tools/library/chapter.toml` and the `figures` check rules are the machine floors; the style
 modules are shared code, not a method.
+
+`search-workflow` is not a chapter skill: it reads chapters as evidence and never writes, verifies
+or revises them. Search returns candidates and the skill owns the answer; it is not a third
+chapter workflow.
 
 ## What is deliberately absent
 
@@ -175,10 +224,15 @@ modules are shared code, not a method.
   store.** Figures are generated chapter material bound to the chapter's verification.
   Non-generated evidence and attachments remain a later design. `figures check` verifies
   artifacts, not beauty; visual quality is judged by opening the PNG and by the figure review.
+- **No search index, embedding store, RAG service, query history, saved search or answer store.**
+  `library search` is a read-only, lexical, on-demand query over existing entries; a hit is a
+  candidate, not coverage, and the answer is the `search-workflow` method. Search adds no tool,
+  area or STM, and the `knowledge-entry` lifecycle is unchanged.
 - **No score, levels or finding quotas.** The quality bar is pass/fail with findings.
 - **No optional tools and no second index.** Every tool serves the knowledge loop; topics and
-  terms are views of entries, not maintained lists; the root is authored-only and the generated
-  home lives under `library/catalog/`.
+  terms are views of entries, not maintained lists; `library search` scans entries on demand and
+  keeps no index of its own; the root is authored-only and the generated home lives under
+  `library/catalog/`.
 - **No template or rubric in docs.** They are method assets in the two chapter skills; the
   machine floors are in `tools/library/chapter.toml` and `tools/figures/`.
 
@@ -203,6 +257,10 @@ no longer matches its recorded digest is a problem.
 pairs, `.drawio` exports, SVG vector integrity, path ownership and references. It never runs a
 generator or engine. `figures build` is a local step and its failures do not make `check` red; it
 writes artifacts but never edits chapter text or library state.
+
+`library search` adds no check domain: it persists nothing, so there is no search state for
+`library check` or the aggregate gate to validate. `library check`, `figures check` and `check`
+keep their v0.3 meaning.
 
 A check is read-only; its findings are reported, never repaired silently. A green result is
 evidence only for the rules that ran and is a floor, not a certificate that a chapter teaches

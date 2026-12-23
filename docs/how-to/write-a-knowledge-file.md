@@ -10,7 +10,10 @@ chapter must also carry at least one generated figure; the figure method is the
 [figure-workflow skill](../../.agents/skills/figure-workflow/SKILL.md), with the command walkthrough
 in [make or revise a chapter figure](make-a-figure.md). This page does not repeat those methods.
 The exact entry, journal and catalog contract is
-[tools/library/README.md](../../tools/library/README.md).
+[tools/library/README.md](../../tools/library/README.md). To check existing coverage before
+writing, use the read-only `library search` command described below; the
+[search-workflow skill](../../.agents/skills/search-workflow/SKILL.md) is the method for
+answering a library question with citations.
 
 ## Before you start
 
@@ -21,8 +24,14 @@ The exact entry, journal and catalog contract is
 - Run `python tools/tools.py check` and note any pre-existing problem.
 - Look for an existing entry before creating one: read the generated
   [`library/catalog/index.md`](../../library/catalog/index.md) and
-  [`contents.md`](../../library/catalog/contents.md), and run `python tools/tools.py library list`
-  (`--state drafted|verified|retired` narrows the list).
+  [`contents.md`](../../library/catalog/contents.md), run `python tools/tools.py library list`
+  (`--state drafted|verified|retired` narrows the list), and search by concept terms with
+  `python tools/tools.py library search <terms...>`. Search defaults to `live` entries —
+  `verified` and `drafted`, verified first on ties — matches all terms unless `--any` is given,
+  and returns candidate sections with locations and snippets, not answers. Use `--state verified` to
+  check authoritative coverage, `--state drafted` to check for an unverified gap, `--state all`
+  to include history and `--topic TOPIC` to narrow the list. Read the matched section at the
+  reported path and line before deciding; a hit or a snippet is not coverage.
 - If the owner's wording hides the real concept, research public authoritative sources first and
   choose the concept title from them.
 
@@ -110,7 +119,8 @@ The exact entry, journal and catalog contract is
 - Retitle by changing `title` and the H1 together; the ID and path stay stable, and so does the
   figure package directory `figures/<ID>/`. `aliases` may absorb the old name when it remains a
   plausible search term. Keep topic keys lowercase-hyphenated; aliases are free-text search
-  names.
+  names, and `library search` matches both aliases and topics, so record the abbreviations,
+  translations and synonyms a reader is likely to try.
 
 ## Retire or restore
 
@@ -152,9 +162,14 @@ The exact entry, journal and catalog contract is
   the generator or local environment, never by hand-editing an output.
 - `library verify` runs strict readiness and writes no event when it fails. A stale catalog is
   a problem, not a note; run `library index`.
-- Exit codes: `library` — 0 success; 1 check or verify readiness failure; 2 usage, I/O or unknown
-  ID; 3 a transition the current state refuses. `figures` — 0 success; 1 check or build failure;
-  2 usage, unknown or non-live entry, missing package, or an existing package for `new`.
+- `library search` is read-only: it never changes entries, state, journal or catalog and adds no
+  check domain. Use it to find candidates, then read the section and follow the
+  [search-workflow skill](../../.agents/skills/search-workflow/SKILL.md) when answering from the
+  library. Exit 0 includes no matches; usage errors exit 2; library read/parse errors exit 1.
+- Exit codes: `library` — 0 success (including `search` with no matches); 1 check or verify
+  readiness failure or a `search` read/parse failure; 2 usage, I/O or unknown ID; 3 a transition
+  the current state refuses. `figures` — 0 success; 1 check or build failure; 2 usage, unknown or
+  non-live entry, missing package, or an existing package for `new`.
 - Catalog pages are generated. Never edit them; changes of state, digest or metadata are
   followed by regeneration from the owning command.
 - `verified` means the chapter material at the recorded digest — body and figure package — passed

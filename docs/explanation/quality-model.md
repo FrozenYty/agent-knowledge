@@ -1,12 +1,15 @@
 # Quality model
 
-This page explains why v0.3 separates four questions: is the chapter mechanically ready, does the
-figure package meet its artifact contract, does the chapter — text and figures together — pass the
-quality bar, and what does `verified` mean? It describes the mechanism, not the template. The
-chapter form, quality bar and review briefs are method resources in
+This page explains why the design separates four questions: is the chapter mechanically ready,
+does the figure package meet its artifact contract, does the chapter — text and figures together —
+pass the quality bar, and what does `verified` mean? It describes the mechanism, not the template.
+The chapter form, quality bar and review briefs are method resources in
 `.agents/skills/text-workflow/references/`; figure design, style, engines and visual review are in
 `.agents/skills/figure-workflow/references/`. The machine-readable skeleton is
-`tools/library/chapter.toml`, and the figure artifact contract is `tools/figures/README.md`.
+`tools/library/chapter.toml`, and the figure artifact contract is `tools/figures/README.md`. v0.4
+adds a read-only discovery layer over these materials — `library search` and the
+`search-workflow` method — which is not a fifth quality gate; see
+[Search is discovery, not evidence](#search-is-discovery-not-evidence).
 
 ## Four layers
 
@@ -54,6 +57,26 @@ event when it fails.
 The machine skeleton and the human-facing chapter form are two representations of one contract. A
 pytest fixture checks that `chapter.toml` and `chapter.md` agree on opener labels and required H2
 headings; that is why `library check` can stay independent of `.agents/`.
+
+## Search is discovery, not evidence
+
+`library search` (v0.4) is a read-only discovery aid over existing entries, not another quality
+layer. It ranks candidates and returns section, line, field, snippet and `why`; it never returns a
+full body, makes an answer, verifies an entry or changes editorial state. The default `live` search
+includes `drafted` entries and puts `verified` first on ties; `--state verified` narrows to verified
+material for an authoritative answer, while `--state drafted` exposes an explicitly unverified
+gap. The state comes from the unchanged journal fold only; search does not compute the chapter
+material digest, so a `verified` hit may be `changed since verified` and must be checked against
+the catalog or `library check` before it is presented as current verification. Search does not
+strengthen the verified label.
+
+A search hit is not coverage and a snippet is not the section. The
+[search-workflow skill](../../.agents/skills/search-workflow/SKILL.md) defines the method that
+turns candidates into an answer: read the full matched sections at the reported path and line,
+cite `KNW… §` for every load-bearing claim, state verified/drafted/retired labels, preserve
+conflicts and report gaps. Search adds no check rule, no STM and no state; the quality model and
+`library verify` are unchanged. The decision is
+[ADR 0014](../decisions/0014-search-is-a-read-only-library-command.md).
 
 ## Figure material and its quality
 
@@ -208,8 +231,9 @@ The state vocabulary, events, journal schema, material digest and drift rules ar
 [ADR 0009](../decisions/0009-knowledge-entries-have-a-verified-lifecycle.md),
 [ADR 0010](../decisions/0010-chapters-follow-a-textbook-form-and-a-quality-gate.md),
 [ADR 0011](../decisions/0011-figures-are-generated-dual-engine-chapter-assets.md),
-[ADR 0012](../decisions/0012-verified-chapters-bind-their-figure-package.md) and
-[ADR 0013](../decisions/0013-text-and-figure-workflows-are-separate-skills.md).
+[ADR 0012](../decisions/0012-verified-chapters-bind-their-figure-package.md),
+[ADR 0013](../decisions/0013-text-and-figure-workflows-are-separate-skills.md) and
+[ADR 0014](../decisions/0014-search-is-a-read-only-library-command.md).
 
 ## Where the pieces live
 
@@ -225,6 +249,8 @@ The state vocabulary, events, journal schema, material digest and drift rules ar
 | Readiness skeleton | [chapter.toml](../../tools/library/chapter.toml) | Machine-checked structure, numbering and `[figures] minimum = 1` |
 | Figure contract | [tools/figures/README.md](../../tools/figures/README.md) | Package, engines, commands, config lookup and `FIG-1`…`FIG-5` |
 | Lifecycle and journal | [tools/library/README.md](../../tools/library/README.md) | States, events, chapter material digest, drift, commands and checks |
+| Search contract | [tools/library/README.md](../../tools/library/README.md) | Read-only search command, fields, state filters, JSON shape and boundaries |
+| Search method | [search-workflow SKILL.md](../../.agents/skills/search-workflow/SKILL.md) | When and how to turn `library search` candidates into a cited, state-aware answer and gaps |
 | Text method | [text-workflow SKILL.md](../../.agents/skills/text-workflow/SKILL.md) | When and how to run chapter drafting, review and the editorial loop |
 | Figure method | [figure-workflow SKILL.md](../../.agents/skills/figure-workflow/SKILL.md) | When and how to design, build and visually review figures |
 | Delegation method | [subagent-workflow](../../.agents/skills/subagent-workflow/SKILL.md) | Optional basic skill for running independent verifier/cold-reader workers with disjoint scopes and exact evidence |

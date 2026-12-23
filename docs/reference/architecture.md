@@ -17,6 +17,7 @@ agent-knowledge/
 │   └── skills/              template-owned method assets; not tools, no area
 │       ├── text-workflow/          chapter form, quality bar, review briefs and editorial method
 │       ├── figure-workflow/        figure design, style, engines and visual review
+│       ├── search-workflow/        local-library search, verified-first reading and cited answers
 │       ├── state-transition-matrix/  basic skill for a complete event-by-state matrix
 │       └── subagent-workflow/        basic skill for lead/worker delegation and integration
 ├── docs/                    explanation, reference, how-to, decisions and roadmap
@@ -29,7 +30,8 @@ agent-knowledge/
 │   │   ├── figure_style.py  shared matplotlib semantic style
 │   │   ├── figure_drawio.py  draw.io export and layout helper
 │   │   └── figure_template.py  generator scaffold copied by `figures new`
-│   ├── library/             knowledge entries, journal and generated catalog
+│   ├── library/             knowledge entries, journal, generated catalog and read-only search
+│   │   ├── library_search.py  read-only candidate search, ranking and snippets
 │   │   ├── protocol.toml    knowledge-entry protocol declaration
 │   │   ├── stm.md           knowledge-entry state-transition matrix
 │   │   └── chapter.toml     machine-readable chapter skeleton and figure floor
@@ -73,18 +75,23 @@ the protocol declaration and requires the declared file to exist; the protocol i
 enforced by the owning library. This workspace has no generic state engine, state tool, task or
 handoff queue, session registry or optional set.
 
-`.agents/skills/` holds method assets, not tools. Each skill directory is self-contained as a
+`.agents/skills/` holds five method assets, not tools. Each skill directory is self-contained as a
 method package and is discovered by the harness, not by the kernel; a skill owns no area, declares
 no commands and never enables a tool. The two chapter skills intentionally cross-reference at the
 chapter/verify seam. `text-workflow` owns the method for writing, reviewing and changing the
 editorial state of a chapter; `figure-workflow` owns figure design, engine choice, visual style,
 generation and visual review. They meet at the chapter and its `library verify --note`: the text
 author owns chapter text, placement, caption and alt, and the figure review is part of the same
-verifier and cold-reader passes, not a separate gate or queue. `state-transition-matrix` is the
-generic basic skill for writing and checking a complete event-by-state matrix. `subagent-workflow`
-is the generic basic skill for delegating independent work to subagents, keeping write scopes
-disjoint, reviewing evidence and integrating as lead. It creates no tool, area, task or state
-record; knowledge work still takes its acceptance from the owning chapter skills.
+verifier and cold-reader passes, not a separate gate or queue. `search-workflow` is the fifth
+method: it turns `library search` candidates into an answer from the local library — classify the
+question, build terms, prefer verified material, treat drafts as an explicit gap, read full
+sections, cite `KNW… §`, and state editorial labels, conflicts and gaps without writing state. It
+is not external research (`research-workflow`) and not authoring (`text-workflow`), and it uses no
+STM: search has no persistent state. `state-transition-matrix` is the generic basic skill for
+writing and checking a complete event-by-state matrix. `subagent-workflow` is the generic basic
+skill for delegating independent work to subagents, keeping write scopes disjoint, reviewing
+evidence and integrating as lead. It creates no tool, area, task or state record; knowledge work
+still takes its acceptance from the owning chapter skills.
 
 The canonical tool order is derived from the manifests:
 
@@ -104,11 +111,12 @@ tool's owner README.
 | host | Base ports: filesystem, clock and advisory lock | [tools/host/README.md](../../tools/host/README.md) |
 | check | Aggregate check; docs, links, caches and tool-order contracts | [tools/check/README.md](../../tools/check/README.md) |
 | figures | Generated figure packages under `figures/<KNW…>/`: dual-engine build, static checks and chapter references | [tools/figures/README.md](../../tools/figures/README.md) |
-| library | Knowledge entries, append-only journal and generated catalog; owns the knowledge-entry protocol | [tools/library/README.md](../../tools/library/README.md) |
+| library | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | Managed disposable scratch and tool-owned caches | [tools/tmp/README.md](../../tools/tmp/README.md) |
 | update | Template release status and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
 
-Connections — prerequisites, next links and routes — are a later stage.
+Connections — prerequisites, next links and routes — and personal study are later stages; v0.4 adds
+read-only search only.
 
 ## Knowledge area and file classes
 
@@ -121,7 +129,7 @@ that is not a knowledge record and has no editorial state of its own.
 | Class | Examples | Tracked | Mutability |
 |---|---|---|---|
 | authored policy | README, AGENTS, docs, ADRs | yes | reviewed; template-owned |
-| method asset | `.agents/skills/text-workflow/`, `.agents/skills/figure-workflow/`, `.agents/skills/state-transition-matrix/`, `.agents/skills/subagent-workflow/` | yes | template-owned; loaded by the session |
+| method asset | `.agents/skills/text-workflow/`, `.agents/skills/figure-workflow/`, `.agents/skills/search-workflow/`, `.agents/skills/state-transition-matrix/`, `.agents/skills/subagent-workflow/` | yes | template-owned; loaded by the session |
 | authored entry | `library/entries/<KNW…>.md` | yes | instance-owned; changed through the library contract; git history and `updated_at`; no status field |
 | editorial journal | `library/journal/events.tsv` | yes, once a first event exists | instance-owned; append-only through lifecycle commands; never hand-edited |
 | generated view | `library/catalog/index.md`, `contents.md`, `topics/*.md`, `terms.md` | yes | regenerated by `library index` and lifecycle commands |
@@ -151,6 +159,34 @@ instance-owned entries, journal or figure packages, and regenerates the catalog;
   resources, not docs pages.
 - [tools/library/README.md](../../tools/library/README.md) is the owner contract for fields,
   commands, journal rows, catalog views, gates and check rules.
+
+## Read-only search
+
+`library search` is a read-only query capability of the `library` tool over `library/entries/`.
+It is not a seventh tool, not an area and not a protocol: the tool table stays at six tools, the
+areas stay `library/`, `figures/` and `tmp/`, and there is no search directory, config key, ID
+prefix, catalog view or state. Search has no STM and does not touch the `knowledge-entry`
+lifecycle or its protocol, which are unchanged; the only states it filters are the existing
+editorial states. It folds the journal for those states only and does not compute the chapter
+material digest; a `verified` hit may be `changed since verified`, which the catalog or
+`library check` reports.
+
+The `library` command surface is `new`, `touch`, `verify`, `revise`, `retire`, `restore`, `index`,
+`list`, `search` and `check`. `search` scans entries on demand — no index, cache, embedding or RAG
+— and returns candidate entries with up to three section-level matches each: `section` (deepest
+H2/H3 heading), 1-based file `line`, `field`, bounded `snippet` and `why`. It never returns a full
+body or an answer. It defaults to `--state live` (verified + drafted, verified first on ties), all
+terms AND (`--any` for OR) and `--limit 5`; `--state verified|drafted|retired|all` and `--topic
+TOPIC` narrow the result. Matching is lexical and deterministic: exact `KNW` ID, title, aliases,
+topics, summary, H2/H3 headings and body, with HTML comments outside fenced code blanked and
+fenced code examples still searchable. It folds the journal only for state, reads no figure
+packages, catalog pages, docs or network, and writes no entry, journal row, `updated_at`, catalog
+page or query log; it takes no
+lock and requires no session; exit 0 includes no matches, 2 is a usage error and 1 is a library
+read/parse failure. The owner contract is [tools/library/README.md](../../tools/library/README.md);
+the method that turns hits into a cited answer is the
+[search-workflow skill](../../.agents/skills/search-workflow/SKILL.md). The decision is
+[ADR 0014](../decisions/0014-search-is-a-read-only-library-command.md).
 
 ## Figure packages and contracts
 
@@ -193,7 +229,7 @@ digest is a `JRN-3` problem. The floor, drift and migration rules are
 
 - [AGENTS.md](../../AGENTS.md) — the session-facing contract.
 - [explanation/philosophy.md](../explanation/philosophy.md) — why the design is shaped this way.
-- [explanation/tool-design.md](../explanation/tool-design.md) — entries, views, journal, figures and the kernel.
+- [explanation/tool-design.md](../explanation/tool-design.md) — entries, views, journal, figures, read-only search and the kernel.
 - [explanation/quality-model.md](../explanation/quality-model.md) — check floor, figure contract, quality bar, review and `verified`.
 - [reference/time.md](time.md) — the timestamp spellings and their roles.
 - [reference/ids.md](ids.md) — ID shape, ordering and allocation.
@@ -201,6 +237,8 @@ digest is a `JRN-3` problem. The floor, drift and migration rules are
 - [reference/roles.md](roles.md) — tools, areas and owners.
 - [how-to/write-a-knowledge-file.md](../how-to/write-a-knowledge-file.md) — chapter text and editorial lifecycle.
 - [how-to/make-a-figure.md](../how-to/make-a-figure.md) — figure package, build, embed and visual review.
+- [search-workflow SKILL.md](../../.agents/skills/search-workflow/SKILL.md) — local-library search, full-section reading and citation method.
+- [ADR 0014](../decisions/0014-search-is-a-read-only-library-command.md) — search is a read-only library command, not a tool, index or STM.
 - [tools/library/README.md](../../tools/library/README.md) — knowledge entry, journal and catalog contract.
 - [tools/figures/README.md](../../tools/figures/README.md) — figure package, engine and check contract.
 - [tools/update/README.md](../../tools/update/README.md) — release contract.

@@ -18,6 +18,7 @@ import lib
 import library_chapter
 import library_lifecycle as lifecycle
 import library_protocol
+import library_search
 import library_views
 
 LIBRARY = lib.ROOT / "library"
@@ -213,8 +214,12 @@ def _journal_problems(prefixes: list[str]) -> list[str]:
     return [problem if problem.startswith("library/") else f"library/journal/events.tsv: {problem}" for problem in prefixes]
 
 
-def _state_context() -> tuple[list[dict], list[dict], dict[str, str], list[str]]:
-    """Return enriched records, journal rows, state map and all structural problems."""
+def _state_context(*, material: bool = True) -> tuple[list[dict], list[dict], dict[str, str], list[str]]:
+    """Return enriched records, journal rows, state map and all structural problems.
+
+    ``material=False`` skips the chapter material digest and figure reads; a read-only
+    query that only needs the editorial state (list, search) must not touch figure bytes.
+    """
     records, problems = _records()
     events, journal_problems = lifecycle.load_events(JOURNAL_EVENTS)
     problems.extend(_journal_problems(journal_problems))
@@ -229,10 +234,14 @@ def _state_context() -> tuple[list[dict], list[dict], dict[str, str], list[str]]
     for record in records:
         state = states.get(record["id"], "drafted")
         last = latest.get(record["id"])
+        item = dict(record)
+        if not material:
+            item.update(state=state)
+            enriched.append(item)
+            continue
         digest = _chapter_digest(record)
         verified_at = last["at"] if last and state == "verified" and last["event"] == "verify" else None
         changed = bool(state == "verified" and last and last["digest"] != digest)
-        item = dict(record)
         retired_digest_matches = True
         retired_reason_valid = True
         if state == "retired" and last and last["event"] == "retire":
@@ -697,7 +706,7 @@ def cmd_list(ctx, argv: list[str]) -> int:
             raise lib.UsageError("library list: use no arguments or --state drafted|verified|retired")
     else:
         wanted = None
-    records, _events, _states, problems = _state_context()
+    records, _events, _states, problems = _state_context(material=False)
     for problem in problems:
         print(problem, file=sys.stderr)
     for record in sorted(records, key=lambda item: (item["title"].casefold(), item["id"])):
@@ -706,6 +715,88 @@ def cmd_list(ctx, argv: list[str]) -> int:
     if not records:
         print("library: empty")
     return 1 if problems else 0
+
+
+def _search_args(argv: list[str]) -> tuple[list[str], str, str | None, int, bool, bool]:
+    terms: list[str] = []
+    state = library_search.DEFAULT_STATE
+    topic: str | None = None
+    limit = library_search.DEFAULT_LIMIT
+    any_term = False
+    as_json = False
+    seen: set[str] = set()
+    index = 0
+    while index < len(argv):
+        value = argv[index]
+        if value == "--":
+            terms.extend(" ".join(argv[index + 1 :]).split())
+            break
+        if value in ("--any", "--json"):
+            if value in seen:
+                raise lib.UsageError(f"library search: {value} may be given once")
+            seen.add(value)
+            if value == "--any":
+                any_term = True
+            else:
+                as_json = True
+            index += 1
+            continue
+        if value in ("--state", "--topic", "--limit"):
+            if value in seen:
+                raise lib.UsageError(f"library search: {value} may be given once")
+            seen.add(value)
+            if index + 1 >= len(argv):
+                raise lib.UsageError(f"library search: {value} needs a value")
+            raw = argv[index + 1]
+            if raw.startswith("--"):
+                raise lib.UsageError(f"library search: {value} needs a value")
+            index += 2
+            if value == "--state":
+                if raw not in library_search.STATE_FILTERS:
+                    raise lib.UsageError("library search: --state must be live|verified|drafted|retired|all")
+                state = raw
+            elif value == "--topic":
+                if not raw.strip():
+                    raise lib.UsageError("library search: --topic must not be empty")
+                topic = raw.strip()
+            else:
+                if not re.fullmatch(r"[0-9]+", raw):
+                    raise lib.UsageError("library search: --limit must be a positive integer")
+                parsed = int(raw)
+                if parsed < 1:
+                    raise lib.UsageError("library search: --limit must be a positive integer")
+                limit = parsed
+            continue
+        if value.startswith("--"):
+            raise lib.UsageError(f"library search: unknown option {value!r}")
+        terms.extend(value.split())
+        index += 1
+    if not terms:
+        raise lib.UsageError("library search: at least one search term is required")
+    return terms, state, topic, limit, any_term, as_json
+
+
+def cmd_search(ctx, argv: list[str]) -> int:
+    terms, state, topic, limit, any_term, as_json = _search_args(argv)
+    records, _events, _states, problems = _state_context(material=False)
+    if problems:
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        print(f"library search: {len(problems)} library problem(s); run library check", file=sys.stderr)
+        return 1
+    payload = library_search.search(
+        records,
+        terms,
+        state=state,
+        topic=topic,
+        limit=limit,
+        any_term=any_term,
+    )
+    if as_json:
+        lib.emit(payload)
+    else:
+        print(library_search.render(payload))
+    return 0
 
 
 def _cmd_check(ctx, argv: list[str]) -> int:
@@ -733,5 +824,6 @@ HANDLERS = {
     ("restore",): cmd_restore,
     ("index",): cmd_index,
     ("list",): cmd_list,
+    ("search",): cmd_search,
     ("check",): _cmd_check,
 }

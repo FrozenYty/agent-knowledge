@@ -6,6 +6,8 @@ authority.
 | Word | What it means |
 |---|---|
 | **library** | The `library/` area and the tool that owns it: entries, catalog and journal. One owner, one knowledge area. |
+| **search** | Read-only `library` capability: `python tools/tools.py library search <terms...>` scans `library/entries/` on demand and returns candidate entries with section, file line, field, snippet and `why` — not a full body and not an answer. Lexical and deterministic; default `live` (verified + drafted, verified first on ties), terms AND unless `--any`, limit 5. State comes from the journal fold only; search does not compute the chapter material digest, so a verified hit may be `changed since verified`. No index, embedding, RAG, query log, answer store or state; not a tool, area or protocol. |
+| **search hit** | One entry in a search result with up to three section-level matches. `section` is the deepest H2/H3 heading (empty for metadata), `line` is the 1-based file line, `field` is `id`/`title`/`alias`/`topic`/`summary`/`heading`/`body`, `snippet` is bounded, and `why` lists all field labels matched anywhere in the entry for the query. A hit is a discovery candidate, not coverage or proof. |
 | **knowledge entry** | One stored knowledge artifact: `library/entries/<KNW…>.md`, with exactly six frontmatter fields and a Markdown body. The stored form. |
 | **chapter** | The reading form of a knowledge entry: one complete textbook chapter, read on its own. It is the same file, not a second artifact; its generated figures are chapter material beside it. |
 | **title** | The concept or chapter title in `title`, repeated as the entry's H1. The name of the concept after research, not a question's wording. |
@@ -36,15 +38,21 @@ authority.
 | **cold reader** | A fresh-context reviewer who reads using only the entry knowledge declared at the opening, tries checkpoints and exercises before answers, and reports blockers, including unexplained figures. |
 | **text-workflow skill** | Template-owned method asset `.agents/skills/text-workflow/` (renamed from v0.2 `knowledge-lifecycle`): chapter form, quality bar, review briefs and the editorial workflow for drafting, verifying, revising, retiring and restoring; also owns placement, caption and alt text as chapter text. |
 | **figure-workflow skill** | Template-owned method asset `.agents/skills/figure-workflow/`: figure design, engine and layout choice, generation, shared visual style, the author's open-PNG check, and the figure review briefs and evidence for the verifier and cold reader. It owns no area, state or approval. |
+| **search-workflow skill** | Template-owned method asset `.agents/skills/search-workflow/`: the method for answering from the local library — classify the question, build terms, search verified first, treat drafts as a gap, read full sections, cite `KNW… §`, state editorial labels, conflicts and gaps, and stay read-only. It is not external research (`research-workflow`) or authoring (`text-workflow`), owns no area or state and uses no STM. |
 | **state-transition-matrix skill** | Template-owned basic skill `.agents/skills/state-transition-matrix/` for specifying and checking a complete event-by-state matrix; used for `tools/library/stm.md`. Not a state engine. |
 | **subagent-workflow skill** | Template-owned basic skill `.agents/skills/subagent-workflow/` for lead/worker delegation: self-contained briefs, disjoint scopes, exact acceptance, evidence review and integration. It creates no task, handoff, area or state record. |
-| **skill** | A method directory under `.agents/skills/`, self-contained as a package and discovered by the harness; the two chapter skills intentionally cross-reference at their shared chapter/verify seam. Template-owned; owns no area, declares no commands, is not a tool. |
+| **skill** | A method directory under `.agents/skills/`, self-contained as a package and discovered by the harness; the two chapter skills intentionally cross-reference at their shared chapter/verify seam. Five exist: `text-workflow`, `figure-workflow`, `search-workflow`, `state-transition-matrix` and `subagent-workflow`. Template-owned; owns no area, declares no commands, is not a tool. |
 | **template release** | An annotated SemVer tag of agent-knowledge, compared with local `VERSION` by `update`. |
 | **instance** | One checkout carrying its own entries, journal, config, figure packages and generated catalog. |
 | **template-owned** | Files an update may take from the new template snapshot: tools, tests, docs, `.agents/skills/`, `.github/` and root policy. |
 | **instance-owned** | Files an update never overwrites: `config.toml`, `library/entries/`, `library/journal/` and `figures/` packages. |
 | **scratch** | A disposable `tmp/scratch/SCR…/NOTE.md` entry; never part of the library. |
 | **cache** | Regenerable tool output under `tmp/cache/<tool>/`; never a durable entry. |
+
+Search is a read-only capability over existing entries, not a state. It has no persistent object,
+event, journal row, protocol or STM, and the `knowledge-entry` lifecycle is unchanged; `verified`,
+`drafted` and `retired` are editorial states that it filters and reports. A search hit never
+verifies an entry and never makes it covered.
 
 The entry itself is the authority for its content. The catalog is a projection; the ID is the
 stable way to cite an entry and name its figure package; `updated_at` is content freshness; the
@@ -53,5 +61,8 @@ material digest — body and figure package — not to a title forever. There is
 `submitted` state, no owner acceptance step and no review queue. Figure review is part of the same
 chapter review, not a second state.
 
-In v0.3 the chapter method skills are `text-workflow` and `figure-workflow`; the v0.2 umbrella name
-`knowledge-lifecycle` and the proposed `figure-authoring` name are retired.
+In v0.4 there are five template-owned skills: `text-workflow`, `figure-workflow`,
+`search-workflow`, `state-transition-matrix` and `subagent-workflow`. The two chapter method skills
+are `text-workflow` and `figure-workflow`; `search-workflow` is the library-question method added
+in v0.4. The v0.2 umbrella name `knowledge-lifecycle` and the proposed `figure-authoring` name are
+retired.

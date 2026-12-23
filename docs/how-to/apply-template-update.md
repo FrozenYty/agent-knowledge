@@ -62,10 +62,11 @@ packages are instance-owned assets: keep them and their generator sources; never
 from `to/` or overwrite local figures.
 
 `config.toml` is instance-owned and merged by hand. If the new release adds a setting, copy the
-commented example from `to/config.toml` rather than the whole file. In v0.3 that is the optional
+commented example from `to/config.toml` rather than the whole file. Since v0.3 that is the optional
 `[tools.figures]` table: set `drawio` to your local draw.io CLI path, or leave it out and rely on
 `DRAWIO_EXE` then `PATH`. Never move a machine path into template code or a figure package.
-A missing draw.io CLI fails only a `.drawio` build, never `check` or reading.
+A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0.4 adds no
+`config.toml` setting of its own.
 
 ## Migrate v0.1 entries
 
@@ -80,7 +81,7 @@ directory. Do this before regenerating the catalog and running the gates:
    `../../docs/...` or `../../figures/...` from `library/entries/`; a sibling entry remains a
    sibling file. Generated catalog links are rewritten when the catalog is regenerated.
 3. Do not create journal rows. An entry with no journal event is `drafted`; no v0.1 content is
-   assumed to have passed the v0.2 or v0.3 quality gate. Do not verify automatically.
+   assumed to have passed a later quality gate. Do not verify automatically.
 4. Run `python tools/tools.py library index` to regenerate the catalog for the new layout. The
    generated index and contents list drafts; topic pages and terms list verified entries only,
    so migrated drafts do not appear there until they are reviewed and verified.
@@ -148,6 +149,31 @@ files are merged:
 `figures/` is also unaffected by the v0.1 layout move; the v0.2 to v0.3 steps above apply to any
 checkout, whatever its earlier version.
 
+## Migrate v0.3 to v0.4
+
+v0.4 adds the read-only `library search` command and the `search-workflow` skill; it changes no
+entry, journal, figure, catalog or config format. A checkout coming from v0.3 only takes the
+template-owned files:
+
+1. **Take the updated library, skills and docs.** Merge `tools/library/`,
+   `.agents/skills/search-workflow/`, tests and docs from `to/`; `tools/library/library_search.py`
+   and the `search` command in `tools/library/tool.toml` are new, and `tools/library/README.md`
+   documents the command. Do not copy `config.toml`: v0.4 adds no setting to merge.
+2. **Keep all knowledge state as it is.** Entries, journal rows, figure packages, verification
+   digests, catalog views and `config.toml` need no migration. Do not re-verify entries, rewrite
+   `updated_at`, or hand-edit the journal or catalog; search never changes any of them. Run
+   `python tools/tools.py library index` only if your normal lifecycle edits already need it.
+3. **Check search, not state.** After the merge, `python tools/tools.py spec` should list
+   `library search`; `python tools/tools.py library search <term>` and `library check` should work
+   without any new area or file. `library search` is read-only and adds no `check` domain;
+   `check`, `figures check` and `library check` keep their v0.3 meaning.
+4. **Update local notes that list methods.** If instance-owned notes name the method skills, add
+   `search-workflow` to the five: `text-workflow`, `figure-workflow`, `search-workflow`,
+   `state-transition-matrix` and `subagent-workflow`. Answers from the library follow
+   `search-workflow`; it is not external research and not authoring.
+
+The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or earlier.
+
 ## Merge
 
 1. Read `update.toml` and compare `from/` with `to/` to see what the template changed:
@@ -166,7 +192,8 @@ checkout, whatever its earlier version.
    over your own; merge new settings by hand. Never copy `tmp/`, the journal, the catalog or
    `figures/` packages from `to/`. If a v0.1 entry exists at `library/<KNW…>.md`, migrate it as
    described above rather than leaving it at the old path; if the checkout was on v0.2, apply the
-   v0.2 to v0.3 migration steps.
+   v0.2 to v0.3 migration steps; the v0.3 to v0.4 step needs only the updated template-owned
+   files.
 5. Regenerate catalog views with `python tools/tools.py library index`. Do not copy generated
    files from `to/`.
 6. Run the gates before marking the update applied:

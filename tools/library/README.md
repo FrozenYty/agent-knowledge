@@ -2,10 +2,12 @@
 
 `library` owns `library/`: authored knowledge entries, their append-only editorial journal, and the
 catalog generated from both. It is one area with three classes, one tool, and one generated
-catalog. The methods for writing/reviewing a chapter and for making its figures live in
-[`text-workflow`](../../.agents/skills/text-workflow/SKILL.md) and
-[`figure-workflow`](../../.agents/skills/figure-workflow/SKILL.md); this page is the machine
-contract and command reference.
+catalog. The methods for writing/reviewing a chapter, making its figures and searching the library
+live in [`text-workflow`](../../.agents/skills/text-workflow/SKILL.md),
+[`figure-workflow`](../../.agents/skills/figure-workflow/SKILL.md) and
+[`search-workflow`](../../.agents/skills/search-workflow/SKILL.md); this page is the machine
+contract and command reference. `library search` is a read-only query over entries; it adds no
+area, state, protocol, index or catalog view.
 
 ## Shape
 
@@ -19,6 +21,7 @@ tools/library/
 ├── library_chapter.py   chapter.toml parser and readiness checks
 ├── library_lifecycle.py journal, replay and body digest
 ├── library_protocol.py  protocol.toml/stm.md structural check
+├── library_search.py     read-only candidate search, ranking and snippets
 ├── library_views.py     catalog rendering
 └── README.md
 
@@ -192,6 +195,7 @@ python tools/tools.py library retire <ID> --reason CODE [--note TEXT] [--by TEXT
 python tools/tools.py library restore <ID> [--note TEXT] [--by TEXT]
 python tools/tools.py library index
 python tools/tools.py library list [--state drafted|verified|retired]
+python tools/tools.py library search <terms...> [--state live|verified|drafted|retired|all] [--topic TOPIC] [--limit N] [--any] [--json]
 python tools/tools.py library check
 ```
 
@@ -209,13 +213,69 @@ python tools/tools.py library check
 - `index` rebuilds the catalog from entries and journal state, removes obsolete generated pages and
   unexpected catalog files, and reports the entry count.
 - `list` prints `ID  state  title` in title order; it is a read convenience, not a second index.
+- `search` is read-only. It finds candidate entries and sections by title, alias, topic, summary,
+  heading and body terms; it returns locations and snippets, never a full answer or full body.
+  It is not a lifecycle event and does not write state or the catalog. Its contract is below.
 - `check` is read-only. `library check` prints problems then `note:` lines; exit 0 when there are
   only notes, 1 when there are problems. Aggregate `check` sees only problems.
-- Exit codes: 0 success; 1 readiness/check failure; 2 usage, I/O or unknown ID; 3 policy refusal
-  (transition not allowed from the current state).
+- Exit codes: 0 success (including `search` with no matches); 1 readiness/check failure or
+  library read/parse failure; 2 usage, I/O or unknown ID; 3 policy refusal (transition not allowed
+  from the current state).
 - Mutations take the host lock at `tmp/cache/library/library.lock`. `new`, `touch`, `verify`,
   `revise`, `retire`, `restore` and `index` all regenerate catalog views. No command deletes or
-  renames an entry; no status/metadata field is written into a record.
+  renames an entry; no status/metadata field is written into a record. `search` takes no lock and
+  writes nothing.
+
+## Search: `library search`
+
+`library search` is the read-only retrieval command. `search-workflow` is the method that turns
+its candidates into a cited answer; the command itself never synthesises an answer.
+
+```text
+library search <terms...> [--state live|verified|drafted|retired|all] [--topic TOPIC] [--limit N] [--any] [--json]
+```
+
+- **Terms.** One or more terms, split on whitespace; all terms must match an entry by default
+  (AND); `--any` accepts any term (OR). Terms are NFKC/casefold normalised. English is matched by
+  term/substring and Chinese by substring/short phrases; no tokenizer, stemming, synonym engine or
+  embeddings are used. Aliases and topics are the synonym mechanism.
+- **State.** `--state` defaults to `live` (verified + drafted). `verified`, `drafted` and `retired`
+  select one state; `all` includes retired. Within equal relevance, verified ranks before drafted;
+  state is always reported. `--state verified` is the starting filter for authoritative answers;
+  drafts are checked separately as an explicitly unverified gap. Retired entries are historical,
+  not current. This is the journal's editorial state only: search does not compute the chapter
+  material digest, so a `verified` hit may be `changed since verified`; check the catalog or
+  `library check` notes before presenting it as freshly verified.
+- **Fields and ranking.** Exact KNW ID, title, aliases, topics, summary, H2/H3 headings and body
+  are searched. For the same term, ID outranks title/alias/topic, which outrank summary/heading/body;
+  scores add across terms and exact matches get a bonus. Ordering is deterministic; there is no
+  public numeric score. Ties use state then KNW ID.
+- **Locations.** Each result reports `id`, `title`, `state`, relative `path` and up to three
+  `matches` (when a heading/body match exists, one metadata match plus section evidence are
+  returned so the answer can go to the right place); a match reports `section` (deepest H2/H3
+  heading, or empty for metadata), `line` (1-based file line), `field`
+  (`id`/`title`/`alias`/`topic`/`summary`/`heading`/`body`), a bounded `snippet`, and `why` (all
+  field labels matched anywhere in the entry for this query, repeated on each match). For
+  metadata matches `line` is 1 and `section` is empty. HTML comments outside fenced code are
+  blanked; fenced code examples remain searchable, while headings inside fenced code do not create
+  sections. The full body is never returned: read the section at the reported path/line.
+- **Limit and empty results.** `--limit` is the maximum number of entries, default 5, and must be
+  positive. No matches is a successful exit 0 with `no matches` (human) or `count: 0` (JSON);
+  it means the library did not match, not that the search failed. Invalid options or an empty
+  query exit 2; malformed library entries/journal fail with exit 1 and should be diagnosed with
+  `library check`.
+- **JSON.** `--json` returns `terms`, `state`, `count` (returned entries) and `results`; each
+  result has `id`, `title`, `state`, `path`, `matches[]`; each match has `section`, `line`,
+  `field`, `snippet`, `why`. The shape is stable and documented here; there is no query id,
+  score, full text, answer or query log.
+- **Read-only.** The command searches entry text and folds the journal for state; it reads no
+  figure packages, catalog pages, docs or network. It has no persistent index, cache, server,
+  query history or answer store. It does not append journal rows, change `updated_at`, take the
+  lock or regenerate catalog views. `library check` stays unchanged; search has no stateful check
+  and no STM/protocol. It reviews existing entries; it is not a new library class.
+- **When not to use.** External current facts belong to `research-workflow`; chapter authoring
+  and review belong to `text-workflow`/`figure-workflow`. Search is discovery, not proof:
+  `search-workflow` reads the full section, prefers verified material and states gaps.
 
 ## Catalog views
 
@@ -274,4 +334,8 @@ view means run `library index`, not edit the view.
   in the `text-workflow` skill references; figure design and visual review live in `figure-workflow`.
 - Figures are a separate `figures` tool/area; `library` only hashes the entry's figure package and
   checks chapter-level figure links/alt/caption/minimum count.
+- No search index, embedding store, RAG service, query history, saved search or answer store.
+  `library search` scans entries on demand and is read-only; it is not a new area or lifecycle.
+- No connections, routes, prerequisite graph or personal study state in this release; search
+  covers entries only. Those remain separate later decisions.
 - No deletion or purge command; retire entries and restore them when needed.

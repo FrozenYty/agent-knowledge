@@ -3,9 +3,86 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.3.0
+## Current — v0.4.0
 
-v0.3.0 is the figures release:
+v0.4.0 is the search release:
+
+- the read-only `library search` command: `library search <terms...> [--state
+  live|verified|drafted|retired|all] [--topic TOPIC] [--limit N] [--any] [--json]`. It scans
+  `library/entries/` on demand — exact `KNW` ID, title, aliases, topics, summary, H2/H3 headings
+  and body, with HTML comments blanked and code examples still searchable — and returns candidate
+  entries with section, 1-based file line, field, bounded snippet and `why`, never a full body or
+  an answer. Defaults: `live` state (verified + drafted, verified first on ties), all terms AND
+  (`--any` for OR), limit 5; no matches exits 0, usage errors exit 2, library read/parse errors
+  exit 1. It writes nothing — no journal row, `updated_at`, lock, catalog page, query log or
+  answer store — and adds no tool, area, config key, prefix, catalog view or state; matching is
+  lexical and deterministic, with no index, embedding or RAG
+  ([ADR 0014](decisions/0014-search-is-a-read-only-library-command.md));
+- the fifth template-owned method skill, `search-workflow`: classify the question, build short
+  terms, search verified first, treat drafts as an explicit gap, read full sections, cite
+  `KNW… §`, state editorial labels, conflicts and gaps, and stay read-only. It is not external
+  research (`research-workflow`) or chapter authoring (`text-workflow`), and it uses no STM:
+  search has no persistent state and the existing `knowledge-entry` lifecycle is unchanged.
+  `.agents/skills/` now holds five skills: `text-workflow`, `figure-workflow`, `search-workflow`,
+  `state-transition-matrix` and `subagent-workflow`;
+- README, AGENTS, the docs router, architecture, roles, concepts, tool-design, quality-model,
+  this roadmap and the entry how-to describe search as a read-only library capability, not a new
+  tool, area, protocol or state;
+- search adds no check rules: `library check`, `figures check` and aggregate `check` are
+  unchanged, and no entry, journal, figure package or config migration is needed from v0.3.
+
+## Next — connections and routes
+
+Connections — prerequisites, next links and routes between chapters, with the catalog and check
+rules they need — remain the next stage. They are not designed yet and are not part of v0.4.0.
+Search answers what the library holds about a concept; it is not a prerequisite graph, a route or
+a study/practice feature. The chapter form, quality bar and figure method will be exercised by
+pilot chapters of different kinds (proof, system, method); any structural change updates
+`chapter.md` and `chapter.toml` together in one release.
+
+## Later, only when a real need arrives
+
+- personal study plans, practice and progress tracking, if the owner asks for them; they are not
+  designed and are not part of v0.4.0;
+- richer search — semantic ranking, an index or saved queries — only if a real corpus and a
+  retrieval evaluation show that lexical on-demand search is insufficient; a query log, saved
+  search or feedback queue would be a new stateful feature with its own design and ADR;
+- non-generated attachments and screenshots under an area and contract of their own, if chapters
+  need source scans, datasets or evidence that cannot be regenerated as a figure;
+- a per-entry evidence directory under `library/journal/evidence/` or revision identifiers, if
+  notes stop being enough (a new ADR and schema first);
+- curated exemplars as a generated `library/catalog/exemplars.md` with an explicit selection
+  mechanism, if the skill needs examples beyond the chapter form (not in v0.4; no `sample.md` or
+  `exemplars.md` resource);
+- a third figure engine or figure class, or finer per-figure provenance, if the two-engine contract
+  stops fitting real chapters;
+- successor relations on retire (the library records a reason code only);
+- template sync automation beyond `update`'s report-and-download snapshot contract;
+- a second chapter form or subject-specific review briefs, if one form proves insufficient.
+
+## Deliberately not planned
+
+- a generic state engine, task/handoff/succession protocols or a session registry — `library`
+  owns one fixed protocol;
+- owner acceptance, a `submitted` state or a review queue; `verified` is a recorded quality gate,
+  not approval;
+- a figure editorial lifecycle, figure approval queue or figure catalog — a figure is chapter
+  material bound to the chapter's verification;
+- a search index, embedding store, RAG service, query log, saved search, answer store or search
+  state — `library search` is a read-only lexical scan of existing entries, and the
+  `knowledge-entry` lifecycle is unchanged;
+- scores, levels, finding quotas or a scoring rubric;
+- revision packets, a mutable ledger or revision tokens;
+- a delete or purge command — withdraw with `retire`, keep history, return with `restore`;
+- a second knowledge store, a separate catalog tool, a bibliography database or a manual corpus
+  index;
+- optional tools for their own sake;
+- a chapter template or rubric duplicated in docs;
+- Obsidian-only syntax in stored entries.
+
+## History
+
+v0.3.0 was the figures release:
 
 - the required `figures` tool owns `figures/`: one flat package per live entry
   (`figures/<KNW…>/`) with one `figures.py` generator, PNG/SVG pairs and optional `.drawio`
@@ -60,44 +137,3 @@ v0.2.0 built the chapter-quality release:
 
 v0.1.0 established the kernel, `host`, `check`, `tmp`, `update`, the time-ordered `KNW` IDs,
 frontmatter, generated catalog and tests.
-
-## Next — connections
-
-Connections are the next stage: prerequisites, next links and routes between chapters, with the
-catalog and check rules they need. They are not designed yet and are not a v0.3 feature. The
-chapter form, quality bar and figure method will be exercised by pilot chapters of different kinds
-(proof, system, method); any structural change updates `chapter.md` and `chapter.toml` together in
-one release.
-
-## Later, only when a real need arrives
-
-- non-generated attachments and screenshots under an area and contract of their own, if chapters
-  need source scans, datasets or evidence that cannot be regenerated as a figure;
-- a per-entry evidence directory under `library/journal/evidence/` or revision identifiers, if
-  notes stop being enough (a new ADR and schema first);
-- curated exemplars as a generated `library/catalog/exemplars.md` with an explicit selection
-  mechanism, if the skill needs examples beyond the chapter form (not in v0.3; no `sample.md` or
-  `exemplars.md` resource);
-- a third figure engine or figure class, or finer per-figure provenance, if the two-engine contract
-  stops fitting real chapters;
-- successor relations on retire (v0.3 records a reason code only);
-- richer search or view queries once the library is large enough to need them;
-- template sync automation beyond `update`'s report-and-download snapshot contract;
-- a second chapter form or subject-specific review briefs, if one form proves insufficient.
-
-## Deliberately not planned
-
-- a generic state engine, task/handoff/succession protocols or a session registry — `library`
-  owns one fixed protocol;
-- owner acceptance, a `submitted` state or a review queue; `verified` is a recorded quality gate,
-  not approval;
-- a figure editorial lifecycle, figure approval queue or figure catalog — a figure is chapter
-  material bound to the chapter's verification;
-- scores, levels, finding quotas or a scoring rubric;
-- revision packets, a mutable ledger or revision tokens;
-- a delete or purge command — withdraw with `retire`, keep history, return with `restore`;
-- a second knowledge store, a separate catalog tool, a bibliography database or a manual corpus
-  index;
-- optional tools for their own sake;
-- a chapter template or rubric duplicated in docs;
-- Obsidian-only syntax in stored entries.
