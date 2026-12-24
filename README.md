@@ -8,109 +8,83 @@ template and a working vault, not a Python package or a service.
 **In the family:** [agent-baseline](https://github.com/FrozenYty/agent-baseline) is the instruction
 baseline every agent session reads; [agent-workspace](https://github.com/FrozenYty/agent-workspace)
 is the workbench a session runs in; **agent-knowledge** is the knowledge library a session builds
-for its owner. It keeps the family's disciplines — immutable IDs, generated views, an
-authored-only root, explicit template updates — with one fixed knowledge-entry protocol owned by
-the library rather than a generic workbench state stack.
+for its owner. It keeps the family's disciplines — immutable IDs, generated views, an authored-only
+root, explicit template updates — with one fixed knowledge-entry protocol owned by the library
+rather than a generic workbench state stack.
 
-> **Current checkout:** `v0.4.0` adds the read-only `library search` command and the
-> `search-workflow` skill. Search finds candidate entries and sections on demand — by exact `KNW`
-> ID, title, aliases, topics, summary, H2/H3 headings and body — and returns section, line, field,
-> snippet and `why`, never a full body or an answer. It defaults to live entries (`verified` and
-> `drafted`, verified first on ties), matches all terms unless `--any` is given, and keeps no
-> index, query log, state or STM. It builds on the v0.3.0 figures release: the `figures` tool and
-> generated packages under `figures/<KNW…>/`, the dual-engine figure pipeline, the split
-> `text-workflow` and `figure-workflow` skills, the chapter figure floor, and verification bound
-> to a chapter material digest. Connections and routes are next; see the
-> [roadmap](docs/roadmap.md).
+> **Using an AI assistant?** Copy the [prompt below](#start-with-your-ai-assistant) into it; the
+> assistant reads `AGENTS.md` and the [docs router](docs/README.md), which routes by question.
+> For the system map, use [architecture](docs/reference/architecture.md).
 
 ## What this is
 
 This repository is a git checkout and an Obsidian vault at the same time. The root is authored
-only. The `library/` area holds three classes of file: authored knowledge entries in
-`library/entries/`, an append-only editorial journal in `library/journal/`, and generated catalog
-views in `library/catalog/`. Beside it, the `figures/` area holds one generated package per live
-entry. There is no server, database, package install or plugin requirement.
+only; there is no server, database, package install or plugin requirement. `library/` holds the
+authored entries in `library/entries/`, the append-only editorial journal in
+`library/journal/` and generated catalog views in `library/catalog/`; `figures/` holds one
+generated package per live entry. The layout and owners are mapped in
+[architecture](docs/reference/architecture.md) and [roles](docs/reference/roles.md).
 
 Knowledge is organised by **concept**, not by the wording of a question. Each knowledge entry is
 `library/entries/<KNW…>.md`; its reading form is one complete textbook chapter. It has exactly
 six frontmatter fields, a stable ID as its filename and a concept title as its heading; queries
 and colloquial phrasings belong in `aliases`. The AI researches public authoritative sources,
-writes the chapter in Chinese and cites sources inline at the claim — there is no bibliography
-block in an entry.
-
-Every entry is findable through the read-only
-[search workflow](.agents/skills/search-workflow/SKILL.md). Run
-`python tools/tools.py library search <terms...>` to scan entries on demand and get candidate
-sections with their location and a bounded snippet. Matching is lexical and deterministic — no
-index, embedding store or answer store — and the agent reads the full matched section, prefers
-`verified` material, cites `KNW… §` and states what the library does not cover. Search is a
-capability of `library`, not a separate tool or area, and it never changes editorial state.
-
-Each chapter carries at least one **generated figure** from its own `figures/<KNW…>/` package: a
-`figures.py` generator, PNG/SVG pairs, and an optional `.drawio` source. The PNG is what the
-reader sees; the vector export, generator and source make it reproducible and reviewable. The
-figure floor is one, not a quota; figure design and visual review belong to the
-[figure-workflow skill](.agents/skills/figure-workflow/SKILL.md), chapter text and review to the
-[text-workflow skill](.agents/skills/text-workflow/SKILL.md).
+writes the chapter in Chinese and cites sources inline at the claim. The form is owned by the
+[text-workflow skill](.agents/skills/text-workflow/SKILL.md) and its references, not repeated
+here.
 
 Editorial state lives in the journal, not in a field: an entry is `drafted`, `verified` or
 `retired`, moved by `verify`, `revise`, `retire` and `restore`. `verified` means the chapter
 material at the recorded digest — the body plus every file in its figure package — passed the
-quality gate: mechanical chapter readiness with at least one generated figure, static figure
-checks, independent verifier and cold-reader review, and figure visual review. It is not truth
-and not owner acceptance. There is no owner acceptance step or review queue; retirement
-replaces deletion and history is kept.
+quality gate, not that it is true or owner-accepted. There is no owner acceptance step or review
+queue; retirement replaces deletion and history is kept. The [quality model](docs/explanation/quality-model.md)
+explains the gate; [tools/library/README.md](tools/library/README.md) owns its commands and
+records.
+
+Every verified chapter carries at least one **generated figure** from its own
+`figures/<KNW…>/` package: a `figures.py` generator, PNG/SVG pairs, and an optional `.drawio`
+source; a draft missing one is a readiness note. Chapter text and
+review are the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); figure design,
+engines, style and visual review are the
+[figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); the package and command
+contract is [tools/figures/README.md](tools/figures/README.md).
 
 The library is also **its own template line**: `VERSION` names an annotated release tag of this
-repository, and `update` compares the checkout with the latest release. See
-[check for or apply a template update](docs/how-to/apply-template-update.md).
+repository, and `update` compares the checkout with the latest release. The template-owned and
+instance-owned paths are the merge policy; see [apply a template update](docs/how-to/apply-template-update.md).
 
 ## Tools
 
 The tools follow one canonical order derived from their manifests: foundation tools first, then
 other required tools alphabetically. The same order is used by `spec`, `--help`, this table, and
-the other `## Tools` maps.
+the other `## Tools` maps. The table is the map; each owner README is the manual.
 
 | Tool | Required? | Area | What it is for |
 |---|---|---|---|
 | host | required (foundation) | — | filesystem, clock and advisory-lock ports |
-| check | required (foundation) | — | aggregate gate over tools, docs, links and caches |
-| figures | required | `figures/` | generated figure packages: dual-engine build, static checks and chapter references; owns the figure artifact contract |
-| library | required | `library/` | knowledge entries, read-only search, append-only journal and generated catalog; owns the `knowledge-entry` protocol |
+| check | required (foundation) | — | aggregate gate over tools, docs, links, caches and skills |
+| figures | required | `figures/` | generated figure packages: build, static checks and chapter references |
+| library | required | `library/` | knowledge entries, append-only journal, generated catalog and read-only search |
 | tmp | required | `tmp/` | disposable scratch entries and tool-owned caches |
-| update | required | — | agent-knowledge release status and snapshot downloads; never merges |
+| update | required | — | template release status and snapshot downloads; never merges |
 
-The `Area` column identifies tools that own an area; tools without one are infrastructure. Every
-area has one owner, and every generated view belongs to the tool that owns the entries behind
-it. `library` is the only protocol-owning tool: its manifest declares `protocol = "protocol.toml"`
-for the single `knowledge-entry` lifecycle; every other tool, `figures` included, declares
-`protocol = "none"`. The kernel has no generic state engine. The method assets in
-`.agents/skills/` — `text-workflow`, `figure-workflow`, `search-workflow`,
-`state-transition-matrix` and `subagent-workflow` — are **not tools**: they own no area, declare
-no commands and are discovered by the harness. This workspace has no optional tools.
-
-`library search` is a read-only command inside `library`, not a seventh tool or a protocol: it
-adds no area, manifest, config key, ID prefix or catalog view, and no new state; the existing
-`knowledge-entry` lifecycle is unchanged. It scans `library/entries/` on demand and returns
-candidate sections, not an answer; the
-[search workflow](.agents/skills/search-workflow/SKILL.md) turns those candidates into a cited
-answer. The command contract is [tools/library/README.md](tools/library/README.md).
-
-`figures check` is static and runs inside the aggregate `check`. `figures build` runs the package
-generators locally: matplotlib/numpy for plots, and the draw.io desktop CLI only for `.drawio`
-sources, located through `[tools.figures].drawio`, then `DRAWIO_EXE`, then `PATH`. The contract is
-[tools/figures/README.md](tools/figures/README.md).
+The `Area` column identifies tools that own an area; tools without one are infrastructure.
+`library` is the only protocol-owning tool: it owns the fixed `knowledge-entry` protocol and the
+catalog; `figures` owns the separate figure asset area; `tmp` owns the disposable `tmp/` area;
+`host`, `check` and `update` are infrastructure. There are no optional tools. The method packages
+in `.agents/skills/` are not tools: they own no area and declare no commands. The
+[docs router](docs/README.md) routes to the owner contract for each tool and method.
 
 ## Choose your path
 
 | If you are… | Start here |
 |---|---|
-| A new owner with an AI assistant | Read [AGENTS.md](AGENTS.md) and the [docs router](docs/README.md), then run `python tools/tools.py check`. |
-| Looking for verified knowledge | Open the generated home at [`library/catalog/index.md`](library/catalog/index.md) or [`contents.md`](library/catalog/contents.md); topic pages and terms list verified entries only. To find candidates by term, run `python tools/tools.py library search <terms...> --state verified`. |
-| Asking a question the library should answer | Follow the [search-workflow skill](.agents/skills/search-workflow/SKILL.md): run `python tools/tools.py library search <terms...>` (default `live`; `--state verified` for authoritative answers), read the full matched sections, prefer verified material and cite `KNW… §`. |
+| A new owner with an AI assistant | Copy the [prompt below](#start-with-your-ai-assistant) into your assistant. It reads `AGENTS.md`, checks the checkout and explains the library. |
+| Looking for verified knowledge | Open the generated home at [`library/catalog/index.md`](library/catalog/index.md) or [`contents.md`](library/catalog/contents.md); topics and terms list verified entries only. |
+| Asking a question the library should answer | Follow the [search-workflow skill](.agents/skills/search-workflow/SKILL.md); its contract is [tools/library/README.md](tools/library/README.md). |
 | Adding, revising or retiring an entry | Follow [write or revise a knowledge entry](docs/how-to/write-a-knowledge-file.md) and the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); finish with `python tools/tools.py check`. |
-| Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with `python tools/tools.py figures check` and `python tools/tools.py check`. |
-| Understanding verification, figures and the quality gate | Read [the quality model](docs/explanation/quality-model.md) and [architecture](docs/reference/architecture.md). |
+| Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with `python tools/tools.py check`. |
+| Understanding the gate and what `verified` means | Read the [quality model](docs/explanation/quality-model.md) and [architecture](docs/reference/architecture.md). |
 | Looking for a newer version of the knowledge workspace | Run `python tools/tools.py update status`; if one exists, follow [apply a template update](docs/how-to/apply-template-update.md). |
 | Maintaining the template itself | Use the [docs router](docs/README.md), [architecture](docs/reference/architecture.md), [update release contract](tools/update/README.md) and [decisions](docs/decisions/). |
 
@@ -120,51 +94,85 @@ Copy this to your assistant:
 
 ```text
 Read AGENTS.md and the docs router, then tell me what this knowledge library currently holds and how its tools work.
-Follow the library contract: knowledge entries are chapters with stable KNW IDs and Chinese explanations; cite sources inline; use the text-workflow skill for writing, review and editorial state, the figure-workflow skill for figures, and the search-workflow skill to answer questions from the library. library search is read-only and never changes editorial state; read full sections before citing them. Every chapter needs at least one generated figure; library verify binds the body and the whole figure package together.
+Follow the library contract: knowledge entries are chapters with stable KNW IDs and Chinese explanations; cite sources inline. Use text-workflow for chapter writing, review and editorial state, figure-workflow for figures, and search-workflow to answer questions from the library. library search is read-only and never changes editorial state; read full sections before citing them. Every verified chapter needs at least one generated figure, and a draft may be incomplete; library verify binds the body and the whole figure package together.
 Use only the documented library and figures commands; never hand-edit the catalog, journal or generated figures, and never delete an entry — retire it. Run the checks and tell me what is true.
 ```
 
-The assistant reads the contract, explains the current state, and uses the owning commands. It
-does not add a remote, write secrets, hand-edit generated views or the journal, or commit and push
-without your request. `verified` is a recorded quality gate, not a truth certificate and not your
-acceptance; you can ask for a revision or retire an entry at any time.
+The assistant reads the contract, explains what the library holds, and uses the owning commands.
+It does not add a remote, write secrets, hand-edit generated views or the journal, or commit and
+push without your request. `verified` is a recorded quality gate, not a truth certificate and not
+your acceptance; you can ask for a revision or retire an entry at any time.
 
-## What lives where
+## Run it manually
+
+Requires Python 3.11 or newer (`tomllib` is used directly), a shell in the checkout root, and
+`git` on `PATH` for the `update` commands. There is no installed command or launcher; use the
+entry directly:
 
 ```text
-agent-knowledge/                 root = Obsidian vault; authored only
-├── README.md                    this page
-├── AGENTS.md                    the session-facing contract
-├── VERSION                      the release tag this template checkout is based on
-├── config.toml                  host name, internal command, ID prefixes, optional figure settings, update source
-├── .agents/skills/              template-owned method assets, not tools or areas
-│   ├── text-workflow/           chapter form, quality bar, review briefs and editorial lifecycle method
-│   ├── figure-workflow/         figure design, style, engines and visual review method
-│   ├── search-workflow/         library-question search, verified-first reading and citation method
-│   ├── state-transition-matrix/ basic skill for a complete event-by-state matrix
-│   └── subagent-workflow/       basic skill for lead/worker delegation, scopes and acceptance
-├── docs/                        explanation, reference, how-to, decisions and roadmap
-├── tools/                       kernel, shared helpers and the six tools
-│   ├── figures/                 figure packages, dual-engine helpers, style and static checks
-│   └── library/                 entry, journal, catalog, protocol, STM, chapter contracts and read-only search
-├── library/                     one knowledge area, owned by library
-│   ├── entries/                 authored knowledge entries: flat, one KNW ID per file
-│   ├── catalog/                 generated views: index, contents, topics, terms
-│   └── journal/                 append-only editorial events: events.tsv
-├── figures/                     generated figure packages, owned by figures; instance-owned
-│   └── <KNW…>/                  one flat package: figures.py, PNG/SVG pairs, optional .drawio
-├── tests/                       behavior tests for the template
-└── tmp/                         runtime scratch and caches, never tracked
+python tools/tools.py host check
+python tools/tools.py spec
+python tools/tools.py check
+python tools/tools.py library list
+python tools/tools.py figures list
+python tools/tools.py update status
 ```
 
-A pristine clone may have no `library/entries/`, `library/journal/` or `figures/`; absence means
-empty, and the first owning command creates what it needs (`library new`, the first lifecycle
-event, `figures new`). The system map and ownership rules live in
-[architecture](docs/reference/architecture.md) and [roles](docs/reference/roles.md). The entry,
-journal, catalog, search and figure-floor contract, and the commands, are owned by
-[tools/library/README.md](tools/library/README.md). The figure package, engine, style and check
-contract is [tools/figures/README.md](tools/figures/README.md). The ID and time contracts are
-[ids.md](docs/reference/ids.md) and [time.md](docs/reference/time.md).
+`spec` lists the tools and commands enabled in this checkout. `check` is the structural gate;
+`library check` additionally reports readiness notes for drafts and verified drift notes, and
+`figures check` is static and runs inside `check`. `figures build` is a local step that needs
+matplotlib/numpy and, only for `.drawio`, the draw.io CLI; it is not part of `check`. The library
+and figure contracts are in [tools/library/README.md](tools/library/README.md) and
+[tools/figures/README.md](tools/figures/README.md).
+
+`update status` is an explicit, read-only network query about template releases; it is not part
+of `check`. `update download` writes only `tmp/cache/update/`; an Agent merges updates. Runtime
+scratch lives in `tmp/`, and tool-owned caches and probes live under `tmp/cache/<tool>/`. The
+repository root is authored-only: nothing generated belongs there.
+
+## What this is not
+
+- Not a Python package, console script, service, database or plugin loader; there is nothing to
+  install.
+- Not a generic workbench: there is no state tool, task or handoff protocol, session registry,
+  memory store or identity lease. `library` owns one fixed `knowledge-entry` protocol.
+- Not an owner-acceptance or review-queue system; `verified` is a recorded quality gate and
+  retirement replaces deletion.
+- Not a search index, embedding store, RAG service, query log or answer store; search is a
+  read-only scan over existing entries.
+- Not an auto-sync or auto-update system. Template updates are explicit (`update status` /
+  `update download`) and Agent-merged.
+
+## Read next
+
+- [Docs router](docs/README.md) — find the page for the question you have.
+- [Knowledge concepts](docs/reference/concepts.md) — one-line map of the library vocabulary.
+- [System map](docs/reference/architecture.md) — layers, areas, tools and cross-cutting contracts.
+- [Tools, areas and roles](docs/reference/roles.md) — the ownership map and update-ownership rules.
+- [Quality model](docs/explanation/quality-model.md) — the check floor, quality bar and `verified`.
+- [Skills](docs/reference/skills.md) — the skill package contract and the shipped methods.
+- [Knowledge workspace contract](AGENTS.md) — the session-facing rules.
+- [Roadmap](docs/roadmap.md) — what is current, next and deliberately not planned.
+- [Write a knowledge file](docs/how-to/write-a-knowledge-file.md) — create, verify, revise and retire an entry.
+- [Make a figure](docs/how-to/make-a-figure.md) — package, build, embed and review a chapter figure.
+- [Apply a template update](docs/how-to/apply-template-update.md) — Agent-owned merge from downloaded release snapshots.
+
+## For maintainers
+
+The behavior suite belongs to the reference template, not to a configured vault:
+
+```text
+python -m pip install -r tests/requirements.txt
+python -B -m pytest
+python -B tools/tools.py check
+```
+
+`check` is the structural gate over the current tree; pytest is the reference implementation's
+behavior gate and assumes a pristine copy. A configured vault only needs `check`. Design reasons
+are in [docs/explanation/philosophy.md](docs/explanation/philosophy.md),
+[tool-design.md](docs/explanation/tool-design.md) and
+[quality-model.md](docs/explanation/quality-model.md); decisions are in
+[docs/decisions/](docs/decisions/).
 
 ## Licence
 

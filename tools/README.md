@@ -1,6 +1,6 @@
 # tools — contract
 
-`tools/` holds the workspace's programs. It is source only: no cache belong here. The design
+`tools/` holds the workspace's programs. It is source only: no cache belongs here. The design
 reasoning is in [`docs/explanation/tool-design.md`](../docs/explanation/tool-design.md); this
 page is the local contract a tool change must obey.
 
@@ -51,6 +51,36 @@ events, a full STM in `stm.md`, and a fixed library lifecycle implementation). T
 the declaration and file presence; it does not dispatch a generic state engine. Other tools keep
 `protocol = "none"`. There is no state tool and no session lifecycle.
 
+## Entry contract
+
+A tool module exports:
+
+- `HANDLERS: dict[tuple[str, ...], callable]` — static command handlers;
+- `check(ctx) -> list[str]` — optional, read-only area checks;
+- `extra_commands()` — optional, only for a fixed engine with adapter-discovered commands; no
+  current tool uses it.
+
+A command receives `(ctx, argv)` and returns an exit code. A handler that mutates must say so in
+its manifest. The tool's README owns its exact grammar and refusals; `--help` and
+`python tools/tools.py spec` own the printed surface.
+
+## Boundaries
+
+- A tool may use `tools/lib.py` and the host through `ctx`; it does not import another tool's
+  internals. Shared helpers live in `lib.py`; host ports live in `tools/host/`.
+- Workspace facts come from `config.toml`, the owned area and the host ports, not from ambient
+  environment variables. Environment lookup may locate an external tool only through a documented
+  fallback (for example `DRAWIO_EXE`) or configure a subprocess; it is never a record channel.
+- Area rules live in the owning tool's `check(ctx)`. Repository-wide contracts belong under
+  `tools/check/checks/`, not in a tool and not in `check.py`.
+- `library` is the only protocol-owning tool: the fixed `knowledge-entry` protocol is declared in
+  `tools/library/protocol.toml` and specified by `tools/library/stm.md`. Every other tool declares
+  `protocol = "none"`; a new protocol is an architecture decision, not an implementation detail.
+- Every shipped tool in this workspace is required. The inherited kernel and check still read the
+  `optional` flag and the owner-README `## Enablement` contract, but this workspace has no
+  optional tools, no optional-tools policy and no enablement section; do not mark a tool optional
+  without that owner decision and the full policy.
+
 ## Tool order
 
 Canonical order is derived from the manifests; there is no order field for ordinary tools:
@@ -84,11 +114,42 @@ checks every tool's owner README; `ARCH-3` checks config table and prefix-group 
 - Method assets live in `.agents/skills/`; their package contract is checked by
   `tools/check/checks/skills.py`. A skill never owns records or enables a tool.
 
-## Temporary output
+## Outputs and caches
 
-All tool-owned caches, probes and logs belong under `tmp/cache/<tool>/`; scratch work belongs in
-`tmp/scratch/`. Python bytecode is never written (`sys.dont_write_bytecode`). A `__pycache__`,
-`.pytest_cache` or stray cache outside `tmp/` is a check failure, not an ignore rule.
+Every write has an owner and a deterministic location. The repository root is authored-only: no
+tool writes a generated file, cache, probe or log there.
+
+- Durable records and generated views belong to the owning tool's area; its README lists them.
+- Regenerable output — cache, probe, log or temporary data — lives under `tmp/cache/<tool>/`;
+  scratch work belongs in `tmp/scratch/` and is created through `tmp scratch new`. Tool output
+  never goes to the repository root or `tmp/` root.
+- A tool cleans transient output in `finally` and reports a cleanup failure with the path; an
+  empty cache directory is acceptable, a leftover probe is a problem. `tmp cache clean <tool>` is
+  the recovery.
+- A tool that writes declares its write locations in its owner README and adds a test that its
+  commands leave no residue outside them.
+
+Python bytecode is never written: every tool sets `sys.dont_write_bytecode` before importing its
+own modules, and the kernel does the same before importing `lib`. A `__pycache__`, `.pytest_cache`
+or stray cache outside `tmp/` is a check failure, not an ignore rule.
+
+## Adding a tool
+
+1. Create the directory, manifest, entry module and README.
+2. Add one handler per static command and `check(ctx)` if the tool owns area rules.
+3. If the tool writes anything, declare every write location in its owner README and add a test
+   that commands leave no residue outside them: durable output in its area, regenerable output
+   under `tmp/cache/<tool>/`.
+4. Declare `protocol = "none"`. Only a deliberate design change adds another protocol with its
+   paired STM; the fixed `knowledge-entry` protocol stays owned by `library`.
+5. Add the tool to the three `## Tools` maps (README, architecture, roles) and to `AGENTS.md`'s
+   area table if it owns an area. Add config or prefix rows in canonical order if it has them.
+6. Run `python tools/tools.py spec`, `python tools/tools.py check` and pytest; add a behavior
+   test when the new branch can fail.
+
+If the tool needs another tool's internals, the boundary is wrong: move the shared helper into
+`lib`, or keep the capability in its owner. A one-off task, a document or a second spelling of an
+existing command does not earn a tool.
 
 ## Tests
 

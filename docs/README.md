@@ -28,6 +28,7 @@ where a topic lives; every owner document or reference owns its exact rule.
 | follow the library-question search and citation method | [search-workflow SKILL.md](../.agents/skills/search-workflow/SKILL.md) |
 | use the state-transition-matrix method | [state-transition-matrix SKILL.md](../.agents/skills/state-transition-matrix/SKILL.md) |
 | use the subagent-workflow method | [subagent-workflow SKILL.md](../.agents/skills/subagent-workflow/SKILL.md) |
+| author or inspect a skill package | [reference/skills.md](reference/skills.md) |
 | read the chapter form, quality bar or review briefs | [chapter.md](../.agents/skills/text-workflow/references/chapter.md), [quality.md](../.agents/skills/text-workflow/references/quality.md), [review.md](../.agents/skills/text-workflow/references/review.md) |
 | read the figure design, style, engine or review references | [figure.md](../.agents/skills/figure-workflow/references/figure.md), [style.md](../.agents/skills/figure-workflow/references/style.md), [engines.md](../.agents/skills/figure-workflow/references/engines.md), [review.md](../.agents/skills/figure-workflow/references/review.md) |
 | look up the knowledge-entry protocol and state matrix | [tools/library/README.md](../tools/library/README.md), [protocol.toml](../tools/library/protocol.toml), [stm.md](../tools/library/stm.md) |
@@ -67,9 +68,47 @@ shape without reading all of it, start with:
 - `explanation/` — why the current design is reasonable. Narrative, not procedure.
 - `reference/` — stable facts and contracts: the system now, the formats, the vocabulary.
 - `how-to/` — procedures: prerequisites, steps, verification. One page answers one goal; step
-  headings are verb-led and unnumbered.
+  headings are verb-led and unnumbered, and a numbered list carries a sequence inside a step.
 - `decisions/` — architecture decision records: one decision per file, four-digit numbering.
 
-A page stays flat in its type directory until a second page shares the same stable subject; an
-ADR's identity is its number. Chapter templates and rubrics are not docs pages; they live in
-`.agents/skills/`.
+## Subject layers
+
+A type directory may contain at most one subject layer:
+
+```text
+docs/<type>/<subject>/<page>.md
+```
+
+A subject directory is allowed only when:
+
+- it holds at least two Markdown pages;
+- every page belongs to that type;
+- the pages share one stable subject, not a status, tool, version or temporary arrangement;
+- its name is lowercase and hyphenated and names the subject, not the type;
+- it has no `README.md` or index page;
+- it has no further directories;
+- it is reachable from this router or an existing owner page.
+
+A single page stays at the type root. If a subject falls back to one page, the page moves to the
+type root and the subject directory disappears. `decisions/` stays flat because an ADR's identity
+is its number.
+
+## Rules
+
+- One page answers one question; its type is the first directory under `docs/`.
+- `docs/` root holds only `README.md` and `roadmap.md`; every other page lives in a type
+  directory.
+- Adding a page means adding a file in the right directory, or in an allowed subject layer.
+  Adding a new type directory is additive; existing pages never move.
+- No hand-maintained corpus index. A list over documents is generated or absent; this router
+  routes by question instead.
+- The root [README](../README.md) links this router, and every page under `how-to/` is named
+  here; `check` enforces both.
+- Write an ADR when a choice changes a dependency direction, ownership, a long-lived format or
+  interface, optionality, or a rule a future session must follow. A page move, wording change or
+  tool implementation detail does not earn one.
+- Every page is English.
+
+Chapter templates, quality bars and review briefs are method assets in `.agents/skills/`, not
+docs pages; figure design, style, engines and visual review live there too. The docs explain the
+system; the skills carry the method; owner READMEs own the machine contracts.
