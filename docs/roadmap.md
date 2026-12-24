@@ -3,9 +3,16 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.4.0
+## Current — v0.4.1
 
-v0.4.0 is the search release:
+v0.4.1 is a contract-documentation patch. `AGENTS.md` is now a short session contract in the
+agent-workspace shape; README, the docs router, architecture and roles are maps that link to
+owner contracts; the new [skills reference](reference/skills.md) states the skill package
+contract; and `tools/README.md` documents the entry, boundary, output and adding-a-tool rules.
+No command, record field, lifecycle event, figure rule or check changes, and no data or config
+migration is needed.
+
+The previous release, v0.4.0, is the search release:
 
 - the read-only `library search` command: `library search <terms...> [--state
   live|verified|drafted|retired|all] [--topic TOPIC] [--limit N] [--any] [--json]`. It scans
