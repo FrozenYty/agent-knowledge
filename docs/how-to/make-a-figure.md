@@ -64,14 +64,14 @@ their checklists. Chapter text, placement, captions and alt text are owned throu
    python tools/tools.py figures new <KNW…>
    ```
 
-   It creates `figures/<KNW…>/figures.py` from `tools/figures/figure_template.py` and nothing
+   It creates `vault/figures/<KNW…>/figures.py` from `tools/figures/figure_template.py` and nothing
    else; it refuses an existing package and never builds a placeholder figure. Edit the copied
-   `figures/<ID>/figures.py`, never the tool's template.
+   `vault/figures/<ID>/figures.py`, never the tool's template.
 
 2. Keep the package flat and limited to the allowed files:
 
    ```text
-   figures/<KNW…>/
+   vault/figures/<KNW…>/
    ├── figures.py
    ├── <stem>.png
    ├── <stem>.svg
@@ -86,7 +86,9 @@ their checklists. Chapter text, placement, captions and alt text are owned throu
    `from tools.figures.figure_style import style`, call `style.apply()`, call
    `style.require_cjk()` before Chinese labels, use semantic `style.ROLES` tokens rather than
    ad-hoc hues, and save with `style.save(fig, HERE / "<stem>")` so the PNG is 240 dpi and the SVG
-   is editable. For draw.io, author a semantic `<stem>.drawio` graph and call
+   is editable. Keep the scaffold's path setup (`ROOT = HERE.parents[2]` from
+   `vault/figures/<ID>/figures.py`, inserted into `sys.path`) so `tools.figures` imports resolve
+   when the generator runs from the repository root. For draw.io, author a semantic `<stem>.drawio` graph and call
    `drawio.export(source, HERE / "<stem>", layout=...)`: a declared ELK preset such as
    `"horizontalFlow"` for layered structure writes the laid-out XML back to the source; `layout=None`
    for a geometry-critical figure preserves authored coordinates and runs no layout engine. The
@@ -105,7 +107,7 @@ their checklists. Chapter text, placement, captions and alt text are owned throu
    ```
 
    With an ID it builds that package; without one it builds every package. Each generator runs as
-   `python -B figures/<ID>/figures.py` with the repository root as its working directory. Build
+   `python -B vault/figures/<ID>/figures.py` with the repository root as its working directory. Build
    failures and timeouts are reported per package and the command exits 1. A build writes the
    figure outputs; it does not edit chapter text or library state.
 2. If a draw.io build fails because the CLI is missing, set `[tools.figures].drawio` in
@@ -171,10 +173,10 @@ their checklists. Chapter text, placement, captions and alt text are owned throu
    ```
 
    `library verify` runs strict readiness — including `[figures] minimum = 1` — and records a
-   **chapter material digest**: the canonical body digest plus every file in `figures/<ID>/`
+   **chapter material digest**: the canonical body digest plus every file in `vault/figures/<ID>/`
    sorted by relative path and read as bytes. The generator, PNG, SVG and `.drawio` source are all
    bound. A chapter with no figure package or an empty package keeps the v0.2 body-only digest.
-2. After verification, changing any file in `figures/<ID>/` makes the chapter
+2. After verification, changing any file in `vault/figures/<ID>/` makes the chapter
    `changed since verified`. Run `figures build` after a generator or source change, run
    `library index` to refresh the catalog, and expect `library check` to report the drift as a
    note while the aggregate check stays green. Rebuild, repeat the affected figure review, and

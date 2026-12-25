@@ -17,6 +17,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# The Obsidian vault is a real content directory inside the repository. All authored
+# knowledge and figure material lives here; the repository root remains the agent
+# workbench (tools, tests, docs and runtime scratch).
+VAULT = ROOT / "vault"
+VAULT_REL = "vault"
+LIBRARY = VAULT / "library"
+LIBRARY_REL = "vault/library"
+FIGURES = VAULT / "figures"
+FIGURES_REL = "vault/figures"
+JOURNAL_REL = "vault/library/journal/events.tsv"
 HOST_DIR = Path(__file__).resolve().parent / "host"
 if str(HOST_DIR) not in sys.path:
     sys.path.insert(0, str(HOST_DIR))

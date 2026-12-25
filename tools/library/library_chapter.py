@@ -12,6 +12,13 @@ import lib
 
 CONTRACT_PATH = Path(__file__).resolve().parent / "chapter.toml"
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
+REFERENCE_DEF_RE = re.compile(
+    r"(?m)^(?:[ \t]{0,3}>[ \t]?)*[ \t]{0,3}\[(?!\^)[^\]\n]+\]:[ \t]*(?:<([^>\n]+)>|([^\s]+))"
+)
+HTML_ANCHOR_RE = re.compile(
+    r"<a\b[^>]*?\bhref\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s>]+))",
+    re.IGNORECASE,
+)
 
 
 def _fail(message: str) -> None:
@@ -147,14 +154,14 @@ def _local_target_problem(record_path: Path | None, target: str, kind: str) -> s
     if not raw:
         return None
     if re.match(r"^[A-Za-z]:", raw) or raw.startswith(("/", "\\")) or raw.startswith("file:"):
-        return f"{kind} must be a relative path inside the repository: {target}"
+        return f"{kind} must be a relative path inside the vault: {target}"
     if record_path is None:
         return None
     candidate = (record_path.parent / raw).resolve()
     try:
-        candidate.relative_to(lib.ROOT.resolve())
+        candidate.relative_to(lib.VAULT.resolve())
     except ValueError:
-        return f"{kind} escapes the repository: {target}"
+        return f"{kind} escapes the vault: {target}"
     if not candidate.exists():
         return f"{kind} target is missing: {target}"
     return None
@@ -312,6 +319,18 @@ def readiness_problems(body: str, contract: dict, record_path: Path | None = Non
         target = match.group(1).strip()
         if not target or target.startswith(("http://", "https://", "mailto:", "#")):
             continue
+        target_problem = _local_target_problem(record_path, target, "link")
+        if target_problem:
+            problems.append(target_problem)
+    # CommonMark reference definitions and raw HTML anchors can carry a local target
+    # without matching the inline-link regex; hold them to the same vault boundary.
+    for match in REFERENCE_DEF_RE.finditer(text):
+        target = (match.group(1) or match.group(2) or "").strip()
+        target_problem = _local_target_problem(record_path, target, "link")
+        if target_problem:
+            problems.append(target_problem)
+    for match in HTML_ANCHOR_RE.finditer(text):
+        target = (match.group(1) or match.group(2) or match.group(3) or "").strip()
         target_problem = _local_target_problem(record_path, target, "link")
         if target_problem:
             problems.append(target_problem)

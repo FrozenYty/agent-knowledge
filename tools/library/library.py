@@ -21,12 +21,15 @@ import library_protocol
 import library_search
 import library_views
 
-LIBRARY = lib.ROOT / "library"
+LIBRARY = lib.LIBRARY
+LIBRARY_REL = lib.LIBRARY_REL
 ENTRIES = LIBRARY / "entries"
 CATALOG = LIBRARY / "catalog"
 JOURNAL = LIBRARY / "journal"
 JOURNAL_EVENTS = JOURNAL / "events.tsv"
-FIGURES = lib.ROOT / "figures"
+JOURNAL_REL = lib.JOURNAL_REL
+CATALOG_REL = f"{LIBRARY_REL}/catalog"
+FIGURES = lib.FIGURES
 LOCK = lib.ROOT / "tmp" / "cache" / "library" / "library.lock"
 PROTOCOL = Path(__file__).resolve().parent / "protocol.toml"
 STM = Path(__file__).resolve().parent / "stm.md"
@@ -64,7 +67,7 @@ def _chapter_digest(record: dict) -> str:
     """Digest the reader-visible chapter: Markdown body plus its figure package.
 
     Entries without a figure package or with an empty package keep the v0.2 body-only digest.
-    With figures, every file in ``figures/<ID>/`` is bound (outputs, generator and editable
+    With figures, every file in ``vault/figures/<ID>/`` is bound (outputs, generator and editable
     sources), so a changed image or source invalidates ``verified`` until re-verification.
     """
     base = lifecycle.body_digest(record["body"])
@@ -174,44 +177,44 @@ def _parse(path: Path) -> dict:
 
 def _records() -> tuple[list[dict], list[str]]:
     if not LIBRARY.exists():
-        return [], [_problem("library", "LIB-1", "the library directory is missing")]
+        return [], [_problem(LIBRARY_REL, "LIB-1", "the library directory is missing")]
     records: list[dict] = []
     problems: list[str] = []
     if not LIBRARY.is_dir():
-        return [], [_problem("library", "LIB-1", "library must be a directory")]
+        return [], [_problem(LIBRARY_REL, "LIB-1", "library must be a directory")]
     for path in sorted(LIBRARY.iterdir()):
         if path.name in ("entries", "catalog", "journal"):
             if not path.is_dir():
-                problems.append(_problem(f"library/{path.name}", "LIB-1", "must be a directory"))
+                problems.append(_problem(f"{LIBRARY_REL}/{path.name}", "LIB-1", "must be a directory"))
             continue
         if path.is_dir():
-            problems.append(_problem(f"library/{path.name}", "LIB-1", "unknown directory in the library"))
+            problems.append(_problem(f"{LIBRARY_REL}/{path.name}", "LIB-1", "unknown directory in the library"))
         else:
-            problems.append(_problem(f"library/{path.name}", "LIB-1", "stray file in the library root"))
+            problems.append(_problem(f"{LIBRARY_REL}/{path.name}", "LIB-1", "stray file in the library root"))
     if not ENTRIES.exists():
         return records, problems
     if not ENTRIES.is_dir():
-        return records, problems + [_problem("library/entries", "LIB-1", "entries must be a directory")]
+        return records, problems + [_problem(f"{LIBRARY_REL}/entries", "LIB-1", "entries must be a directory")]
     for path in sorted(ENTRIES.iterdir()):
         if path.is_dir():
-            problems.append(_problem(f"library/entries/{path.name}", "LIB-1", "entries are flat; no subdirectories"))
+            problems.append(_problem(f"{LIBRARY_REL}/entries/{path.name}", "LIB-1", "entries are flat; no subdirectories"))
             continue
         if path.suffix != ".md":
-            problems.append(_problem(f"library/entries/{path.name}", "LIB-1", "stray file in entries"))
+            problems.append(_problem(f"{LIBRARY_REL}/entries/{path.name}", "LIB-1", "stray file in entries"))
             continue
         try:
             records.append(_parse(path))
         except lib.WorkspaceError as exc:
             message = str(exc)
-            prefix = f"library/entries/{path.name}: "
+            prefix = f"{LIBRARY_REL}/entries/{path.name}: "
             if message.startswith(prefix):
                 message = message[len(prefix) :]
-            problems.append(_problem(f"library/entries/{path.name}", "LIB-3", message))
+            problems.append(_problem(f"{LIBRARY_REL}/entries/{path.name}", "LIB-3", message))
     return records, problems
 
 
 def _journal_problems(prefixes: list[str]) -> list[str]:
-    return [problem if problem.startswith("library/") else f"library/journal/events.tsv: {problem}" for problem in prefixes]
+    return [problem if problem.startswith(f"{LIBRARY_REL}/") else f"{JOURNAL_REL}: {problem}" for problem in prefixes]
 
 
 def _state_context(*, material: bool = True) -> tuple[list[dict], list[dict], dict[str, str], list[str]]:
@@ -228,7 +231,7 @@ def _state_context(*, material: bool = True) -> tuple[list[dict], list[dict], di
     known_ids = {path.stem for path in ENTRIES.glob("*.md")} if ENTRIES.is_dir() else set()
     for row in events:
         if row["id"] not in known_ids:
-            problems.append(_problem("library/journal/events.tsv", "JRN-1", f"event for unknown entry {row['id']}"))
+            problems.append(_problem(JOURNAL_REL, "JRN-1", f"event for unknown entry {row['id']}"))
     latest = lifecycle.latest_events(events)
     enriched: list[dict] = []
     for record in records:
@@ -303,17 +306,17 @@ def _check_views(records: list[dict], command: str) -> list[str]:
             existing[path.relative_to(CATALOG).as_posix()] = path
         for path in CATALOG.rglob("*"):
             if path.is_file() and path.suffix != ".md":
-                problems.append(_problem(f"library/catalog/{path.relative_to(CATALOG).as_posix()}", "VIEW-4", "catalog contains a non-Markdown file"))
+                problems.append(_problem(f"{CATALOG_REL}/{path.relative_to(CATALOG).as_posix()}", "VIEW-4", "catalog contains a non-Markdown file"))
         for relative, path in sorted(existing.items()):
             if relative not in expected:
-                problems.append(_problem(f"library/catalog/{relative}", "VIEW-3", "orphan generated view"))
+                problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-3", "orphan generated view"))
                 continue
             actual = path.read_text(encoding="utf-8", errors="replace")
             if _compare_lines(actual) != _compare_lines(expected[relative]):
-                problems.append(_problem(f"library/catalog/{relative}", "VIEW-2", "stale generated view; run library index"))
+                problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-2", "stale generated view; run library index"))
     for relative in expected:
         if relative not in existing:
-            problems.append(_problem(f"library/catalog/{relative}", "VIEW-1", "generated view is missing"))
+            problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-1", "generated view is missing"))
     return problems
 
 
@@ -327,6 +330,15 @@ def _contract_or_problem() -> tuple[dict | None, list[str]]:
 def _chapter_problems(record: dict, contract: dict) -> list[str]:
     messages = library_chapter.readiness_problems(record["body"], contract, record["path"])
     return [_problem(record["path"].relative_to(lib.ROOT).as_posix(), "CH-2", message) for message in messages]
+
+
+def _figure_problems(ctx, record_id: str) -> list[str]:
+    """Ask the owning figures tool for its static record check before a verify event."""
+    tool = ctx.tools.get("figures")
+    checker = getattr(tool.module, "check_record", None) if tool is not None else None
+    if checker is None:
+        return [_problem(lib.FIGURES_REL, "FIG-1", "figures checker is unavailable; verify cannot be recorded")]
+    return checker(ctx, record_id)
 
 
 def _protocol_problems() -> list[str]:
@@ -569,6 +581,12 @@ def cmd_verify(ctx, argv: list[str]) -> int:
             for item in readiness:
                 print(item)
             print(f"library verify: {len(readiness)} readiness problem(s); state unchanged")
+            return 1
+        figure_problems = _figure_problems(ctx, record_id)
+        if figure_problems:
+            for item in figure_problems:
+                print(item)
+            print(f"library verify: {len(figure_problems)} figure problem(s); state unchanged")
             return 1
         at = lifecycle.now_clamped(events, record_id)
         digest = _chapter_digest(record)

@@ -1,9 +1,9 @@
 """Scaffold for one chapter's figure generator: one figure = one claim.
 
-``figures new <KNW>`` creates ``figures/<KNW>/figures.py`` from this file; edit that copy, not this scaffold. Run the
-generator from the repository root::
+``figures new <KNW>`` creates ``vault/figures/<KNW>/figures.py`` from this file; edit that copy, not
+this scaffold. Run the generator from the repository root::
 
-    python -B figures/<KNW>/figures.py
+    python -B vault/figures/<KNW>/figures.py
 
 or run the file directly. Keep one figure = one claim, use the chapter's own numbers and assert the derived value.
 Labels follow the chapter's language: Chinese explanation plus English technical terms, symbols and code
@@ -23,7 +23,8 @@ sys.dont_write_bytecode = True
 from pathlib import Path  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+# vault/figures/<KNW>/figures.py -> repository root
+ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
 
 import matplotlib  # noqa: E402

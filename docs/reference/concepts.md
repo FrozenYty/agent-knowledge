@@ -5,30 +5,31 @@ authority.
 
 | Word | What it means |
 |---|---|
-| **library** | The `library/` area and the tool that owns it: entries, catalog and journal. One owner, one knowledge area. |
-| **search** | Read-only `library` capability: `python tools/tools.py library search <terms...>` scans `library/entries/` on demand and returns candidate entries with section, file line, field, snippet and `why` — not a full body and not an answer. Lexical and deterministic; default `live` (verified + drafted, verified first on ties), terms AND unless `--any`, limit 5. State comes from the journal fold only; search does not compute the chapter material digest, so a verified hit may be `changed since verified`. No index, embedding, RAG, query log, answer store or state; not a tool, area or protocol. |
+| **vault** | The reader-facing Obsidian vault at `vault/`: the real content directory holding `library/` and `figures/`. The tools write it directly and Obsidian opens it without an export, projection or rebuild step. The repository root is the agent workbench, not a vault; `vault/.obsidian/` and `vault/.trash/` are ignored local app state. |
+| **library** | The `vault/library/` area and the tool that owns it: entries, catalog and journal. One owner, one knowledge area. |
+| **search** | Read-only `library` capability: `python tools/tools.py library search <terms...>` scans `vault/library/entries/` on demand and returns candidate entries with section, file line, field, snippet and `why` — not a full body and not an answer. Lexical and deterministic; default `live` (verified + drafted, verified first on ties), terms AND unless `--any`, limit 5. State comes from the journal fold only; search does not compute the chapter material digest, so a verified hit may be `changed since verified`. No index, embedding, RAG, query log, answer store or state; not a tool, area or protocol. |
 | **search hit** | One entry in a search result with up to three section-level matches. `section` is the deepest H2/H3 heading (empty for metadata), `line` is the 1-based file line, `field` is `id`/`title`/`alias`/`topic`/`summary`/`heading`/`body`, `snippet` is bounded, and `why` lists all field labels matched anywhere in the entry for the query. A hit is a discovery candidate, not coverage or proof. |
-| **knowledge entry** | One stored knowledge artifact: `library/entries/<KNW…>.md`, with exactly six frontmatter fields and a Markdown body. The stored form. |
+| **knowledge entry** | One stored knowledge artifact: `vault/library/entries/<KNW…>.md`, with exactly six frontmatter fields and a Markdown body. The stored form. |
 | **chapter** | The reading form of a knowledge entry: one complete textbook chapter, read on its own. It is the same file, not a second artifact; its generated figures are chapter material beside it. |
 | **title** | The concept or chapter title in `title`, repeated as the entry's H1. The name of the concept after research, not a question's wording. |
 | **summary** | One or two sentences giving the gist a catalog reader scans. |
 | **topic** | A lowercase-hyphenated key in `topics`; groups verified entries into catalog topic pages. |
 | **alias** | Another name a reader may use — abbreviation, translation, colloquial phrasing; feeds the verified terms page. |
 | **updated_at** | RFC 3339 instant when the entry's content last changed; set only by `library new` and `library touch`. Content freshness, not editorial state. It does not cover figure files. |
-| **ID** | Immutable filename stem and link target: `KNW` + UTC stamp + Crockford suffix. It is also the name of the entry's figure package `figures/<ID>/`. Not a timestamp to read by eye. |
+| **ID** | Immutable filename stem and link target: `KNW` + UTC stamp + Crockford suffix. It is also the name of the entry's figure package `vault/figures/<ID>/`. Not a timestamp to read by eye. |
 | **drafted** | Initial editorial state. No journal event, or the state after `revise` or `restore`; content may be incomplete. |
-| **verified** | Editorial state recorded when the chapter material at a digest passed the quality gate: the canonical body plus every file in the entry's `figures/<ID>/` package, or the body alone when there is no package or the package is empty. A later body or figure change leaves it `changed since verified` until a new `verify`. Not a truth certificate and not owner acceptance. |
+| **verified** | Editorial state recorded when the chapter material at a digest passed the quality gate: the canonical body plus every file in the entry's `vault/figures/<ID>/` package, or the body alone when there is no package or the package is empty. A later body or figure change leaves it `changed since verified` until a new `verify`. Not a truth certificate and not owner acceptance. |
 | **retired** | Withdrawn from reliance with a reason; kept for history and restorable to `drafted`. Not terminal. |
-| **journal** | `library/journal/events.tsv`: an append-only log of editorial events. Editorial state is its fold. Never hand-edited. |
+| **journal** | `vault/library/journal/events.tsv`: an append-only log of editorial events. Editorial state is its fold. Never hand-edited. |
 | **event** | One journal row: `verify`, `revise`, `retire` or `restore`. |
 | **knowledge-entry protocol** | The fixed protocol owned by `library`: three states and four events, declared in `tools/library/protocol.toml` and specified by `tools/library/stm.md`. There is no generic state engine. |
 | **body digest** | SHA-256 over the canonical body (frontmatter removed, LF-normalized, trailing whitespace stripped). It is the body component of the chapter material digest; frontmatter edits and `touch` do not change it. |
-| **chapter material digest** | The digest `verify` and `retire` record: for an entry with a non-empty figure package, SHA-256 over a versioned material prefix, the body digest, and every file in `figures/<ID>/` sorted by relative path (path + NUL + bytes + NUL); for an entry with no package or an empty package, the body digest alone. It covers PNG, SVG, generator and `.drawio` source; frontmatter and `updated_at` stay outside. |
+| **chapter material digest** | The digest `verify` and `retire` record: for an entry with a non-empty figure package, SHA-256 over a versioned material prefix, the body digest, and every file in `vault/figures/<ID>/` sorted by relative path (path + NUL + bytes + NUL); for an entry with no package or an empty package, the body digest alone. It covers PNG, SVG, generator and `.drawio` source; frontmatter and `updated_at` stay outside. |
 | **changed since verified** | A `verified` entry whose current chapter material digest no longer matches its recorded verify digest: a changed body or any changed figure file. After the catalog is regenerated the catalog marks the drift and `library check` reports it as a note until a new `verify`. A retired chapter whose material no longer matches its recorded digest is a problem (`JRN-3`). |
 | **figure** | A generated image that carries one claim of a chapter: a PNG embedded in the chapter, an SVG export and a generator, optionally with a `.drawio` source. A figure is chapter material, not decoration, not a separate record with an editorial state, and not a screenshot or attachment. |
-| **figure package** | The flat directory `figures/<KNW…>/` for one live entry: one `figures.py` generator, PNG/SVG pairs for every lowercase-hyphenated stem, and optional matching `.drawio` sources. Instance-owned, rebuilt by `figures build`, checked statically by `figures check`, bound to the chapter's `verify`. |
+| **figure package** | The flat directory `vault/figures/<KNW…>/` for one live entry: one `figures.py` generator, PNG/SVG pairs for every lowercase-hyphenated stem, and optional matching `.drawio` sources. Instance-owned, rebuilt by `figures build`, checked statically by `figures check`, bound to the chapter's `verify`. |
 | **figure floor** | The `[figures] minimum = 1` table in `tools/library/chapter.toml`: every chapter must contain at least one generated figure. A draft's missing figure is a note in `library check`; a verified entry's is a problem; `library verify` refuses below the floor. Tables do not replace it. |
-| **catalog** | The generated view tree under `library/catalog/`: `index.md`, `contents.md`, `topics/<topic>.md`, `terms.md`. A projection, never a source. There is no figure catalog. |
+| **catalog** | The generated view tree under `vault/library/catalog/`: `index.md`, `contents.md`, `topics/<topic>.md`, `terms.md`. A projection, never a source. There is no figure catalog. |
 | **generated marker** | The `Generated by …; do not edit.` line at the top of a catalog page; excluded from freshness comparison. |
 | **freshness check** | Re-render the catalog from entries and the journal fold and compare it with the files on disk; stale or orphan pages are problems. |
 | **chapter form** | The required reading shape of a body: three opening bold labels and numbered H2 sections 0–9 required, 10 optional. The exact form is `.agents/skills/text-workflow/references/chapter.md`. |
@@ -38,14 +39,15 @@ authority.
 | **cold reader** | A fresh-context reviewer who reads using only the entry knowledge declared at the opening, tries checkpoints and exercises before answers, and reports blockers, including unexplained figures. |
 | **text-workflow skill** | Template-owned method asset `.agents/skills/text-workflow/` (renamed from v0.2 `knowledge-lifecycle`): chapter form, quality bar, review briefs and the editorial workflow for drafting, verifying, revising, retiring and restoring; also owns placement, caption and alt text as chapter text. |
 | **figure-workflow skill** | Template-owned method asset `.agents/skills/figure-workflow/`: figure design, engine and layout choice, generation, shared visual style, the author's open-PNG check, and the figure review briefs and evidence for the verifier and cold reader. It owns no area, state or approval. |
+| **research-workflow skill** | Template-owned method asset `.agents/skills/research-workflow/`: builds the evidence base for a new or substantively changed chapter — frame the brief from reader, objectives and scope; open authoritative sources; keep a source ledger and evidence map in scratch; expose conflicts, limits and gaps; hand off to `text-workflow`. It owns no area, record, command, verification or editorial state. |
 | **search-workflow skill** | Template-owned method asset `.agents/skills/search-workflow/`: the method for answering from the local library — classify the question, build terms, search verified first, treat drafts as a gap, read full sections, cite `KNW… §`, state editorial labels, conflicts and gaps, and stay read-only. It is not external research (`research-workflow`) or authoring (`text-workflow`), owns no area or state and uses no STM. |
 | **state-transition-matrix skill** | Template-owned basic skill `.agents/skills/state-transition-matrix/` for specifying and checking a complete event-by-state matrix; used for `tools/library/stm.md`. Not a state engine. |
 | **subagent-workflow skill** | Template-owned basic skill `.agents/skills/subagent-workflow/` for lead/worker delegation: self-contained briefs, disjoint scopes, exact acceptance, evidence review and integration. It creates no task, handoff, area or state record. |
-| **skill** | A method directory under `.agents/skills/`, self-contained as a package and discovered by the harness; the two chapter skills intentionally cross-reference at their shared chapter/verify seam. Five exist: `text-workflow`, `figure-workflow`, `search-workflow`, `state-transition-matrix` and `subagent-workflow`. Template-owned; owns no area, declares no commands, is not a tool. |
+| **skill** | A method directory under `.agents/skills/`, self-contained as a package and discovered by the harness; the chapter method skills intentionally cross-reference at the chapter/evidence/verify seams. Six exist: `research-workflow`, `text-workflow`, `figure-workflow`, `search-workflow`, `state-transition-matrix` and `subagent-workflow`. Template-owned; owns no area, declares no commands, is not a tool. |
 | **template release** | An annotated SemVer tag of agent-knowledge, compared with local `VERSION` by `update`. |
 | **instance** | One checkout carrying its own entries, journal, config, figure packages and generated catalog. |
 | **template-owned** | Files an update may take from the new template snapshot: tools, tests, docs, `.agents/skills/`, `.github/` and root policy. |
-| **instance-owned** | Files an update never overwrites: `config.toml`, `library/entries/`, `library/journal/` and `figures/` packages. |
+| **instance-owned** | Files an update never overwrites: `config.toml`, `vault/library/entries/`, `vault/library/journal/` and `vault/figures/` packages. |
 | **scratch** | A disposable `tmp/scratch/SCR…/NOTE.md` entry; never part of the library. |
 | **cache** | Regenerable tool output under `tmp/cache/<tool>/`; never a durable entry. |
 
@@ -61,8 +63,14 @@ material digest — body and figure package — not to a title forever. There is
 `submitted` state, no owner acceptance step and no review queue. Figure review is part of the same
 chapter review, not a second state.
 
-In v0.4 there are five template-owned skills: `text-workflow`, `figure-workflow`,
-`search-workflow`, `state-transition-matrix` and `subagent-workflow`. The two chapter method skills
-are `text-workflow` and `figure-workflow`; `search-workflow` is the library-question method added
-in v0.4. The v0.2 umbrella name `knowledge-lifecycle` and the proposed `figure-authoring` name are
-retired.
+In v0.5 there are six template-owned skills: `research-workflow`, `text-workflow`,
+`figure-workflow`, `search-workflow`, `state-transition-matrix` and `subagent-workflow`. The
+chapter methods are `research-workflow` (evidence base), `text-workflow` (chapter text and
+editorial state) and `figure-workflow` (figures and visual review); `search-workflow` is the
+library-question method added in v0.4. The v0.2 umbrella name `knowledge-lifecycle` and the
+proposed `figure-authoring` name are retired. The v0.4 count of five is historical
+([ADR 0014](../decisions/0014-search-is-a-read-only-library-command.md)).
+
+The vault boundary is separate from the library's records: moving the content under `vault/`
+changes no entry, journal row, digest, catalog link or protocol state. The vault is the reader's
+view of the same canonical files, not a new store ([ADR 0015](../decisions/0015-the-vault-is-a-dedicated-content-directory.md)).

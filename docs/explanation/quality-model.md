@@ -9,14 +9,16 @@ The chapter form, quality bar and review briefs are method resources in
 `tools/library/chapter.toml`, and the figure artifact contract is `tools/figures/README.md`. v0.4
 adds a read-only discovery layer over these materials — `library search` and the
 `search-workflow` method — which is not a fifth quality gate; see
-[Search is discovery, not evidence](#search-is-discovery-not-evidence).
+[Search is discovery, not evidence](#search-is-discovery-not-evidence). v0.5 adds the
+`research-workflow` evidence method upstream of the gate and moves the reader-facing material to
+the `vault/` directory; neither changes the checks or what `verified` means.
 
 ## Four layers
 
 | Layer | Question | Mechanism | What a gap means |
 |---|---|---|---|
 | Mechanical readiness | Does the body have the required opening labels and numbered sections, matched checkpoint/exercise answers, no forbidden placeholder, valid local links, and at least one generated figure? | `chapter.toml` (including `[figures] minimum = 1`), `library check`, `library verify` | Note for a drafted entry; problem for a verified entry; `verify` refuses |
-| Figure artifact contract | Does `figures/<ID>/` have only the allowed flat files, one generator, matching PNG/SVG pairs, valid vector exports, and only chapter-owned references? | `figures check` (`FIG-1`…`FIG-5`), static and read-only; `figures build` regenerates outputs | Problem in the aggregate check; `verify` is not the place to discover a missing pair |
+| Figure artifact contract | Does `vault/figures/<ID>/` have only the allowed flat files, one generator, matching PNG/SVG pairs, valid vector exports, and only chapter-owned references? | `figures check` (`FIG-1`…`FIG-5`), static and read-only; `figures build` regenerates outputs; `library verify` asks `figures` for the same static record check | Problem in the aggregate check and in `figures check`; `library verify` refuses without a verify event |
 | Quality bar | Can the declared reader reach the declared objectives from this chapter alone, correctly and with honest sources — and does each figure carry its claim, match the data and read clearly? | `text-workflow` quality bar and review briefs plus `figure-workflow` design/style/review briefs; verifier and cold reader | Findings to fix before verifying; pass/fail judgement, no score |
 | Editorial state | Did the chapter material at this digest pass the gate? | `library verify <ID> --note "..."` appends a `verify` event with the chapter material digest | State stays `drafted`; the gate has not been recorded |
 
@@ -32,7 +34,9 @@ labels, the ordered H2 spine (sections 0–9 required, 10 optional), the numberi
 between checkpoints and their answers and between exercises and their answers, forbidden
 placeholder strings, and the `[figures] minimum = 1` figure floor. The fixed readiness checks in
 `tools/library/library_chapter.py` add local-link validation, own-package `<stem>.png` image
-targets, non-empty alt text and an italic caption. `library check` and `library verify` apply both.
+targets, non-empty alt text and an italic caption. `library check` and `library verify` apply both;
+`library verify` also asks the owning `figures` tool for its static record check before it can
+record a verify event.
 
 `figures check` proves the figure artifact contract: the flat package, allowed files, one
 `figures.py`, a PNG and SVG for every stem, matching draw.io exports, non-empty PNG with its
@@ -78,12 +82,27 @@ conflicts and report gaps. Search adds no check rule, no STM and no state; the q
 `library verify` are unchanged. The decision is
 [ADR 0014](../decisions/0014-search-is-a-read-only-library-command.md).
 
+## Research is upstream of the gate
+
+The quality bar requires every load-bearing claim to have a public, authoritative source with a
+usable locator. The
+[research-workflow skill](../../.agents/skills/research-workflow/SKILL.md) owns how that evidence
+is found and recorded before drafting: a brief tied to the declared reader, objectives and scope;
+opened sources; a source ledger and evidence map in scratch; and visible conflicts, limits and
+gaps. It is not a check layer, a record type, an editorial state or a substitute for independent
+review. A research note can be wrong; the verifier still opens the sources, checks their locators
+and re-derives the chapter's claims and data, while the cold reader tests whether the declared
+entry alone teaches. Missing research is a reason not to draft a load-bearing claim confidently,
+not a pass or fail field in `library verify`. The decision is
+[ADR 0016](../decisions/0016-research-is-a-first-class-method-skill.md).
+
 ## Figure material and its quality
 
 ### The figure floor
 
 `[figures] minimum = 1` makes a generated figure part of every chapter. Readiness requires at
-least one Markdown image whose target is inside the entry's own `figures/<ID>/` package, and both
+least one Markdown image whose relative target resolves inside the entry's own
+`vault/figures/<ID>/` package, and both
 `figures check` and readiness reject an image outside that package. Tables, prose, external URLs
 and arbitrary local images never replace the floor. One is a floor, not a quota: whether the figure carries
 its claim, whether more than one is needed, and where each sits are quality judgments, not counts.
@@ -187,11 +206,12 @@ scope=...; verification=...; cold=...; findings=...; not_checked=...; evidence=.
 
 `evidence` is optional and may point at a commit, scratch note or the figure review. The tool
 requires the note to be non-empty, requires the five review fields to be present, and requires the
-chapter to pass strict readiness including the figure floor; it cannot judge whether the scope was
-honest or the review was good. On success, `library verify` appends a `verify` event with the
+chapter to pass strict readiness including the figure floor and the owning figures tool's static
+record check; it cannot judge whether the scope was honest or the review was good. On success,
+`library verify` appends a `verify` event with the
 current **chapter material digest**, updates editorial state to `verified`, and regenerates the
 catalog. For a chapter with a figure package the digest covers the canonical body and every file
-in `figures/<ID>/`; for a chapter with no package or an empty package it is the body-only digest.
+in `vault/figures/<ID>/`; for a chapter with no package or an empty package it is the body-only digest.
 
 There is no owner `accept` command, no `submit` command and no review queue. The gate is recorded
 by the session that ran the reviews. The owner reads the verified catalog; if the chapter should
@@ -204,13 +224,16 @@ it with `library retire <ID> --reason CODE --note "..."`.
 of the `verify` event. It is a bounded claim, not a truth certificate.
 
 - **It is bound to material.** The chapter material digest covers the body after frontmatter (line
-  endings normalized, trailing whitespace stripped) and every file in `figures/<ID>/` — PNG, SVG,
+  endings normalized, trailing whitespace stripped) and every file in `vault/figures/<ID>/` — PNG, SVG,
   generator and `.drawio` source — sorted by relative path and read as bytes. A frontmatter edit or
   `library touch` does not change the digest; an edited body or any changed figure file does. A
   verified chapter whose material no longer matches is `changed since verified` until it is
   verified again: after the catalog is regenerated the catalog marks the drift and `library check`
   reports a note, not a failure. A retired chapter whose material no longer matches its recorded
   digest is a problem (`JRN-3`): retirement keeps a snapshot of the material.
+  Because those package bytes are hashed, `.gitattributes` marks `vault/figures/** -text`: a
+  checkout must preserve their line endings rather than normalize them. Do not remove that rule;
+  changing a figure package means rebuilding it and re-verifying, not letting Git rewrite it.
 - **It can expire.** Sources change, readers change and reviewers miss things; `not_checked`
   records what the review did not cover. A new verification is a new event, not a rewrite of
   history. Re-verifying the current material is allowed directly from `verified` (a
@@ -242,6 +265,8 @@ The state vocabulary, events, journal schema, material digest and drift rules ar
 | Chapter form | [chapter.md](../../.agents/skills/text-workflow/references/chapter.md) | The exact copyable reading shape, in the reader's language |
 | Quality bar | [quality.md](../../.agents/skills/text-workflow/references/quality.md) | Closure checklist and pass/fail dimensions |
 | Review briefs | [review.md](../../.agents/skills/text-workflow/references/review.md) | Verifier and cold-reader briefs, scopes, note format |
+| Research method | [research-workflow SKILL.md](../../.agents/skills/research-workflow/SKILL.md) | When and how to frame the brief, open sources, map evidence and hand off gaps before drafting |
+| Evidence reference | [evidence.md](../../.agents/skills/research-workflow/references/evidence.md) | Source hierarchy, evidence-map fields, coverage and conflict checks |
 | Figure design | [figure.md](../../.agents/skills/figure-workflow/references/figure.md) | One claim, five roles, engine selection, caption/alt and placement rules |
 | Figure style | [style.md](../../.agents/skills/figure-workflow/references/style.md) | Shared semantic roles, type, line and marker hierarchy, accessibility |
 | Figure engines | [engines.md](../../.agents/skills/figure-workflow/references/engines.md) | Scaffold, matplotlib and draw.io mechanics, assertions, build and check |

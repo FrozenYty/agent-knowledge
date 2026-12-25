@@ -56,7 +56,7 @@ The chapter form requires sections and functions, not quantities of content. The
 
 ## What verified means
 
-`verified` is the state recorded by a `library verify` event: for that moment, the current chapter material digest — the canonical body plus every file in the chapter's `figures/<ID>/` package — passed this bar and the review note records the scope, verification, cold read, findings, what was not checked, and any evidence. The state is bound to that digest.
+`verified` is the state recorded by a `library verify` event: for that moment, the current chapter material digest — the canonical body plus every file in the chapter's `vault/figures/<ID>/` package — passed this bar and the review note records the scope, verification, cold read, findings, what was not checked, and any evidence. The state is bound to that digest.
 
 It is not a truth certificate, not owner acceptance, and not a permanent guarantee. A later body edit, or any change to a PNG, SVG, generator, or `.drawio` source in the figure package, changes the digest and leaves the entry `changed since verified` after `library index` refreshes the catalog, until a new verify. `library touch` changes only the timestamp and does not reset figure drift. `library revise` reopens a verified entry as `drafted`; `library restore` returns a retired entry to `drafted` without its old verification. Sources can change, and later reviewers can find what earlier ones missed; respond by revising or retiring and verifying again, not by treating the label as proof.
 

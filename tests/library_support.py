@@ -88,7 +88,7 @@ def chapter_body(title: str = "测试章") -> str:
 
 def set_body(workspace: Path, record_id: str, body: str) -> Path:
     body = body.replace("__ID__", record_id)
-    path = workspace / "library" / "entries" / f"{record_id}.md"
+    path = workspace / "vault" / "library" / "entries" / f"{record_id}.md"
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     end = lines.index("---", 1)
@@ -101,7 +101,7 @@ def set_body(workspace: Path, record_id: str, body: str) -> Path:
             for line in front
         ]
     path.write_text("\n".join(front) + "\n\n" + body, encoding="utf-8")
-    package = workspace / "figures" / record_id
+    package = workspace / "vault" / "figures" / record_id
     package.mkdir(parents=True, exist_ok=True)
     (package / "sample.png").write_bytes(PNG_1X1)
     (package / "sample.svg").write_text(SVG_1X1, encoding="utf-8")

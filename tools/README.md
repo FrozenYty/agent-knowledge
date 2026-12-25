@@ -37,12 +37,19 @@ protocol = "none"         # "none" or "protocol.toml"; library uses protocol.tom
 path = ["..."]
 summary = "..."
 mutates = false
+
+[[commands.params]]
+name = "id"              # lowercase-hyphenated; unique within the command
+kind = "value"           # "flag" (boolean switch) or "value" (takes a value)
+required = true          # true or false
 ```
 
 `description`, `base_order` and command params are optional. `base_order` is a unique positive
 integer for foundation tools only. The kernel validates the manifest, builds the command tree
 and refuses a command with no handler. `python tools/tools.py spec` renders the same surface a
-caller sees; do not maintain a second command list.
+caller sees; do not maintain a second command list. Every accepted option or positional argument
+is declared in `params`; the kernel checks the shape and `<command> --help` prints `--flag` for a
+flag and `<name>` for a value parameter, with its required status.
 
 `protocol` is either `none` or `protocol.toml`. A tool that declares `protocol.toml` must ship the
 manifest beside its entry; the tool itself owns and enforces that protocol. In this checkout
@@ -73,6 +80,9 @@ its manifest. The tool's README owns its exact grammar and refusals; `--help` an
   fallback (for example `DRAWIO_EXE`) or configure a subprocess; it is never a record channel.
 - Area rules live in the owning tool's `check(ctx)`. Repository-wide contracts belong under
   `tools/check/checks/`, not in a tool and not in `check.py`.
+- A read-only owner check may be exposed for another tool's contract seam rather than reimplemented:
+  `library verify` calls `figures.check_record(ctx, id)` through the tool registry before recording
+  a verify event. The owner still owns the rule.
 - `library` is the only protocol-owning tool: the fixed `knowledge-entry` protocol is declared in
   `tools/library/protocol.toml` and specified by `tools/library/stm.md`. Every other tool declares
   `protocol = "none"`; a new protocol is an architecture decision, not an implementation detail.
@@ -98,13 +108,16 @@ checks every tool's owner README; `ARCH-3` checks config table and prefix-group 
 
 ## Areas and ownership
 
+- The reader-facing content areas live under `vault/`, the Obsidian vault opened directly by the
+  owner. It is the authored content directory, not an export or projection: tools write it in
+  place. The repository root is the agent workbench; content paths below are repo-relative.
 - A tool that has durable records owns one area named after it. `host`, `check` and `update`
   own no area.
-- The owner's area classes live in the owning area. `library` owns `library/entries/` (authored
-  knowledge entries), `library/catalog/` (generated views) and `library/journal/` (append-only
+- The owner's area classes live in the owning area. `library` owns `vault/library/entries/` (authored
+  knowledge entries), `vault/library/catalog/` (generated views) and `vault/library/journal/` (append-only
   editorial events); there is no independent catalog tool and no second state store.
-- `figures` owns `figures/`: one instance-owned package per live knowledge entry
-  (`figures/<KNW…>/`), holding its generator, PNG/SVG outputs and optional `.drawio` source.
+- `figures` owns `vault/figures/`: one instance-owned package per live knowledge entry
+  (`vault/figures/<KNW…>/`), holding its generator, PNG/SVG outputs and optional `.drawio` source.
   The area is a separate asset class, not a library projection, and has no lifecycle or catalog.
 - Generated views carry a marker and are validated by their owner; no reader edits them.
 - A tool's check owns the rules of its area; repository-wide contracts that no single tool owns

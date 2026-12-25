@@ -4,7 +4,7 @@ The source is a semantic graph. Its coordinates are a cache of the last ELK layo
 writes PNG and SVG, and then writes the laid-out XML back to the source. That keeps the file readable when it is
 opened in the draw.io editor while the next export still re-runs the layout.
 
-A chapter generator at ``figures/<KNW>/figures.py`` uses this helper for layered structural diagrams, and with
+A chapter generator at ``vault/figures/<KNW>/figures.py`` uses this helper for layered structural diagrams, and with
 ``layout=None`` for hand-positioned geometry-critical diagrams. The reader still needs only the PNG; the
 ``.drawio`` source and the CLI are development artifacts. The machine contract is ``tools/figures/README.md`` and
 the figure method is the ``figure-workflow`` skill.

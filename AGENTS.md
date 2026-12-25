@@ -14,9 +14,11 @@ fail**, never a feeling.
    `python tools/tools.py check` before you change anything, so a pre-existing failure is not
    attributed to your work.
 3. Before using an area, read its owning tool's README and current view: [library](tools/library/README.md)
-   owns `library/` — entries, journal and generated catalog; [figures](tools/figures/README.md)
-   owns `figures/` — one generated package per live entry. The area table below maps owners to
-   locations; [roles](docs/reference/roles.md) owns the class and update-ownership rules.
+   owns `vault/library/` — entries, journal and generated catalog; [figures](tools/figures/README.md)
+   owns `vault/figures/` — one generated package per live entry. The area table below maps owners to
+   locations; [roles](docs/reference/roles.md) owns the class and update-ownership rules. The
+   reader-facing Obsidian vault is the `vault/` directory; the repository root is the agent
+   workbench, not a vault.
 4. Use `.agents/skills/` when a task matches a method. A skill is a self-contained method package;
    it owns no area, enables no tool and never invents a record type. Start from the method that
    matches the work and follow its `Before you start`.
@@ -30,21 +32,27 @@ fail**, never a feeling.
 
 ## Work
 
-- The **library is the durable truth**: authored entries live in `library/entries/`, the
-  append-only editorial journal in `library/journal/`, generated views in `library/catalog/`;
-  figure packages live in `figures/`. Read the catalog, the journal fold and the current view
+- The **library is the durable truth**: authored entries live in `vault/library/entries/`, the
+  append-only editorial journal in `vault/library/journal/`, generated views in `vault/library/catalog/`;
+  figure packages live in `vault/figures/`. Read the catalog, the journal fold and the current view
   before changing or relying on a record.
 - **Find before writing or answering.** `python tools/tools.py library search <terms...>` is a
   read-only candidate scan, not an answer or proof of coverage. Follow the
   [search-workflow](.agents/skills/search-workflow/SKILL.md): prefer verified material, read full
   sections, cite `KNW… §`, and state conflicts and gaps. Never present a draft as verified.
+- **Research before drafting.** For a new chapter or a substantive change, follow the
+  [research-workflow](.agents/skills/research-workflow/SKILL.md): frame the brief from the reader,
+  objectives and scope; open authoritative sources; keep a source ledger and evidence map in
+  scratch; and hand gaps, conflicts and limits to chapter authoring before prose is written.
+  Research owns no library record and does not replace independent verification.
 - **Change records through their owning commands.** `library new` allocates the ID; `library
   touch` records content freshness; `library verify` records the quality gate; `revise`, `retire`
   and `restore` move editorial state; `library index` regenerates the catalog (required after a
   figure build or a direct edit); `figures new`, `build` and `check` own figure packages. Never
   hand-write an ID or timestamp, rename an entry file, hand-edit the journal or catalog, or delete
   an entry or figure package. Fields, the chapter form, the quality gate and the figure contract
-  belong to `tools/library/README.md`, `tools/figures/README.md` and the two chapter skills.
+  belong to `tools/library/README.md`, `tools/figures/README.md` and the chapter method skills
+  (`research-workflow`, `text-workflow`, `figure-workflow`).
 - **An entry is a complete textbook chapter**, not a summary or a Q&A card. Editorial state is the
   journal fold, not a field; `verified` means the chapter material at its recorded digest passed
   the quality gate: not truth and not owner acceptance. Every verified chapter must have at least
@@ -66,10 +74,10 @@ fail**, never a feeling.
 
 | Area | Holds | Owner | Class |
 |---|---|---|---|
-| `figures/` | one flat generated package `<KNW…>/` per live entry | figures | instance-owned |
-| `library/entries/` | authored knowledge entries: flat, one `KNW…` file per entry | library | instance-owned |
-| `library/journal/` | append-only editorial events; editorial state is its fold | library | instance-owned |
-| `library/catalog/` | generated views: index, contents, topics and terms | library | generated |
+| `vault/figures/` | one flat generated package `<KNW…>/` per live entry | figures | instance-owned |
+| `vault/library/entries/` | authored knowledge entries: flat, one `KNW…` file per entry | library | instance-owned |
+| `vault/library/journal/` | append-only editorial events; editorial state is its fold | library | instance-owned |
+| `vault/library/catalog/` | generated views: index, contents, topics and terms | library | generated |
 | `tmp/` | `scratch/` entries via `tmp scratch new` and `cache/<tool>/`; never a deliverable | tmp | disposable |
 | `.agents/skills/` | self-contained method packages; not tools or areas | template | template-owned |
 | `docs/` | explanation, reference, how-to, decisions and roadmap | template | template-owned |
@@ -77,12 +85,16 @@ fail**, never a feeling.
 | `tests/` | behavior suite | template | template-owned |
 
 Do not invent an area for something that belongs in one of these, and do not add `.gitkeep`.
-`library/entries/`, `library/journal/` and `figures/` may be absent in a pristine instance; absence
-means empty, and the owning command creates them. The repository root is authored-only
-(`README.md`, `AGENTS.md`, `VERSION`, `config.toml`, `LICENSE`, `.gitattributes`, `pytest.ini`):
-no cache, probe, log or generated view belongs there. `config.toml`, entries, journal and figure
-packages are instance-owned; the catalog is generated. Tool-owned rows follow canonical tool
-order; the other authored rows are template-owned. The ownership table and merge rules live in
+`vault/library/entries/`, `vault/library/journal/` and `vault/figures/` may be absent in a pristine instance; absence
+means empty, and the owning command creates them. **`vault/` is the real content directory that
+Obsidian opens**: the owning tools write it directly, so it is neither a projection nor a copy;
+reading has no export or rebuild step. Local app state under `vault/.obsidian/` and `vault/.trash/` is
+ignored and is not part of the repository. The repository root is authored-only
+(`README.md`, `AGENTS.md`, `VERSION`, `config.toml`, `LICENSE`, `.gitattributes`, `pytest.ini`,
+and the authored content directory `vault/`): no stray cache, probe, log or generated view belongs
+there. `config.toml`, entries, journal and figure packages are instance-owned; the catalog is
+generated. Tool-owned rows follow canonical tool order; the other authored rows are
+template-owned. The ownership table and merge rules live in
 [roles](docs/reference/roles.md) and
 [apply a template update](docs/how-to/apply-template-update.md).
 
@@ -107,6 +119,10 @@ order; the other authored rows are template-owned. The ownership table and merge
 - No optional tools, no hand-maintained corpus index and no second skill loader or catalog. The
   directory, owner READMEs, generated catalog and docs router are the discovery surface; a harness
   discovers `.agents/skills/`, and `check` validates its package contract.
+- No Obsidian plugin, MCP server, projection vault, export copy or sync service is required to
+  read the library. `vault/` holds the authored Markdown, generated figures and catalog directly;
+  Obsidian opens that directory and refreshes external edits. `vault/.obsidian/` is local reader state,
+  not a deliverable, a second source of truth or a place for secrets.
 - No hard-coded machine path in template code, docs or a figure package. The draw.io CLI location
   belongs in the instance `config.toml` (`[tools.figures].drawio`), `DRAWIO_EXE` or `PATH`.
 - English is the language of code, docs, frontmatter keys, generated scaffolding and skills.

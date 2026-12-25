@@ -8,46 +8,146 @@ protocol = "protocol.toml"
 path = ["new"]
 summary = "Allocate a knowledge ID and create a drafted entry scaffold."
 mutates = true
+[[commands.params]]
+name = "title"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "summary"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "topic"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "alias"
+kind = "flag"
+required = false
 
 [[commands]]
 path = ["touch"]
 summary = "Set updated_at to now and regenerate catalog views."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = true
 
 [[commands]]
 path = ["verify"]
 summary = "Check chapter readiness, record a quality-gate pass for the current chapter material digest and verify the entry."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = true
+[[commands.params]]
+name = "note"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "by"
+kind = "flag"
+required = false
 
 [[commands]]
 path = ["revise"]
 summary = "Reopen a verified entry for editing; state returns to drafted."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = true
+[[commands.params]]
+name = "reason"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "by"
+kind = "flag"
+required = false
 
 [[commands]]
 path = ["retire"]
 summary = "Withdraw an entry with a reason and record its current chapter material digest."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = true
+[[commands.params]]
+name = "reason"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "note"
+kind = "flag"
+required = false
+[[commands.params]]
+name = "by"
+kind = "flag"
+required = false
 
 [[commands]]
 path = ["restore"]
 summary = "Return a retired entry to the drafted state."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = true
+[[commands.params]]
+name = "note"
+kind = "flag"
+required = false
+[[commands.params]]
+name = "by"
+kind = "flag"
+required = false
 
 [[commands]]
 path = ["index"]
-summary = "Regenerate library/catalog views from knowledge entries and journal state."
+summary = "Regenerate vault/library/catalog views from knowledge entries and journal state."
 mutates = true
 
 [[commands]]
 path = ["list"]
 summary = "List knowledge entries, optionally filtered by editorial state."
 mutates = false
+[[commands.params]]
+name = "state"
+kind = "flag"
+required = false
 
 [[commands]]
 path = ["search"]
 summary = "Find candidate entries and sections by title, alias, topic, summary, heading or body text."
 mutates = false
+[[commands.params]]
+name = "terms"
+kind = "value"
+required = true
+[[commands.params]]
+name = "state"
+kind = "flag"
+required = false
+[[commands.params]]
+name = "topic"
+kind = "flag"
+required = false
+[[commands.params]]
+name = "limit"
+kind = "flag"
+required = false
+[[commands.params]]
+name = "any"
+kind = "flag"
+required = false
+[[commands.params]]
+name = "json"
+kind = "flag"
+required = false
 
 [[commands]]
 path = ["check"]

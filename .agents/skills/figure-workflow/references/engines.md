@@ -1,6 +1,6 @@
 # Figure engines and build
 
-Every chapter has one generator, `figures/<KNW…>/figures.py`, created from the scaffold by `figures new`. It builds the chapter's figures with one of two engines: matplotlib for data plots, formula-driven geometry, and simple annotated schematics; draw.io for layered structure (with ELK layout) or geometry-critical work (hand-positioned, with `layout=None`). The choice guide is in `figure.md`; this reference is the mechanics.
+Every chapter has one generator, `vault/figures/<KNW…>/figures.py`, created from the scaffold by `figures new`. It builds the chapter's figures with one of two engines: matplotlib for data plots, formula-driven geometry, and simple annotated schematics; draw.io for layered structure (with ELK layout) or geometry-critical work (hand-positioned, with `layout=None`). The choice guide is in `figure.md`; this reference is the mechanics.
 
 The machine contract, package shape, configuration, and check rules are in `tools/figures/README.md`. Read it before editing a package. Import the shared style and draw.io helper from the tool:
 
@@ -14,16 +14,16 @@ from tools.figures.figure_drawio import drawio
 Run these commands from the repository root through the workspace kernel:
 
 ```text
-python tools/tools.py figures new <KNW…>        # scaffold figures/<ID>/figures.py for a live entry
+python tools/tools.py figures new <KNW…>        # scaffold vault/figures/<ID>/figures.py for a live entry
 python tools/tools.py figures build [<KNW…>]    # rebuild one package, or all packages
 python tools/tools.py figures check              # static checks only
 python tools/tools.py figures list               # packages and their PNG stems
 ```
 
-- `figures new <KNW…>` requires a live `library/entries/<ID>.md`; it refuses an existing package and copies `tools/figures/figure_template.py` to `figures/<ID>/figures.py` and creates nothing else. Edit the copy, not the template. The scaffold is an unfinished placeholder, not a content figure.
+- `figures new <KNW…>` requires a live `vault/library/entries/<ID>.md`; it refuses an existing package and copies `tools/figures/figure_template.py` to `vault/figures/<ID>/figures.py` and creates nothing else. Edit the copy, not the template. The scaffold is an unfinished placeholder, not a content figure.
 - One generator per chapter. The package is flat and contains only `figures.py`, `*.png`, `*.svg`, and optional `*.drawio`; no subdirectories. Allowed stems are lowercase-hyphenated and semantic (`address-translation`, `example1-trace`); figure numbers belong in captions, not filenames.
 - Every stem has a matching PNG/SVG pair. A `.drawio` source also has its matching exported PNG/SVG pair. Readers need only the PNG; SVG, generator and `.drawio` are development/reproducibility artifacts.
-- `figures build` runs `python -B figures/<ID>/figures.py` with the repository root as cwd, for one named package or all packages. A build failure or timeout is reported for that package and makes the command exit non-zero. It needs local matplotlib/numpy for matplotlib figures and the draw.io CLI only for packages that export `.drawio` sources. These are local development dependencies, not reader or check dependencies.
+- `figures build` runs `python -B vault/figures/<ID>/figures.py` with the repository root as cwd, for one named package or all packages. A build failure or timeout is reported for that package and makes the command exit non-zero. It needs local matplotlib/numpy for matplotlib figures and the draw.io CLI only for packages that export `.drawio` sources. These are local development dependencies, not reader or check dependencies.
 - `figures list` is a read convenience; it prints each package and its PNG stems. It is not a second index or a state record.
 - `figures check` is read-only and static. It checks area/package shape, live entries, the generator, PNG/SVG pairs and `.drawio` exports, PNG signatures, parseable vector SVG with no embedded raster `<image>`, `../../figures/<ID>/<stem>.png` references in the chapter, and that every package PNG is referenced by its chapter. It needs no engine and never builds. A package with only `figures.py` is tolerated structurally until built, but the chapter figure floor catches missing visuals.
 
@@ -31,7 +31,7 @@ Do not hand-create another package shape or a second generator. Do not add scrip
 
 ## matplotlib
 
-Keep the scaffold's path setup (`ROOT = HERE.parents[1]`, inserted into `sys.path`) so the `tools.figures` imports resolve when the generator is run from the repository root. The scaffold's `main()` is the entrypoint.
+Keep the scaffold's path setup (`ROOT = HERE.parents[2]`, inserted into `sys.path`) so the `tools.figures` imports resolve when the generator is run from the repository root. The scaffold's `main()` is the entrypoint.
 
 ```python
 from pathlib import Path
@@ -143,4 +143,4 @@ The helper tries the configured value, then the environment variable, then PATH;
 
 Run `figures build [<KNW…>]` after changing a generator, data, label, layout, or source; open the resulting PNG, then run `figures check`. `figures check` is the static contract gate: it can tell you a file is missing, a pair is incomplete, an SVG embeds a raster, a path leaves its own package, or a PNG is unreferenced. It cannot judge whether the claim is true, the numbers match the text, the labels collide, the type is too small, the colours fail contrast, or the figure teaches anything. Those are the author's open-PNG review and the verifier/cold-reader work in `review.md`. A green `figures check` is a floor, never a quality verdict.
 
-The chapter's `library verify` computes the chapter material digest from the canonical body and every file in `figures/<ID>/`; any rebuilt PNG/SVG, changed generator, or changed `.drawio` source invalidates the old verification. After rebuilding, repeat the figure review and verify again; `library touch` does not change the package or repair drift.
+The chapter's `library verify` computes the chapter material digest from the canonical body and every file in `vault/figures/<ID>/`; any rebuilt PNG/SVG, changed generator, or changed `.drawio` source invalidates the old verification. After rebuilding, repeat the figure review and verify again; `library touch` does not change the package or repair drift.

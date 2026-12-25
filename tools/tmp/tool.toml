@@ -6,7 +6,7 @@ protocol = "none"
 
 [[commands]]
 path = ["list"]
-summary = "List scratch entries and cache keys."
+summary = "List scratch entries and cache sizes."
 mutates = false
 
 [[commands]]
@@ -23,13 +23,41 @@ mutates = false
 path = ["scratch", "new"]
 summary = "Create a disposable scratch entry."
 mutates = true
+[[commands.params]]
+name = "title"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "what"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "why"
+kind = "flag"
+required = true
+[[commands.params]]
+name = "discard-when"
+kind = "flag"
+required = true
 
 [[commands]]
 path = ["scratch", "discard"]
 summary = "Delete one scratch entry."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = true
 
 [[commands]]
 path = ["cache", "clean"]
 summary = "Delete one tool cache or the whole cache directory."
 mutates = true
+[[commands.params]]
+name = "key"
+kind = "value"
+required = false
+[[commands.params]]
+name = "all"
+kind = "flag"
+required = false

@@ -14,8 +14,8 @@ from pathlib import Path
 
 import lib
 
-FIGURES = lib.ROOT / "figures"
-ENTRIES = lib.ROOT / "library" / "entries"
+FIGURES = lib.FIGURES
+ENTRIES = lib.LIBRARY / "entries"
 TEMPLATE = Path(__file__).resolve().with_name("figure_template.py")
 LOCK = lib.ROOT / "tmp" / "cache" / "figures" / "figures.lock"
 ID_RE = re.compile(r"^KNW(\d{8}T\d{6}Z)([0-9A-Z]{4})$")
@@ -57,7 +57,7 @@ def _package_dirs() -> list[Path]:
 def _local_targets(entry_id: str, entry_path: Path) -> tuple[list[str], list[str]]:
     """Return (valid figure filenames, FIG-4 problems) for one chapter body."""
     package = FIGURES / entry_id
-    where = f"library/entries/{entry_id}.md"
+    where = f"{lib.LIBRARY_REL}/entries/{entry_id}.md"
     good: list[str] = []
     problems: list[str] = []
     try:
@@ -106,7 +106,7 @@ def _svg_problems(path: Path) -> list[str]:
 def _package_problems(package: Path, entry_ids: set[str]) -> list[str]:
     problems: list[str] = []
     entry_id = package.name
-    where = f"figures/{entry_id}"
+    where = f"{lib.FIGURES_REL}/{entry_id}"
     if not _valid_id(entry_id):
         return [_problem(where, "FIG-2", "package directory name must be a KNW entry ID")]
     if entry_id not in entry_ids:
@@ -149,34 +149,59 @@ def _package_problems(package: Path, entry_ids: set[str]) -> list[str]:
     return problems
 
 
+def _record_problems(record_id: str, entry_ids: set[str]) -> list[str]:
+    """Static figure problems for one record, shared by figures check and library verify."""
+    if FIGURES.exists() and not FIGURES.is_dir():
+        return [_problem(lib.FIGURES_REL, "FIG-1", "figures must be a directory")]
+    entry_path = ENTRIES / f"{record_id}.md"
+    if not entry_path.is_file():
+        return []
+    problems: list[str] = []
+    good, ref_problems = _local_targets(record_id, entry_path)
+    problems.extend(ref_problems)
+    package = FIGURES / record_id
+    if not package.exists():
+        return problems
+    if not package.is_dir():
+        return problems + [_problem(f"{lib.FIGURES_REL}/{record_id}", "FIG-1", "figure package must be a directory")]
+    problems.extend(_package_problems(package, entry_ids))
+    used = set(good)
+    pngs = {path.name for path in package.glob("*.png")}
+    for name in sorted(pngs - used):
+        problems.append(
+            _problem(
+                f"{package.relative_to(lib.ROOT).as_posix()}/{name}",
+                "FIG-4",
+                "figure is not referenced by its chapter",
+            )
+        )
+    return problems
+
+
+def check_record(ctx, record_id: str) -> list[str]:
+    """Public read-only check for one chapter's figure package and references.
+
+    ``library verify`` calls this through the tool registry before it records a verify event;
+    the figures tool remains the owner of the figure static contract.
+    """
+    return _record_problems(record_id, _entry_ids())
+
+
 def check(ctx) -> list[str]:
     """Static check only: no matplotlib/draw.io and no build."""
     problems: list[str] = []
     if FIGURES.exists() and not FIGURES.is_dir():
-        return [_problem("figures", "FIG-1", "figures must be a directory")]
+        return [_problem(lib.FIGURES_REL, "FIG-1", "figures must be a directory")]
     if FIGURES.is_dir():
         for path in sorted(FIGURES.iterdir()):
             if path.is_file():
-                problems.append(_problem(f"figures/{path.name}", "FIG-1", "stray file at figures root; packages are directories"))
+                problems.append(_problem(f"{lib.FIGURES_REL}/{path.name}", "FIG-1", "stray file at figures root; packages are directories"))
     entry_ids = _entry_ids()
-    used_by_entry: dict[str, set[str]] = {}
     for entry_id in sorted(entry_ids):
-        good, ref_problems = _local_targets(entry_id, ENTRIES / f"{entry_id}.md")
-        used_by_entry[entry_id] = set(good)
-        problems.extend(ref_problems)
+        problems.extend(_record_problems(entry_id, entry_ids))
     for package in _package_dirs():
-        problems.extend(_package_problems(package, entry_ids))
-        if package.name in used_by_entry:
-            used = used_by_entry[package.name]
-            pngs = {path.name for path in package.glob("*.png")}
-            for name in sorted(pngs - used):
-                problems.append(
-                    _problem(
-                        f"{package.relative_to(lib.ROOT).as_posix()}/{name}",
-                        "FIG-4",
-                        "figure is not referenced by its chapter",
-                    )
-                )
+        if package.name not in entry_ids:
+            problems.extend(_package_problems(package, entry_ids))
     return problems
 
 
@@ -202,7 +227,7 @@ def _new_package(ctx, record_id: str) -> int:
             raise lib.WorkspaceError("figures: figure_template.py is missing")
         package.mkdir(parents=True, exist_ok=True)
         (package / "figures.py").write_text(TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
-        print(f"figures: created figures/{record_id}/figures.py")
+        print(f"figures: created {lib.FIGURES_REL}/{record_id}/figures.py")
         return 0
 
     return _locked(ctx, run)

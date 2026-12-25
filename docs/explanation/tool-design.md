@@ -26,13 +26,32 @@ becoming a generic state engine. The owning tool defines and checks the protocol
 order in v0.4 is `host`, `check`, `figures`, `library`, `tmp`, `update`. The v0.4 search release
 adds no manifest: `library search` is a read-only subcommand of `library`, not a seventh tool.
 
+## The vault is a content directory, not a projection
+
+The owner reads the library in Obsidian; the agents build it in the checkout. v0.5 makes the
+reader boundary a real directory: `vault/` contains `library/` and `figures/` and is the Obsidian
+vault. The repository root remains the agent workbench (tools, tests, docs, skills, runtime
+scratch) and is not opened as a vault. The tools write the canonical files directly under
+`vault/`; Obsidian opens that directory and refreshes external edits, so there is no export,
+projection, copy or rebuild step. The relative paths inside a chapter do not change: an entry at
+`vault/library/entries/<ID>.md` still embeds `../../figures/<ID>/<stem>.png`.
+
+This is a boundary, not a second store. The entries, journal, catalog and figure packages keep
+their one owner, schema, digest and checks; moving them under `vault/` changes no record, state,
+journal row or catalog link. The vault contains only reader-facing material, so the repository's
+tests, tooling and `tmp/` never enter the reader's search, graph or file tree. `vault/.obsidian/`
+and `vault/.trash/` are Obsidian's local reader state; they are ignored and never a
+deliverable or a secret store. Reading needs no plugin, MCP server, sync service or network. The
+decision and its alternatives are [ADR 0015](../decisions/0015-the-vault-is-a-dedicated-content-directory.md);
+the reading procedure is [open and read the vault in Obsidian](../how-to/open-in-obsidian.md).
+
 ## One knowledge area, three classes
 
 `library` owns one area and both sides of the authored/generated line:
 
-- `library/entries/<ID>.md` is the authored knowledge entry, the stored chapter;
-- `library/catalog/` is the generated view tree;
-- `library/journal/events.tsv` is the append-only editorial log.
+- `vault/library/entries/<ID>.md` is the authored knowledge entry, the stored chapter;
+- `vault/library/catalog/` is the generated view tree;
+- `vault/library/journal/events.tsv` is the append-only editorial log.
 
 There is one catalog owner and one catalog directory: `index.md`, `contents.md`, `topics/` and
 `terms.md` are four kinds of page in one projection, not four views with four owners. The view
@@ -57,7 +76,7 @@ includes:
 library search <terms...> [--state live|verified|drafted|retired|all] [--topic TOPIC] [--limit N] [--any] [--json]
 ```
 
-Search scans `library/entries/` on demand and returns candidate entries with section-level
+Search scans `vault/library/entries/` on demand and returns candidate entries with section-level
 locations: `section`, 1-based file `line`, `field`, bounded `snippet` and `why`. It never returns
 the full body or synthesises an answer. It matches exact `KNW` ID, title, aliases, topics, summary,
 H2/H3 headings and body; HTML comments outside fenced code are blanked while fenced code examples
@@ -86,9 +105,9 @@ has no `protocol.toml`, no `stm.md` and does not use `state-transition-matrix`; 
 
 ## A second area for generated figures
 
-`figures` owns a separate asset area, `figures/`. It is not a fourth class directory inside
-`library/`; that area remains entries, catalog and journal. A figure package is
-`figures/<KNW…>/`, one flat directory per live entry and keyed by the entry's immutable ID. It
+`figures` owns a separate asset area, `vault/figures/`. It is not a fourth class directory inside
+`vault/library/`; that area remains entries, catalog and journal. A figure package is
+`vault/figures/<KNW…>/`, one flat directory per live entry and keyed by the entry's immutable ID. It
 contains one `figures.py` generator, a PNG and an SVG for every lowercase-hyphenated figure stem,
 and an optional matching `.drawio` source. The packages are instance-owned; `tools/figures/` and
 its helpers are template-owned. The chapter embeds only the PNG through a relative Markdown image
@@ -154,7 +173,7 @@ declares `protocol = "protocol.toml"`; every other tool, including `figures`, de
 State is the fold of journal rows, not a field. The **chapter material digest** binds `verify` and
 `retire` to exact material: for an entry without a figure package it is the canonical body digest;
 with a package it is SHA-256 over a versioned material prefix, the body digest, and every file in
-`figures/<ID>/` sorted by relative path and read as bytes. PNG, SVG, generator and `.drawio` source
+`vault/figures/<ID>/` sorted by relative path and read as bytes. PNG, SVG, generator and `.drawio` source
 are all covered. Frontmatter edits and `library touch` do not change the body digest; any body or
 figure change does. A verified chapter whose material no longer matches is `changed since
 verified` once the catalog is refreshed, and `library index` is what refreshes it; a retired
@@ -173,14 +192,19 @@ figures have no state of their own: the chapter gate covers them.
 
 ## Skills are methods, not tools
 
-`.agents/skills/` holds five template-owned method assets, none of them a tool:
+`.agents/skills/` holds six template-owned method assets, none of them a tool:
 
+- `research-workflow` turns the owner's question and the chapter brief into an evidence base before
+  drafting: a research brief, source ledger and evidence map in scratch, with source hierarchy,
+  locators, conflicts, limits and gaps handed to the author. It owns no record, area, command,
+  verification or editorial state; its evidence map is not a substitute for the verifier opening
+  the sources.
 - `text-workflow` holds the chapter form, the quality bar, the verifier and cold-reader briefs,
   and the editorial workflow that ends in `library verify --note`. It is the renamed v0.2
   `knowledge-lifecycle` and also owns the figure's placement, caption and alt text as chapter text.
 - `figure-workflow` holds figure design, role and engine choice, generation and build mechanics,
   the shared visual style, the author's open-PNG check, and the figure-specific review briefs and
-  evidence. It works in `figures/<ID>/` and returns mismatches in caption, alt or placement to the
+  evidence. It works in `vault/figures/<ID>/` and returns mismatches in caption, alt or placement to the
   `text-workflow` author.
 - `search-workflow` is the method for answering from the local library. It classifies the
   question, builds short terms, searches verified first, treats drafts as an explicit gap, reads
@@ -195,18 +219,19 @@ figures have no state of their own: the chapter gate covers them.
   area, task, handoff or state record; when a chapter review is delegated, the acceptance remains
   `quality.md` and `review.md`.
 
-The two chapter skills meet at the chapter and its one gate: the figure review uses the same
-verifier and cold-reader passes, and its evidence goes into the same `library verify --note`. There
-is no umbrella skill and no separate figure review pass, state or queue. A skill is discovered by
-the harness, owns no area, declares no commands and never enables a tool. Judgment lives in the
-skill; mechanical facts live in the owning tool's check. The template and rubric live with the
-skill so they travel with the method that uses them; docs describe the design and do not duplicate
-them. `tools/library/chapter.toml` and the `figures` check rules are the machine floors; the style
-modules are shared code, not a method.
+The chapter methods meet at the chapter and its one gate: research supplies the evidence base, the
+figure review uses the same verifier and cold-reader passes, and its evidence goes into the same
+`library verify --note`. There is no umbrella skill and no separate figure review pass, state or
+queue. A skill is discovered by the harness, owns no area, declares no commands and never enables
+a tool. Judgment lives in the skill; mechanical facts live in the owning tool's check. The
+template and rubric live with the skill so they travel with the method that uses them; docs
+describe the design and do not duplicate them. `tools/library/chapter.toml` and the `figures` check
+rules are the machine floors; the style modules are shared code, not a method.
 
 `search-workflow` is not a chapter skill: it reads chapters as evidence and never writes, verifies
-or revises them. Search returns candidates and the skill owns the answer; it is not a third
-chapter workflow.
+or revises them. Search returns candidates and the skill owns the answer; it is not a chapter
+workflow. Likewise `research-workflow` supplies evidence to the chapter methods; it does not write
+chapter prose, verify or change editorial state.
 
 ## What is deliberately absent
 
@@ -228,12 +253,19 @@ chapter workflow.
   `library search` is a read-only, lexical, on-demand query over existing entries; a hit is a
   candidate, not coverage, and the answer is the `search-workflow` method. Search adds no tool,
   area or STM, and the `knowledge-entry` lifecycle is unchanged.
+- **No Obsidian plugin, MCP server, projection vault, export copy or sync service is required to
+  read.** `vault/` is the canonical content directory; `vault/.obsidian/` is ignored local reader state.
+  A future external-client or MCP decision is separate and must not turn the vault into a second
+  write path.
+- **No research record store.** The research brief, source ledger and evidence map are disposable
+  scratch; citations remain inline in the chapter. Research adds no record schema, area, command,
+  journal event or verification state.
 - **No score, levels or finding quotas.** The quality bar is pass/fail with findings.
 - **No optional tools and no second index.** Every tool serves the knowledge loop; topics and
   terms are views of entries, not maintained lists; `library search` scans entries on demand and
   keeps no index of its own; the root is authored-only and the generated home lives under
-  `library/catalog/`.
-- **No template or rubric in docs.** They are method assets in the two chapter skills; the
+  `vault/library/catalog/`.
+- **No template or rubric in docs.** They are method assets in the chapter method skills; the
   machine floors are in `tools/library/chapter.toml` and `tools/figures/`.
 
 `update` is the exception that proves the ownership rule: it owns no records and no area. It

@@ -90,8 +90,9 @@ not portable (HTTP(S) links are allowed). The one exception is the chapter templ
 `../../figures/<KNW…>/<stem>.png`: it is accepted as an unfilled template target and must be
 replaced with a real package image when the chapter is written. A skill may name workspace paths
 as inputs in prose, but it must not require a repository document to be understood or executed.
-The text-workflow and figure-workflow skills intentionally cross-reference at the chapter/verify
-seam without linking outside their packages.
+The research-workflow, text-workflow and figure-workflow skills intentionally cross-reference at the
+chapter/evidence/verify seams without linking outside their packages; `research-workflow` hands its
+evidence map to the chapter author, not a verification result.
 
 ## Loading and scope
 
@@ -104,6 +105,8 @@ checks or machine floors. Chapter form, quality bar and review briefs live in
 
 The shipped skills are:
 
+- `research-workflow` — evidence brief, source ledger, evidence map and source quality before
+  chapter authoring;
 - `text-workflow` — chapter form, quality bar, review briefs and editorial method;
 - `figure-workflow` — figure design, style, engines and visual review;
 - `search-workflow` — local-library search, verified-first reading and citation method;

@@ -1,1 +1,5 @@
 * text=auto eol=lf
+
+# Figure package files are bound byte-for-byte by the chapter material digest.
+# Never normalize their line endings; a rebuild, not git checkout, changes them.
+vault/figures/** -text

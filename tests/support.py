@@ -13,7 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _ignore(directory: str, names: list[str]) -> set[str]:
-    ignored = {name for name in names if name in {".git", "__pycache__", ".pytest_cache"}}
+    ignored = {
+        name
+        for name in names
+        if name in {".git", "__pycache__", ".pytest_cache", ".obsidian", ".trash"}
+    }
     if Path(directory) == ROOT:
         ignored.add("tmp")
     return ignored
@@ -37,7 +41,24 @@ class Result:
 def copy_workspace(destination: Path) -> Path:
     target = destination / "workspace"
     shutil.copytree(ROOT, target, ignore=IGNORE)
+    normalize_reference(target)
     return target
+
+
+def normalize_reference(root: Path) -> None:
+    """Reset instance-owned knowledge data so reference tests see an empty vault."""
+    for relative in (
+        "vault/library/entries",
+        "vault/library/journal",
+        "vault/library/catalog",
+        "vault/figures",
+    ):
+        target = root / relative
+        if target.is_dir():
+            shutil.rmtree(target)
+    rebuilt = run_ws(root, "library", "index")
+    if not rebuilt.ok:
+        raise AssertionError(f"fixture: library index failed: {rebuilt.stderr}")
 
 
 def run_ws(

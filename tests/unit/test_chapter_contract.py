@@ -70,10 +70,34 @@ def test_placeholders_and_image_captions_are_checked():
         "一个具体问题：",
         "![示意图](missing.png)\n一个具体问题：",
     )
-    record_path = ROOT / "library" / "entries" / "KNW20261220T000000Z0001.md"
+    record_path = ROOT / "vault" / "library" / "entries" / "KNW20261220T000000Z0001.md"
     problems = library_chapter.readiness_problems(body, contract, record_path)
     assert any("image target is missing" in item for item in problems)
     assert any("italic caption" in item for item in problems)
+
+
+def test_local_links_must_stay_inside_the_vault():
+    contract = library_chapter.load_contract()
+    record_path = ROOT / "vault" / "library" / "entries" / "KNW20261220T000000Z0001.md"
+    body = chapter_body().replace(
+        "边界与下一步：本章不讨论参数传递的细节。",
+        "外部说明见 [docs](../../../docs/README.md)。边界与下一步：本章不讨论参数传递的细节。",
+    )
+    problems = library_chapter.readiness_problems(body, contract, record_path)
+    assert any("escapes the vault" in item for item in problems), problems
+
+
+def test_reference_and_html_links_must_stay_inside_the_vault():
+    contract = library_chapter.load_contract()
+    record_path = ROOT / "vault" / "library" / "entries" / "KNW20261220T000000Z0001.md"
+    for addition in (
+        "\n\n[external][docs]\n\n[docs]: ../../../docs/README.md\n",
+        "\n\n[external][docs]\n\n> [docs]: ../../../docs/README.md\n",
+        '\n\n<a href="../../../docs/README.md">docs</a>\n',
+    ):
+        body = chapter_body().replace("## 5. 本章小结", "## 5. 本章小结" + addition)
+        problems = library_chapter.readiness_problems(body, contract, record_path)
+        assert any("escapes the vault" in item for item in problems), problems
 
 
 def test_fenced_and_inline_code_do_not_trigger_markers_placeholders_or_images():

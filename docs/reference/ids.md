@@ -1,7 +1,7 @@
 # IDs — format and ordering
 
-An ID is a fixed-shape knowledge entry key and the ordering key inside `library/entries/`. The same
-ID names the entry's figure package directory, `figures/<ID>/`:
+An ID is a fixed-shape knowledge entry key and the ordering key inside `vault/library/entries/`. The same
+ID names the entry's figure package directory, `vault/figures/<ID>/`:
 
 ```text
 KNW20261218T213000Z0ABC
@@ -23,7 +23,7 @@ order. An ID is not a display timestamp; `lib.view_id_stamp` renders the instant
 `lib.new_id` chooses the suffix before the entry file exists:
 
 ```text
-stamp  = max(now in UTC seconds, the newest stamp already in library/entries)
+stamp  = max(now in UTC seconds, the newest stamp already in vault/library/entries)
 max    = highest suffix value among IDs with that stamp, or -1 when there is none
 low    = max + 1
 cap    = min(low + 4096 - 1, 1048575)
@@ -36,7 +36,7 @@ suffix = random value in [low, cap] encoded as four Crockford characters
   entries instead of letting the first one land near the top.
 - A suffix is random inside that window, not a secret.
 - `lib.IdAllocator` carries a reservation set so several IDs created before their files exist
-  stay ordered; one allocator belongs to one directory (`library/entries/`) and one process.
+  stay ordered; one allocator belongs to one directory (`vault/library/entries/`) and one process.
 - There is no ledger or external sequence. The directory of existing entries is the record of
   existing IDs.
 
@@ -50,9 +50,9 @@ Prefixes are declared in `config.toml` under `[ids.prefixes.<tool>]`:
 | `SCR` | tmp | scratch entry |
 
 `KNW` is allocated by `library new` and is the filename stem of a knowledge entry at
-`library/entries/<KNW…>.md`. It is never typed by hand; reusing or editing an ID is a migration,
+`vault/library/entries/<KNW…>.md`. It is never typed by hand; reusing or editing an ID is a migration,
 not a rename. Journal rows refer to entries by the same ID, and the ID is never reused: a retired
-entry keeps its file and its ID. A figure package is `figures/<KNW…>/`, named by the same ID; it is
+entry keeps its file and its ID. A figure package is `vault/figures/<KNW…>/`, named by the same ID; it is
 never renamed or moved on retitle, and it must belong to a live entry (`figures check`, `FIG-2`).
 
 ## Boundaries

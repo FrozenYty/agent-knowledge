@@ -61,7 +61,7 @@ def test_search_finds_metadata_heading_and_body_with_locations(workspace):
 地址翻译先查 TLB，再查页表。
 """
     set_body(workspace, draft, draft_body)
-    entry = workspace / "library" / "entries" / f"{draft}.md"
+    entry = workspace / "vault" / "library" / "entries" / f"{draft}.md"
     entry_lines = entry.read_text(encoding="utf-8").splitlines()
     heading_line = next(i for i, line in enumerate(entry_lines, 1) if line == "### 2.2 页表")
     body_line = next(i for i, line in enumerate(entry_lines, 1) if "页表项保存" in line)
@@ -402,8 +402,8 @@ def test_search_empty_library(workspace):
 
 
 def test_search_reports_malformed_library_with_nonzero_exit(workspace):
-    (workspace / "library" / "entries").mkdir(parents=True, exist_ok=True)
-    bad = workspace / "library" / "entries" / "KNW20261223T000000Z0000.md"
+    (workspace / "vault" / "library" / "entries").mkdir(parents=True, exist_ok=True)
+    bad = workspace / "vault" / "library" / "entries" / "KNW20261223T000000Z0000.md"
     bad.write_text("---\nid: KNW20261223T000000Z0000\n---\n\n# 坏记录\n", encoding="utf-8")
     result = _search(workspace, "坏")
     assert result.returncode == 1

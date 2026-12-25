@@ -8,11 +8,19 @@ protocol = "none"
 path = ["new"]
 summary = "Create a figure package scaffold for a live knowledge entry."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = true
 
 [[commands]]
 path = ["build"]
 summary = "Run chapter figure generators and write PNG/SVG outputs."
 mutates = true
+[[commands.params]]
+name = "id"
+kind = "value"
+required = false
 
 [[commands]]
 path = ["list"]

@@ -1,9 +1,10 @@
 # library — knowledge entries, chapter readiness, lifecycle and generated catalog
 
-`library` owns `library/`: authored knowledge entries, their append-only editorial journal, and the
-catalog generated from both. It is one area with three classes, one tool, and one generated
-catalog. The methods for writing/reviewing a chapter, making its figures and searching the library
-live in [`text-workflow`](../../.agents/skills/text-workflow/SKILL.md),
+`library` owns `vault/library/`: authored knowledge entries, their append-only editorial journal, and
+the catalog generated from both. It is one area with three classes, one tool, and one generated
+catalog. The methods for researching a chapter, writing/reviewing it, making its figures and
+searching the library live in [`research-workflow`](../../.agents/skills/research-workflow/SKILL.md),
+[`text-workflow`](../../.agents/skills/text-workflow/SKILL.md),
 [`figure-workflow`](../../.agents/skills/figure-workflow/SKILL.md) and
 [`search-workflow`](../../.agents/skills/search-workflow/SKILL.md); this page is the machine
 contract and command reference. `library search` is a read-only query over entries; it adds no
@@ -25,7 +26,7 @@ tools/library/
 ├── library_views.py     catalog rendering
 └── README.md
 
-library/
+vault/library/
 ├── entries/
 │   └── KNW….md          knowledge entries; flat, one ID per file
 ├── catalog/             generated; never hand-edit
@@ -39,13 +40,13 @@ library/
 
 `entries/` and `journal/` may be absent in a pristine clone; absence means no entries / no events.
 Do not add `.gitkeep`; `library new` creates `entries/` and the first lifecycle event creates the
-journal file. `figures/` is a separate asset area owned by the required `figures` tool, not a
+journal file. `vault/figures/` is a separate asset area owned by the required `figures` tool, not a
 fourth library class; `library` reads the package of a chapter when it computes the material
 digest.
 
 ## Record contract
 
-Every knowledge entry is `library/entries/<KNW…>.md` and has exactly the six fields below. Extra
+Every knowledge entry is `vault/library/entries/<KNW…>.md` and has exactly the six fields below. Extra
 fields are rejected. There is no `status`, `kind`, `shape`, `level`, `sources`, `reviewed` or
 `accepted` field: state lives only in the journal.
 
@@ -91,9 +92,11 @@ checks, per record and per section:
   checkpoints (`**检查点 C#**`) in §1–§6; exercise answers (`**#.**`) in §7 close the numbered
   exercises in §6; no repeated numbers and no orphan answers;
 - forbidden placeholder tokens (`TODO`, `TBD`) are absent;
-- local links and local image targets resolve; every chapter image is a generated figure under
-  the entry's own `../../figures/<ID>/` package (external/arbitrary local images are findings);
-  an image has non-empty alt text and an italic caption on the next non-empty line after it;
+- local links (inline links, CommonMark reference definitions and raw HTML anchors) and local image
+  targets resolve inside the vault; every chapter image is a generated figure under the entry's
+  own `../../figures/<ID>/` package (external/arbitrary local images are findings); a local link
+  that escapes the vault is a finding; an image has non-empty alt text and an italic caption on
+  the next non-empty line after it;
 - the chapter contains at least one generated figure (`[figures] minimum = 1`); tables do not
   replace the figure floor.
 
@@ -109,8 +112,9 @@ halves of the same form; a pytest fixture parses `chapter.md`'s H2/opener shape 
   the aggregate `python tools/tools.py check`, because a draft is allowed to be incomplete.
 - `verified`: the same gaps are **problems**, failing both `library check` and aggregate `check`.
 - `retired`: only record/journal/digest/view integrity is checked; the body form is not required.
-- `library verify` runs the readiness check strictly and refuses to write a `verify` event if any
-  requirement fails.
+- `library verify` runs the readiness check strictly and asks the owning `figures` tool for its
+  static record check before writing any event. It refuses with state unchanged if either the
+  chapter readiness or the target figure package check fails.
 - `library check` (the library command) prints problems and notes. Aggregate
   `python tools/tools.py check` consumes only the library check's problems; it never hides a
   structural failure in a verified entry.
@@ -145,7 +149,7 @@ The single protocol is `knowledge-entry`: three states, four events.
 
 ### Journal contract
 
-Path: `library/journal/events.tsv`; append-only, tool-owned, never hand-edited. The first line is
+Path: `vault/library/journal/events.tsv`; append-only, tool-owned, never hand-edited. The first line is
 exactly:
 
 ```text
@@ -162,13 +166,14 @@ file means no events.
 - `digest`: `sha256:<64 lowercase hex>` for `verify` and `retire`; `-` for `revise` and `restore`.
 - **Chapter material digest**: for an entry without a figure package it is the v0.2 canonical body
   digest: parsed body after frontmatter, CRLF/CR normalized to LF, trailing whitespace removed,
-  H1 and all body text preserved, UTF-8, SHA-256. If `figures/<ID>/` exists and has files, the
+  H1 and all body text preserved, UTF-8, SHA-256. If `vault/figures/<ID>/` exists and has files, the
   digest is SHA-256 over `knowledge-chapter-material-v1\0`, that body digest, then every file in
   the package sorted by relative path (relative path + NUL + bytes + NUL). PNG/SVG/generator/
   `.drawio` are all bound. `library touch` changes only `updated_at`, so body-only digests stay
   stable; a no-op touch never creates drift. Frontmatter and `touch` do not invalidate
   verification; body or figure package changes do. Figure changes need `library index` before
-  `library check` can report the drift note and fresh catalog.
+  `library check` can report the drift note and fresh catalog. `.gitattributes` marks
+  `vault/figures/** -text` so checkout preserves those exact bytes; do not remove that rule.
 - `verify` note fields: the tool requires `scope`, `verification`, `cold`, `findings` and
   `not_checked` to be present; `evidence` is optional but expected when the review relied on
   external computation, sources or rendered figures. The tool does not judge the honesty of values.
@@ -199,7 +204,7 @@ python tools/tools.py library search <terms...> [--state live|verified|drafted|r
 python tools/tools.py library check
 ```
 
-- `new` allocates a `KNW` ID by scanning `library/entries/`, writes the six-field scaffold and H1,
+- `new` allocates a `KNW` ID by scanning `vault/library/entries/`, writes the six-field scaffold and H1,
   regenerates the catalog and prints the ID. The body is empty of chapter structure until the author
   copies `text-workflow`'s `chapter.md` and builds at least one figure with `figure-workflow`/
   `figures`; it is `drafted` and has no journal row.
@@ -273,8 +278,8 @@ library search <terms...> [--state live|verified|drafted|retired|all] [--topic T
   query history or answer store. It does not append journal rows, change `updated_at`, take the
   lock or regenerate catalog views. `library check` stays unchanged; search has no stateful check
   and no STM/protocol. It reviews existing entries; it is not a new library class.
-- **When not to use.** External current facts belong to `research-workflow`; chapter authoring
-  and review belong to `text-workflow`/`figure-workflow`. Search is discovery, not proof:
+- **When not to use.** External current facts belong to [`research-workflow`](../../.agents/skills/research-workflow/SKILL.md);
+  chapter authoring and review belong to `text-workflow`/`figure-workflow`. Search is discovery, not proof:
   `search-workflow` reads the full section, prefers verified material and states gaps.
 
 ## Catalog views
@@ -300,13 +305,13 @@ page kinds:
 Entry links from `catalog/` are `../entries/<ID>.md`; from `catalog/topics/` they are
 `../../entries/<ID>.md`. `library index` removes obsolete generated pages and unexpected catalog
 files; `library check` reports missing (`VIEW-1`), stale (`VIEW-2`), orphan (`VIEW-3`) and
-non-Markdown (`VIEW-4`) catalog files. Do not store anything else under `library/catalog/`.
+non-Markdown (`VIEW-4`) catalog files. Do not store anything else under `vault/library/catalog/`.
 
 ## Check rules
 
 | Rule | Checks |
 |---|---|
-| `LIB-1` | `library/` allows `entries/`, `catalog/`, `journal/` only; entries are flat `<ID>.md`; no stray root files |
+| `LIB-1` | `vault/library/` allows `entries/`, `catalog/`, `journal/` only; entries are flat `<ID>.md`; no stray root files |
 | `LIB-2` | duplicate record IDs (filenames normally make this impossible) |
 | `LIB-3` | six fields, types, topics/aliases, timestamp, H1/title, ID shape |
 | `JRN-1` | journal header, six TSV fields, event values, digest form, IDs exist, timestamps, note fields, no orphan events |
@@ -326,7 +331,7 @@ view means run `library index`, not edit the view.
 
 - No review/acceptance state, no status index, no review queue and no owner accept step.
 - No per-revision packets, revision tokens or evidence store; the journal and git history are the
-  record. `library/journal/evidence/` is left for a later ADR if ever needed.
+  record. `vault/library/journal/evidence/` is left for a later ADR if ever needed.
 - No separate catalog tool, second index or generic state engine; the library implements its fixed
   lifecycle and checks its protocol manifest and matrix.
 - No bibliography/source registry; citations are inline Markdown links.

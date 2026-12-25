@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 sys.dont_write_bytecode = True
 import tomllib
@@ -75,6 +76,23 @@ def _command_from(raw: dict, handler: Callable, where: str) -> Command:
     params = raw.get("params", [])
     if not isinstance(params, list):
         raise lib.UsageError(f"{where}: params must be a list")
+    names: set[str] = set()
+    for param in params:
+        if not isinstance(param, dict):
+            raise lib.UsageError(f"{where}: each command param must be a table")
+        name = param.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", name):
+            raise lib.UsageError(f"{where}: param name must be lowercase-hyphenated")
+        if name in names:
+            raise lib.UsageError(f"{where}: duplicate param {name!r}")
+        names.add(name)
+        if param.get("kind") not in ("flag", "value"):
+            raise lib.UsageError(f"{where}: param {name!r} kind must be flag or value")
+        if not isinstance(param.get("required"), bool):
+            raise lib.UsageError(f"{where}: param {name!r} required must be true or false")
+        unknown = sorted(set(param) - {"name", "kind", "required"})
+        if unknown:
+            raise lib.UsageError(f"{where}: param {name!r} has unknown field(s) {unknown}")
     return Command(
         path=path,
         summary=summary,

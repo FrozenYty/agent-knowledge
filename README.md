@@ -2,8 +2,8 @@
 
 A checkout-run knowledge library for you and your AI assistant: knowledge entries written as
 complete textbook chapters with stable `KNW` IDs, generated figure packages, an append-only
-editorial journal and generated catalog views, all kept as a readable Obsidian vault. It is a
-template and a working vault, not a Python package or a service.
+editorial journal and generated catalog views, all kept in a readable Obsidian vault. It is a
+template and a working checkout, not a Python package or a service.
 
 **In the family:** [agent-baseline](https://github.com/FrozenYty/agent-baseline) is the instruction
 baseline every agent session reads; [agent-workspace](https://github.com/FrozenYty/agent-workspace)
@@ -18,20 +18,24 @@ rather than a generic workbench state stack.
 
 ## What this is
 
-This repository is a git checkout and an Obsidian vault at the same time. The root is authored
-only; there is no server, database, package install or plugin requirement. `library/` holds the
-authored entries in `library/entries/`, the append-only editorial journal in
-`library/journal/` and generated catalog views in `library/catalog/`; `figures/` holds one
-generated package per live entry. The layout and owners are mapped in
-[architecture](docs/reference/architecture.md) and [roles](docs/reference/roles.md).
+This repository is a git checkout whose **`vault/` directory is the Obsidian vault**. The root is
+the agent workbench — tools, tests, docs and runtime scratch — and is not opened in Obsidian.
+`vault/library/` holds the authored entries in `vault/library/entries/`, the append-only editorial
+journal in `vault/library/journal/` and generated catalog views in `vault/library/catalog/`;
+`vault/figures/` holds one generated package per live entry. There is no server, database, package
+install, plugin or MCP requirement, and no export or projection copy: the owning tools write these
+files directly and Obsidian refreshes them. The layout and owners are mapped in
+[architecture](docs/reference/architecture.md) and [roles](docs/reference/roles.md); to open the
+vault, follow [open and read the vault in Obsidian](docs/how-to/open-in-obsidian.md).
 
 Knowledge is organised by **concept**, not by the wording of a question. Each knowledge entry is
-`library/entries/<KNW…>.md`; its reading form is one complete textbook chapter. It has exactly
+`vault/library/entries/<KNW…>.md`; its reading form is one complete textbook chapter. It has exactly
 six frontmatter fields, a stable ID as its filename and a concept title as its heading; queries
 and colloquial phrasings belong in `aliases`. The AI researches public authoritative sources,
-writes the chapter in Chinese and cites sources inline at the claim. The form is owned by the
-[text-workflow skill](.agents/skills/text-workflow/SKILL.md) and its references, not repeated
-here.
+writes the chapter in Chinese and cites sources inline at the claim. [research-workflow](.agents/skills/research-workflow/SKILL.md)
+owns the evidence brief, source ledger and evidence map; [text-workflow](.agents/skills/text-workflow/SKILL.md)
+owns the chapter form, review and editorial state; [figure-workflow](.agents/skills/figure-workflow/SKILL.md)
+owns the figures. The method lives in those skills and their references, not in this page.
 
 Editorial state lives in the journal, not in a field: an entry is `drafted`, `verified` or
 `retired`, moved by `verify`, `revise`, `retire` and `restore`. `verified` means the chapter
@@ -42,7 +46,7 @@ explains the gate; [tools/library/README.md](tools/library/README.md) owns its c
 records.
 
 Every verified chapter carries at least one **generated figure** from its own
-`figures/<KNW…>/` package: a `figures.py` generator, PNG/SVG pairs, and an optional `.drawio`
+`vault/figures/<KNW…>/` package: a `figures.py` generator, PNG/SVG pairs, and an optional `.drawio`
 source; a draft missing one is a readiness note. Chapter text and
 review are the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); figure design,
 engines, style and visual review are the
@@ -63,8 +67,8 @@ the other `## Tools` maps. The table is the map; each owner README is the manual
 |---|---|---|---|
 | host | required (foundation) | — | filesystem, clock and advisory-lock ports |
 | check | required (foundation) | — | aggregate gate over tools, docs, links, caches and skills |
-| figures | required | `figures/` | generated figure packages: build, static checks and chapter references |
-| library | required | `library/` | knowledge entries, append-only journal, generated catalog and read-only search |
+| figures | required | `vault/figures/` | generated figure packages: build, static checks and chapter references |
+| library | required | `vault/library/` | knowledge entries, append-only journal, generated catalog and read-only search |
 | tmp | required | `tmp/` | disposable scratch entries and tool-owned caches |
 | update | required | — | template release status and snapshot downloads; never merges |
 
@@ -80,7 +84,8 @@ in `.agents/skills/` are not tools: they own no area and declare no commands. Th
 | If you are… | Start here |
 |---|---|
 | A new owner with an AI assistant | Copy the [prompt below](#start-with-your-ai-assistant) into your assistant. It reads `AGENTS.md`, checks the checkout and explains the library. |
-| Looking for verified knowledge | Open the generated home at [`library/catalog/index.md`](library/catalog/index.md) or [`contents.md`](library/catalog/contents.md); topics and terms list verified entries only. |
+| Reading the library in Obsidian | Follow [open and read the vault in Obsidian](docs/how-to/open-in-obsidian.md); the generated home is [`vault/library/catalog/index.md`](vault/library/catalog/index.md). |
+| Researching a new or revised chapter | Follow the [research-workflow skill](.agents/skills/research-workflow/SKILL.md) before drafting; it hands the evidence map to [text-workflow](.agents/skills/text-workflow/SKILL.md). |
 | Asking a question the library should answer | Follow the [search-workflow skill](.agents/skills/search-workflow/SKILL.md); its contract is [tools/library/README.md](tools/library/README.md). |
 | Adding, revising or retiring an entry | Follow [write or revise a knowledge entry](docs/how-to/write-a-knowledge-file.md) and the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); finish with `python tools/tools.py check`. |
 | Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with `python tools/tools.py check`. |
@@ -94,7 +99,7 @@ Copy this to your assistant:
 
 ```text
 Read AGENTS.md and the docs router, then tell me what this knowledge library currently holds and how its tools work.
-Follow the library contract: knowledge entries are chapters with stable KNW IDs and Chinese explanations; cite sources inline. Use text-workflow for chapter writing, review and editorial state, figure-workflow for figures, and search-workflow to answer questions from the library. library search is read-only and never changes editorial state; read full sections before citing them. Every verified chapter needs at least one generated figure, and a draft may be incomplete; library verify binds the body and the whole figure package together.
+Follow the library contract: knowledge entries are chapters with stable KNW IDs and Chinese explanations; cite sources inline. The reader-facing Obsidian vault is the vault/ directory; the repository root is the agent workbench. Use research-workflow for the evidence base before a new or substantively changed chapter, text-workflow for chapter writing, review and editorial state, figure-workflow for figures, and search-workflow to answer questions from the library. library search is read-only and never changes editorial state; read full sections before citing them. Every verified chapter needs at least one generated figure, and a draft may be incomplete; library verify binds the body and the whole figure package together.
 Use only the documented library and figures commands; never hand-edit the catalog, journal or generated figures, and never delete an entry — retire it. Run the checks and tell me what is true.
 ```
 
@@ -128,7 +133,9 @@ and figure contracts are in [tools/library/README.md](tools/library/README.md) a
 `update status` is an explicit, read-only network query about template releases; it is not part
 of `check`. `update download` writes only `tmp/cache/update/`; an Agent merges updates. Runtime
 scratch lives in `tmp/`, and tool-owned caches and probes live under `tmp/cache/<tool>/`. The
-repository root is authored-only: nothing generated belongs there.
+reader-facing content lives under `vault/`; the repository root holds only authored controls and
+directories, with no stray cache, probe or generated file at the top level. Obsidian's local
+`vault/.obsidian/` state and `vault/.trash/` are ignored.
 
 ## What this is not
 
@@ -140,6 +147,9 @@ repository root is authored-only: nothing generated belongs there.
   retirement replaces deletion.
 - Not a search index, embedding store, RAG service, query log or answer store; search is a
   read-only scan over existing entries.
+- Not an Obsidian plugin, MCP server, export copy or projection vault. The content under `vault/`
+  is the authored truth itself; reading needs only Obsidian. The external-client and MCP question
+  remains separate.
 - Not an auto-sync or auto-update system. Template updates are explicit (`update status` /
   `update download`) and Agent-merged.
 
@@ -155,6 +165,8 @@ repository root is authored-only: nothing generated belongs there.
 - [Roadmap](docs/roadmap.md) — what is current, next and deliberately not planned.
 - [Write a knowledge file](docs/how-to/write-a-knowledge-file.md) — create, verify, revise and retire an entry.
 - [Make a figure](docs/how-to/make-a-figure.md) — package, build, embed and review a chapter figure.
+- [Open and read the vault in Obsidian](docs/how-to/open-in-obsidian.md) — the direct reader, its boundaries and the reading convention.
+- [Research workflow](.agents/skills/research-workflow/SKILL.md) — frame the evidence brief, read sources, map claims and hand off gaps.
 - [Apply a template update](docs/how-to/apply-template-update.md) — Agent-owned merge from downloaded release snapshots.
 
 ## For maintainers

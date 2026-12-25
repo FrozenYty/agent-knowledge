@@ -38,7 +38,7 @@ def _verify(workspace: Path, record_id: str) -> None:
 
 def _builder(workspace: Path, record_id: str) -> Path:
     """Replace the fixture generator with one that writes the sample pair without dependencies."""
-    script = workspace / "figures" / record_id / "figures.py"
+    script = workspace / "vault" / "figures" / record_id / "figures.py"
     png_b64 = base64.b64encode(PNG_1X1).decode("ascii")
     script.write_text(
         "\n".join(
@@ -65,13 +65,13 @@ def test_figures_build_check_and_reference_contract(workspace):
     _builder(workspace, record_id)
     built = run_ws(workspace, "figures", "build", record_id)
     assert built.ok, built.stdout + built.stderr
-    assert (workspace / "figures" / record_id / "sample.png").is_file()
+    assert (workspace / "vault" / "figures" / record_id / "sample.png").is_file()
     assert run_ws(workspace, "figures", "check").ok
     listed = run_ws(workspace, "figures", "list")
     assert listed.ok and record_id in listed.stdout and "sample" in listed.stdout
 
     # A missing vector export is a FIG-3 problem.
-    svg = workspace / "figures" / record_id / "sample.svg"
+    svg = workspace / "vault" / "figures" / record_id / "sample.svg"
     saved = svg.read_bytes()
     svg.unlink()
     checked = run_ws(workspace, "figures", "check")
@@ -81,6 +81,30 @@ def test_figures_build_check_and_reference_contract(workspace):
     assert run_ws(workspace, "figures", "check").ok
 
 
+def test_verify_refuses_a_broken_figure_package(workspace):
+    record_id = _new(workspace)
+    set_body(workspace, record_id, chapter_body())
+    _builder(workspace, record_id)
+    built = run_ws(workspace, "figures", "build", record_id)
+    assert built.ok, built.stdout + built.stderr
+    assert run_ws(workspace, "figures", "check").ok
+
+    svg = workspace / "vault" / "figures" / record_id / "sample.svg"
+    saved = svg.read_bytes()
+    svg.unlink()
+    refused = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE)
+    assert refused.returncode == 1, refused.stdout + refused.stderr
+    assert "FIG-3" in refused.stdout
+    assert "figure problem(s); state unchanged" in refused.stdout
+    listed = run_ws(workspace, "library", "list")
+    assert f"{record_id}  drafted" in listed.stdout
+    assert not (workspace / "vault" / "library" / "journal" / "events.tsv").exists()
+
+    svg.write_bytes(saved)
+    _verify(workspace, record_id)
+    assert f"{record_id}  verified" in run_ws(workspace, "library", "list").stdout
+
+
 def test_figures_check_orphan_and_unreferenced(workspace):
     record_id = _new(workspace)
     set_body(workspace, record_id, chapter_body())
@@ -88,7 +112,7 @@ def test_figures_check_orphan_and_unreferenced(workspace):
     assert check.ok, check.stdout
 
     # Orphan package for a valid-looking but absent entry.
-    orphan = workspace / "figures" / "KNW20990101T000000Z0000"
+    orphan = workspace / "vault" / "figures" / "KNW20990101T000000Z0000"
     orphan.mkdir(parents=True)
     (orphan / "figures.py").write_text('"""orphan"""\n', encoding="utf-8")
     checked = run_ws(workspace, "figures", "check")
@@ -111,7 +135,7 @@ def test_figures_check_orphan_and_unreferenced(workspace):
 def test_figures_check_static_svg_and_new_requires_entry(workspace):
     record_id = _new(workspace)
     set_body(workspace, record_id, chapter_body())
-    svg = workspace / "figures" / record_id / "sample.svg"
+    svg = workspace / "vault" / "figures" / record_id / "sample.svg"
     svg.write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><image href="x.png"/></svg>\n',
         encoding="utf-8",
@@ -135,7 +159,7 @@ def test_figures_check_static_svg_and_new_requires_entry(workspace):
 def test_svg_raster_embeddings_are_rejected(workspace, svg_body):
     record_id = _new(workspace)
     set_body(workspace, record_id, chapter_body())
-    svg = workspace / "figures" / record_id / "sample.svg"
+    svg = workspace / "vault" / "figures" / record_id / "sample.svg"
     svg.write_text(svg_body, encoding="utf-8")
     checked = run_ws(workspace, "figures", "check")
     assert checked.returncode == 1
@@ -184,10 +208,10 @@ def test_non_rendered_or_foreign_images_cannot_satisfy_the_floor(workspace, chan
 def test_frontmatter_image_does_not_reference_a_figure(workspace):
     record_id = _new(workspace)
     set_body(workspace, record_id, chapter_body())
-    package = workspace / "figures" / record_id
+    package = workspace / "vault" / "figures" / record_id
     (package / "second.png").write_bytes(PNG_1X1)
     (package / "second.svg").write_text(SVG_1X1, encoding="utf-8")
-    entry = workspace / "library" / "entries" / f"{record_id}.md"
+    entry = workspace / "vault" / "library" / "entries" / f"{record_id}.md"
     text = entry.read_text(encoding="utf-8")
     image = f"![第二张图](../../figures/{record_id}/second.png)"
     text = text.replace("summary: 一张图的测试章节。", f'summary: "摘要 {image}"')
@@ -201,7 +225,7 @@ def test_figures_new_scaffolds_live_entry(workspace):
     record_id = _new(workspace)
     created = run_ws(workspace, "figures", "new", record_id)
     assert created.ok, created.stdout + created.stderr
-    script = workspace / "figures" / record_id / "figures.py"
+    script = workspace / "vault" / "figures" / record_id / "figures.py"
     assert script.is_file()
     assert "figure_style" in script.read_text(encoding="utf-8")
     assert run_ws(workspace, "figures", "check").ok
@@ -222,7 +246,7 @@ def test_template_generator_builds_when_matplotlib_and_cjk_font_are_available(wo
     assert created.ok, created.stderr
     built = run_ws(workspace, "figures", "build", record_id)
     assert built.ok, built.stdout + built.stderr
-    package = workspace / "figures" / record_id
+    package = workspace / "vault" / "figures" / record_id
     assert (package / "figure-name.png").is_file()
     assert (package / "figure-name.svg").is_file()
 
@@ -245,7 +269,7 @@ def test_floor_requires_a_generated_figure_not_just_any_local_image(workspace):
     set_body(workspace, record_id, body)
     import shutil
 
-    shutil.rmtree(workspace / "figures" / record_id)
+    shutil.rmtree(workspace / "vault" / "figures" / record_id)
     checked = run_ws(workspace, "figures", "check")
     assert checked.returncode == 1
     assert "FIG-4" in checked.stdout
@@ -264,7 +288,7 @@ def test_figure_package_changes_invalidate_verified_chapter(workspace):
     assert "changed since verified" not in checked.stdout
 
     # A generator/source change is part of the chapter material digest.
-    script = workspace / "figures" / record_id / "figures.py"
+    script = workspace / "vault" / "figures" / record_id / "figures.py"
     script.write_text(script.read_text(encoding="utf-8") + "\n# changed after verification\n", encoding="utf-8")
     assert run_ws(workspace, "library", "index").ok
     checked = run_ws(workspace, "library", "check")

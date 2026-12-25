@@ -3,7 +3,33 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.4.1
+## Next — v0.5.0 (unreleased)
+
+This checkout contains the v0.5 work; `VERSION` still names the last tagged release, v0.4.1,
+until the template is released. The changes are structural and method-level, not a change to the
+knowledge-entry protocol:
+
+- the **vault-first layout**: the reader-facing content moves under `vault/` —
+  `vault/library/` (entries, catalog, journal) and `vault/figures/` — and Obsidian opens that
+  directory directly. The repository root remains the agent workbench; there is no projection,
+  export copy, plugin, MCP server or sync service ([ADR 0015](decisions/0015-the-vault-is-a-dedicated-content-directory.md));
+- the **sixth template-owned method skill, `research-workflow`**, with `references/evidence.md`:
+  frame the brief from the reader, objectives and scope; open authoritative sources; map claims
+  and objectives to locators, support and limits; expose conflicts and gaps; hand off to
+  `text-workflow` before drafting. It owns no area, record or state, and its scratch evidence is
+  not verification proof ([ADR 0016](decisions/0016-research-is-a-first-class-method-skill.md));
+- `text-workflow` wires research before drafting and after source findings; `figure-workflow`,
+  the current docs, the tool READMEs, tests and the scaffold's repository-root path setup follow
+  the vault layout. Chapter local links must stay inside `vault/`;
+- no command, entry field, journal event, chapter material digest, catalog rule, figure rule or check
+  domain is added; moved entries and packages keep their bytes, and the one-time path migration is
+  in [apply a template update](how-to/apply-template-update.md). A figure generator that locates
+  the repository root from its file adds one parent level.
+
+## Current release — v0.4.1
+
+Paths and skill counts in the release notes below are stated as of their release, before the v0.5
+vault move moved content under `vault/`.
 
 v0.4.1 is a contract-documentation patch. `AGENTS.md` is now a short session contract in the
 agent-workspace shape; README, the docs router, architecture and roles are maps that link to
@@ -38,10 +64,10 @@ The previous release, v0.4.0, is the search release:
 - search adds no check rules: `library check`, `figures check` and aggregate `check` are
   unchanged, and no entry, journal, figure package or config migration is needed from v0.3.
 
-## Next — connections and routes
+## After v0.5 — connections and routes
 
 Connections — prerequisites, next links and routes between chapters, with the catalog and check
-rules they need — remain the next stage. They are not designed yet and are not part of v0.4.0.
+rules they need — remain the next stage. They are not designed yet and are not part of v0.5.0.
 Search answers what the library holds about a concept; it is not a prerequisite graph, a route or
 a study/practice feature. The chapter form, quality bar and figure method will be exercised by
 pilot chapters of different kinds (proof, system, method); any structural change updates
@@ -50,16 +76,16 @@ pilot chapters of different kinds (proof, system, method); any structural change
 ## Later, only when a real need arrives
 
 - personal study plans, practice and progress tracking, if the owner asks for them; they are not
-  designed and are not part of v0.4.0;
+  designed and are not part of v0.5.0;
 - richer search — semantic ranking, an index or saved queries — only if a real corpus and a
   retrieval evaluation show that lexical on-demand search is insufficient; a query log, saved
   search or feedback queue would be a new stateful feature with its own design and ADR;
 - non-generated attachments and screenshots under an area and contract of their own, if chapters
   need source scans, datasets or evidence that cannot be regenerated as a figure;
-- a per-entry evidence directory under `library/journal/evidence/` or revision identifiers, if
+- a per-entry evidence directory under `vault/library/journal/evidence/` or revision identifiers, if
   notes stop being enough (a new ADR and schema first);
-- curated exemplars as a generated `library/catalog/exemplars.md` with an explicit selection
-  mechanism, if the skill needs examples beyond the chapter form (not in v0.4; no `sample.md` or
+- curated exemplars as a generated `vault/library/catalog/exemplars.md` with an explicit selection
+  mechanism, if the skill needs examples beyond the chapter form (not in v0.5; no `sample.md` or
   `exemplars.md` resource);
 - a third figure engine or figure class, or finer per-figure provenance, if the two-engine contract
   stops fitting real chapters;
@@ -85,7 +111,8 @@ pilot chapters of different kinds (proof, system, method); any structural change
   index;
 - optional tools for their own sake;
 - a chapter template or rubric duplicated in docs;
-- Obsidian-only syntax in stored entries.
+- Obsidian-only syntax in stored entries;
+- a projection/export vault, an Obsidian plugin, MCP server or sync service required for reading.
 
 ## History
 

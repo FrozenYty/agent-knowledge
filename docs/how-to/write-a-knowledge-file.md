@@ -9,6 +9,11 @@ The chapter form, the quality bar and the review briefs are method resources: re
 chapter must also carry at least one generated figure; the figure method is the
 [figure-workflow skill](../../.agents/skills/figure-workflow/SKILL.md), with the command walkthrough
 in [make or revise a chapter figure](make-a-figure.md). This page does not repeat those methods.
+For a new chapter or a substantive change, the evidence base comes first: follow the
+[research-workflow skill](../../.agents/skills/research-workflow/SKILL.md) and its
+[evidence reference](../../.agents/skills/research-workflow/references/evidence.md) before
+drafting. The chapter is written under `vault/library/entries/`; the reader opens the `vault/`
+directory in Obsidian per [open and read the vault](open-in-obsidian.md).
 The exact entry, journal and catalog contract is
 [tools/library/README.md](../../tools/library/README.md). To check existing coverage before
 writing, use the read-only `library search` command described below; the
@@ -21,10 +26,14 @@ answering a library question with citations.
   the `text-workflow` `SKILL.md`. If the chapter needs a figure — every chapter does — also read
   [tools/figures/README.md](../../tools/figures/README.md) and the `figure-workflow` `SKILL.md`
   with its references, or follow [make a figure](make-a-figure.md).
+- For a new chapter or a substantive change, read the `research-workflow` skill and its
+  `references/evidence.md`. Keep the research brief, source ledger and evidence map as working
+  files in a disposable scratch entry; they are inputs to authoring, not a new library record or
+  a verification pass.
 - Run `python tools/tools.py check` and note any pre-existing problem.
 - Look for an existing entry before creating one: read the generated
-  [`library/catalog/index.md`](../../library/catalog/index.md) and
-  [`contents.md`](../../library/catalog/contents.md), run `python tools/tools.py library list`
+  [`vault/library/catalog/index.md`](../../vault/library/catalog/index.md) and
+  [`contents.md`](../../vault/library/catalog/contents.md), run `python tools/tools.py library list`
   (`--state drafted|verified|retired` narrows the list), and search by concept terms with
   `python tools/tools.py library search <terms...>`. Search defaults to `live` entries —
   `verified` and `drafted`, verified first on ties — matches all terms unless `--any` is given,
@@ -32,10 +41,15 @@ answering a library question with citations.
   check authoritative coverage, `--state drafted` to check for an unverified gap, `--state all`
   to include history and `--topic TOPIC` to narrow the list. Read the matched section at the
   reported path and line before deciding; a hit or a snippet is not coverage.
-- If the owner's wording hides the real concept, research public authoritative sources first and
-  choose the concept title from them.
+- If the owner's wording hides the real concept, use `research-workflow` to research public
+  authoritative sources and choose the concept title from them before drafting.
 
 ## Create a drafted entry
+
+For a new or substantively changed chapter, do the research pass first: frame the reader,
+objectives, scope and load-bearing claims; open the sources and map each claim to a locator and
+limit; narrow the claim or record the gap before writing. Continue with the entry steps below only
+when the evidence base supports the chapter you are about to declare.
 
 1. Allocate the ID and scaffold the entry with the owning command:
 
@@ -44,18 +58,19 @@ answering a library question with citations.
    ```
 
    `--topic` may repeat and at least one is required; `--alias` is optional and may repeat. The
-   command prints the `KNW…` ID, creates `library/entries/<ID>.md` and regenerates the catalog.
+   command prints the `KNW…` ID, creates `vault/library/entries/<ID>.md` and regenerates the catalog.
    Do not hand-write or copy an ID. With no journal event the entry is `drafted`.
 
-2. Author `library/entries/<ID>.md` using the chapter form. The frontmatter keeps exactly six
+2. Author `vault/library/entries/<ID>.md` using the chapter form. The frontmatter keeps exactly six
    fields: `id`, `title`, `summary`, `topics`, `aliases` and `updated_at`; the H1 equals `title`.
    Write the body in Chinese with English technical terms where they are the concept, cite public
-   authoritative sources inline and use standard Markdown/GFM. Do not add a status field.
+   authoritative sources inline where the claim is made, keep the evidence map's conditions and
+   limits, and use standard Markdown/GFM. Do not add a status field.
 
 3. Add at least one generated figure. `tools/library/chapter.toml` declares
    `[figures] minimum = 1`, so a chapter is not ready to verify without a generated figure: tables
    and prose do not replace it. The short form is: run `python tools/tools.py figures new <ID>`,
-   edit the copied `figures/<ID>/figures.py` (or author a `.drawio` source and wrapper), run
+   edit the copied `vault/figures/<ID>/figures.py` (or author a `.drawio` source and wrapper), run
    `python tools/tools.py figures build <ID>`, and embed the resulting PNG in the chapter inside
    its own package with non-empty alt text and an italic caption on the next non-empty line. The
    full walkthrough — engine choice, shared style, data assertions and visual review — is
@@ -81,7 +96,8 @@ answering a library question with citations.
    checklist are in
    [figure-workflow/references/review.md](../../.agents/skills/figure-workflow/references/review.md):
    open every PNG, recompute its data and check it against caption and alt. Fix the findings and
-   recheck the changed parts. The author is the only writer.
+   recheck the changed parts. The author is the only writer. The research note is not a substitute
+   for the verifier opening the load-bearing sources independently.
 
 7. Record the quality gate:
 
@@ -92,7 +108,7 @@ answering a library question with citations.
    `verify` runs strict chapter readiness — including the figure floor — and requires a non-empty
    note with the five review fields present. On success it appends a `verify` event with the
    **chapter material digest** and regenerates the catalog. That digest covers the canonical body
-   plus every file in the entry's `figures/<ID>/` package (generator, PNG/SVG outputs and
+   plus every file in the entry's `vault/figures/<ID>/` package (generator, PNG/SVG outputs and
    `.drawio` source); a chapter with no package or an empty package has a body-only digest. The state becomes
    `verified`. The note carries `scope`, `verification`, `cold`, `findings` and `not_checked`,
    plus optional `evidence` (expected when figures were rendered and reviewed). Only run it after
@@ -112,12 +128,12 @@ answering a library question with citations.
 - If the body or a figure is changed and is ready to verify without reopening, `library verify
   <ID> --note "..."` is allowed directly from `verified` (a self-transition).
 - `changed since verified` now covers the figure package as well as the body. If a verified body
-  or any file in `figures/<ID>/` was changed directly, run `library index`; `library check` then
+  or any file in `vault/figures/<ID>/` was changed directly, run `library index`; `library check` then
   reports `changed since verified` as a note and the catalog marks the drift. A new `verify`
   clears it. `library touch` changes only `updated_at`; it does not affect the figure package or
   clear figure drift.
 - Retitle by changing `title` and the H1 together; the ID and path stay stable, and so does the
-  figure package directory `figures/<ID>/`. `aliases` may absorb the old name when it remains a
+  figure package directory `vault/figures/<ID>/`. `aliases` may absorb the old name when it remains a
   plausible search term. Keep topic keys lowercase-hyphenated; aliases are free-text search
   names, and `library search` matches both aliases and topics, so record the abbreviations,
   translations and synonyms a reader is likely to try.

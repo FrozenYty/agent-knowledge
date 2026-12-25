@@ -89,7 +89,7 @@ def validate_event(row: dict) -> list[str]:
 
 
 def load_events(path) -> tuple[list[dict], list[str]]:
-    """Read ``library/journal/events.tsv``; a missing file means no events."""
+    """Read ``vault/library/journal/events.tsv``; a missing file means no events."""
     if not path.exists():
         return [], []
     try:
@@ -103,7 +103,7 @@ def load_events(path) -> tuple[list[dict], list[str]]:
     problems: list[str] = []
     last_at: dict[str, object] = {}
     for line_no, line in enumerate(lines[1:], start=2):
-        where = f"library/journal/events.tsv:{line_no}"
+        where = f"{lib.JOURNAL_REL}:{line_no}"
         if not line.strip():
             problems.append(f"{where}: JRN-1 blank journal row")
             continue
@@ -205,7 +205,7 @@ def replay(rows: list[dict]) -> tuple[dict[str, str], list[str]]:
         else:
             line_no = row.get("_line", index + 1)
             problems.append(
-                f"library/journal/events.tsv:{line_no}: JRN-2 {event} is not allowed from {current} for {record_id}"
+                f"{lib.JOURNAL_REL}:{line_no}: JRN-2 {event} is not allowed from {current} for {record_id}"
             )
     return states, problems
 

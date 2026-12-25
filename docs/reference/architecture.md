@@ -13,8 +13,16 @@ agent-knowledge/
 ├── README.md                what the library is and how to enter it
 ├── VERSION                  release tag this template checkout is based on
 ├── config.toml              host name, internal command, ID prefixes, optional figure settings, update source
+├── vault/                   the reader-facing Obsidian vault; open THIS directory
+│   ├── library/             one knowledge area, owned by library
+│   │   ├── entries/         authored knowledge entries: flat, one KNW ID per file
+│   │   ├── catalog/         generated views: index, contents, topics, terms
+│   │   └── journal/         append-only editorial events: events.tsv
+│   └── figures/             generated figure packages, owned by figures; instance-owned
+│       └── <KNW…>/          flat package: figures.py, PNG/SVG pairs, optional .drawio
 ├── .agents/
 │   └── skills/              template-owned method assets; not tools, no area
+│       ├── research-workflow/      evidence brief, source ledger and evidence map before authoring
 │       ├── text-workflow/          chapter form, quality bar, review briefs and editorial method
 │       ├── figure-workflow/        figure design, style, engines and visual review
 │       ├── search-workflow/        local-library search, verified-first reading and cited answers
@@ -23,42 +31,46 @@ agent-knowledge/
 ├── docs/                    explanation, reference, how-to, decisions and roadmap
 ├── tools/                   programs, source only
 │   ├── tools.py             kernel: discovery, validation, dispatch
-│   ├── lib.py               shared time, ID and Markdown helpers
+│   ├── lib.py               shared time, ID and Markdown helpers; vault path constants
 │   ├── host/                foundation tool
 │   ├── check/               aggregate check and repository contracts
 │   ├── figures/             generated figure packages: helpers, build and static checks
 │   ├── library/             knowledge entries, journal, catalog, search and protocols
 │   ├── tmp/                 scratch and caches
 │   └── update/              release status and snapshot downloads
-├── library/                 one knowledge area, owned by library
-│   ├── entries/             authored knowledge entries: flat, one KNW ID per file
-│   ├── catalog/             generated views: index, contents, topics, terms
-│   └── journal/             append-only editorial events: events.tsv
-├── figures/                 generated figure packages, owned by figures; instance-owned
-│   └── <KNW…>/              flat package: figures.py, PNG/SVG pairs, optional .drawio
 ├── tests/                   behavior suite
 ├── pytest.ini               test configuration; caches under tmp/cache
 └── tmp/                     runtime scratch and tool output, gitignored
 ```
 
-`library/entries/`, `library/journal/` and `figures/` may be absent in a pristine clone; absence
-means an empty set. No `.gitkeep` is used, and the owning commands create the directories and
-packages when needed. `library/catalog/` is generated and never hand-edited; `figures new` creates
-`figures/<KNW…>/` for a live entry and does not create a placeholder figure.
+`vault/` is the **real content directory** the owner opens in Obsidian. It is not a projection,
+export or copy: `library` and `figures` write these files directly, and Obsidian refreshes external
+edits. The repository root is the agent workbench (tools, tests, docs, runtime scratch) and is not
+registered as an Obsidian vault. No server, plugin, MCP connection or sync service is needed to
+read. Obsidian's local `vault/.obsidian/` state and `vault/.trash/` are ignored and are never
+part of the repository ([ADR 0015](../decisions/0015-the-vault-is-a-dedicated-content-directory.md)).
+
+`vault/library/entries/`, `vault/library/journal/` and `vault/figures/` may be absent in a pristine
+clone; absence means an empty set. No `.gitkeep` is used, and the owning commands create the
+directories and packages when needed. `vault/library/catalog/` is generated and never hand-edited;
+`figures new` creates `vault/figures/<KNW…>/` for a live entry and does not create a placeholder
+figure.
 
 ## Layers
 
 ```text
 host            filesystem, clock and advisory-lock ports
-lib / kernel    shared time, ID, Markdown helpers; discovery and dispatch
+lib / kernel    shared time, ID, Markdown helpers; vault path constants; discovery and dispatch
 tools           discovered from tools/*/tool.toml (current map: the Tools table below)
-areas           library, figures, tmp
+areas           vault/library, vault/figures, tmp
 methods         .agents/skills/ — template-owned assets loaded by the session, not tools
+reader          Obsidian opens vault/ directly; no export, projection or rebuild step
 ```
 
 `host` imports the standard library only and knows no workspace record or tool. `lib` depends
 on `host`; tools depend on both. No host code knows a tool; no tool imports another tool's
-internals.
+internals. The `vault/` location is shared in `tools/lib.py`; tools and checks report paths from
+the repository root.
 
 Every tool is discovered from `tools/<name>/tool.toml`. All tools in this workspace are required.
 Every tool declares a protocol posture in its manifest. `library` is the only protocol owner:
@@ -68,14 +80,16 @@ the protocol declaration and requires the declared file to exist; the protocol i
 and enforced by the owning library. This workspace has no generic state engine, state tool, task or
 handoff queue, session registry or optional tool.
 
-`.agents/skills/` holds five method assets, not tools. Each skill directory is a self-contained
+`.agents/skills/` holds six method assets, not tools. Each skill directory is a self-contained
 method package discovered by the harness, not by the kernel; a skill owns no area, declares no
-commands and never enables a tool. `text-workflow` owns the method for writing, reviewing and
-changing the editorial state of a chapter; `figure-workflow` owns figure design, engine choice,
-visual style, generation and visual review. They meet at the chapter and its
+commands and never enables a tool. `research-workflow` builds the evidence base for a new or
+substantively changed chapter: a brief, a source ledger and an evidence map in scratch, with gaps,
+conflicts and limits handed to the author. `text-workflow` owns the method for writing, reviewing
+and changing the editorial state of a chapter; `figure-workflow` owns figure design, engine choice,
+visual style, generation and visual review. The chapter methods meet at the chapter and its
 `library verify --note`. `search-workflow` turns `library search` candidates into a cited answer
-from the local library; it is not external research and uses no STM. `state-transition-matrix`
-and `subagent-workflow` are the two generic basic skills. The package contract is
+from the local library; it is not external research and uses no STM. `state-transition-matrix` and
+`subagent-workflow` are the two generic basic skills. The package contract is
 [skills.md](skills.md), not a second skill catalogue.
 
 The canonical tool order is derived from the manifests:
@@ -96,7 +110,7 @@ tool's owner README. The ownership map, area classes and update-ownership rules 
 |---|---|---|
 | host | Base ports: filesystem, clock and advisory lock | [tools/host/README.md](../../tools/host/README.md) |
 | check | Aggregate check; docs, links, caches, skill and tool-order contracts | [tools/check/README.md](../../tools/check/README.md) |
-| figures | Generated figure packages under `figures/<KNW…>/`: build, static checks and chapter references | [tools/figures/README.md](../../tools/figures/README.md) |
+| figures | Generated figure packages under `vault/figures/<KNW…>/`: build, static checks and chapter references | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | Managed disposable scratch and tool-owned caches | [tools/tmp/README.md](../../tools/tmp/README.md) |
 | update | Template release status and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
@@ -104,8 +118,9 @@ tool's owner README. The ownership map, area classes and update-ownership rules 
 The command reference, record fields, chapter floor, search grammar, figure package rules and
 check codes are owned by those READMEs and the method skills; the
 [quality model](../explanation/quality-model.md) explains how they fit together. Connections —
-prerequisites, next links and routes — and personal study are later stages; v0.4 adds read-only
-search only.
+prerequisites, next links and routes — and personal study are later stages; v0.4 added read-only
+search and v0.5 adds the vault boundary and research method without changing search or the entry
+protocol.
 
 ## File classes
 
@@ -113,31 +128,34 @@ search only.
 |---|---|---|---|
 | authored policy | `README.md`, `AGENTS.md`, docs, ADRs | yes | reviewed; template-owned |
 | method asset | `.agents/skills/*/` | yes | template-owned; loaded by the session |
-| authored entry | `library/entries/<KNW…>.md` | yes | instance-owned; changed through the library contract; no status field |
-| editorial journal | `library/journal/events.tsv` | yes, once an event exists | instance-owned; append-only through lifecycle commands |
-| generated view | `library/catalog/` | yes | regenerated by `library index` and lifecycle commands |
-| figure package | `figures/<KNW…>/` | yes | instance-owned; rebuilt with `figures build`; bound to `library verify` |
+| authored entry | `vault/library/entries/<KNW…>.md` | yes | instance-owned; changed through the library contract; no status field |
+| editorial journal | `vault/library/journal/events.tsv` | yes, once an event exists | instance-owned; append-only through lifecycle commands |
+| generated view | `vault/library/catalog/` | yes | regenerated by `library index` and lifecycle commands |
+| figure package | `vault/figures/<KNW…>/` | yes | instance-owned; rebuilt with `figures build`; bound to `library verify` |
 | runtime scratch | `tmp/scratch/SCR…/NOTE.md`, `tmp/index.md` | no | disposable |
 | tool output | `tmp/cache/<tool>/` | no | tool-owned; delete freely |
+| local reader state | `vault/.obsidian/`, `vault/.trash/` | no | Obsidian-owned; ignore; never a deliverable or secret store |
 
 A template update takes template-owned paths from the new release, never overwrites the
-instance-owned entries, journal or figure packages, and regenerates the catalog. The
-[roles](roles.md) ownership table is the merge policy; the procedure is
-[apply a template update](../how-to/apply-template-update.md).
+instance-owned entries, journal or figure packages, and regenerates the catalog. Moving from the
+pre-v0.5 root layout is a one-time migration; the [roles](roles.md) ownership table is the merge
+policy and the procedure is [apply a template update](../how-to/apply-template-update.md).
 
 ## Cross-cutting contracts
 
 - [AGENTS.md](../../AGENTS.md) — the session-facing contract.
 - [explanation/philosophy.md](../explanation/philosophy.md) — why the design is shaped this way.
-- [explanation/tool-design.md](../explanation/tool-design.md) — entries, views, journal, figures, read-only search and the kernel.
+- [explanation/tool-design.md](../explanation/tool-design.md) — entries, views, journal, figures, read-only search, research and the kernel.
 - [explanation/quality-model.md](../explanation/quality-model.md) — check floor, figure contract, quality bar, review and `verified`.
 - [reference/time.md](time.md) — the timestamp spellings and their roles.
 - [reference/ids.md](ids.md) — ID shape, ordering and allocation.
 - [reference/concepts.md](concepts.md) — vocabulary.
 - [reference/roles.md](roles.md) — tools, areas and owners.
 - [reference/skills.md](skills.md) — the skill package contract.
-- [how-to/write-a-knowledge-file.md](../how-to/write-a-knowledge-file.md) — chapter text and editorial lifecycle.
+- [how-to/open-in-obsidian.md](../how-to/open-in-obsidian.md) — open `vault/` directly and read without a projection or plugin.
+- [how-to/write-a-knowledge-file.md](../how-to/write-a-knowledge-file.md) — chapter research, text and editorial lifecycle.
 - [how-to/make-a-figure.md](../how-to/make-a-figure.md) — figure package, build, embed and visual review.
+- [research-workflow SKILL.md](../../.agents/skills/research-workflow/SKILL.md) — evidence brief, sources, conflicts and limits before authoring.
 - [search-workflow SKILL.md](../../.agents/skills/search-workflow/SKILL.md) — local-library search and citation method.
 - [tools/library/README.md](../../tools/library/README.md) — knowledge entry, journal, catalog and search contract.
 - [tools/figures/README.md](../../tools/figures/README.md) — figure package, engine and check contract.

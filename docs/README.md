@@ -19,10 +19,12 @@ where a topic lives; every owner document or reference owns its exact rule.
 | look up the tools, areas and owner documents | [reference/roles.md](reference/roles.md) |
 | look up the timestamp formats and their roles | [reference/time.md](reference/time.md) |
 | look up the ID format and ordering | [reference/ids.md](reference/ids.md) |
+| open and read the direct Obsidian vault | [how-to/open-in-obsidian.md](how-to/open-in-obsidian.md) |
 | write, verify, revise or retire a knowledge entry | [how-to/write-a-knowledge-file.md](how-to/write-a-knowledge-file.md) |
 | make, rebuild or visually review a chapter figure | [how-to/make-a-figure.md](how-to/make-a-figure.md) |
 | check for or apply a template update | [how-to/apply-template-update.md](how-to/apply-template-update.md) |
 | search the library and answer from it | [search-workflow SKILL.md](../.agents/skills/search-workflow/SKILL.md), [library search contract](../tools/library/README.md) |
+| research the evidence for a new or revised chapter | [research-workflow SKILL.md](../.agents/skills/research-workflow/SKILL.md), [evidence reference](../.agents/skills/research-workflow/references/evidence.md) |
 | follow the chapter text and editorial method | [text-workflow SKILL.md](../.agents/skills/text-workflow/SKILL.md) |
 | follow the figure design and review method | [figure-workflow SKILL.md](../.agents/skills/figure-workflow/SKILL.md) |
 | follow the library-question search and citation method | [search-workflow SKILL.md](../.agents/skills/search-workflow/SKILL.md) |
@@ -37,11 +39,12 @@ where a topic lives; every owner document or reference owns its exact rule.
 | look up the figure package, engine and check contract | [tools/figures/README.md](../tools/figures/README.md) |
 | look up the update tool, cache layout or release contract | [tools/update/README.md](../tools/update/README.md) |
 
-The chapter template, quality bar and review briefs are method assets in the `text-workflow`
-skill; figure design, style, engines and visual review are method assets in the `figure-workflow`
-skill; the local-library question method and citation discipline are in the `search-workflow`
-skill. They are not docs pages. The docs explain the system; the skill is what an author,
-reviewer or searcher loads when acting; the tools own the machine-checkable floors.
+The research method and evidence reference are method assets in the `research-workflow` skill; the
+chapter template, quality bar and review briefs are method assets in the `text-workflow` skill;
+figure design, style, engines and visual review are method assets in the `figure-workflow` skill;
+the local-library question method and citation discipline are in the `search-workflow` skill. They
+are not docs pages. The docs explain the system; the skill is what a researcher, author, reviewer
+or searcher loads when acting; the tools own the machine-checkable floors.
 
 ## Foundational decisions
 
@@ -62,6 +65,8 @@ shape without reading all of it, start with:
 - [0012 — verified chapters bind their figure package](decisions/0012-verified-chapters-bind-their-figure-package.md)
 - [0013 — text and figure workflows are separate skills](decisions/0013-text-and-figure-workflows-are-separate-skills.md)
 - [0014 — search is a read-only library command](decisions/0014-search-is-a-read-only-library-command.md)
+- [0015 — the vault is a dedicated content directory](decisions/0015-the-vault-is-a-dedicated-content-directory.md) — content and reader boundary under `vault/`
+- [0016 — research is a first-class method skill](decisions/0016-research-is-a-first-class-method-skill.md) — evidence brief before chapter authoring
 
 ## Type directories
 
@@ -109,6 +114,6 @@ is its number.
   tool implementation detail does not earn one.
 - Every page is English.
 
-Chapter templates, quality bars and review briefs are method assets in `.agents/skills/`, not
-docs pages; figure design, style, engines and visual review live there too. The docs explain the
-system; the skills carry the method; owner READMEs own the machine contracts.
+Research, chapter templates, quality bars and review briefs are method assets in `.agents/skills/`,
+not docs pages; figure design, style, engines and visual review live there too. The docs explain
+the system; the skills carry the method; owner READMEs own the machine contracts.

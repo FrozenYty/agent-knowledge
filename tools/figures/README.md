@@ -1,6 +1,6 @@
 # figures — generated figure packages for knowledge chapters
 
-`figures` owns the `figures/` asset area: one package per live knowledge entry, containing
+`figures` owns the `vault/figures/` asset area: one package per live knowledge entry, containing
 reproducible generators, PNG reading artifacts and vector/editable sources. The method for
 designing and visually reviewing figures lives in the
 [`figure-workflow`](../../.agents/skills/figure-workflow/SKILL.md) skill; this page is the machine
@@ -18,7 +18,7 @@ tools/figures/
 ├── figure_template.py  scaffold copied by `figures new`
 └── README.md
 
-figures/
+vault/figures/
 └── <KNW…>/
     ├── figures.py      one generator entrypoint for this chapter's figures
     ├── <stem>.png      reader-embedded artifact
@@ -29,7 +29,7 @@ figures/
 - A package is flat: one directory per live entry, one `figures.py`, no topic folders, no
   subdirectories. `<stem>` is lowercase-hyphenated and semantic (`address-translation`,
   `example1-trace`); figure numbers live in captions, not filenames.
-- `figures/` is instance-owned. The tool code is template-owned. A package with only `figures.py`
+- `vault/figures/` is instance-owned. The tool code is template-owned. A package with only `figures.py`
   is an unfinished scaffold; its chapter still fails the chapter figure floor until a figure is
   built and referenced.
 - Readers need only a Markdown renderer and the PNG. SVG, `.drawio`, generator and style modules
@@ -38,18 +38,20 @@ figures/
 ## Commands
 
 ```text
-python tools/tools.py figures new <KNW…>      # scaffold figures/<ID>/figures.py for a live entry
+python tools/tools.py figures new <KNW…>      # scaffold vault/figures/<ID>/figures.py for a live entry
 python tools/tools.py figures build [<KNW…>]  # run one generator (or every package) from the repo root
 python tools/tools.py figures list            # packages and their PNG stems
 python tools/tools.py figures check           # static checks; no matplotlib/draw.io needed
 ```
 
-- `new` requires a live `library/entries/<ID>.md`, refuses an existing package and copies
-  `figure_template.py` to `figures/<ID>/figures.py`. It does not build a placeholder figure.
-- `build` runs `python -B figures/<ID>/figures.py` with the repository root as cwd. It needs local
+- `new` requires a live `vault/library/entries/<ID>.md`, refuses an existing package and copies
+  `figure_template.py` to `vault/figures/<ID>/figures.py`. It does not build a placeholder figure.
+- `build` runs `python -B vault/figures/<ID>/figures.py` with the repository root as cwd. It needs local
   matplotlib/numpy for plots and the draw.io CLI for `.drawio` sources; the check command never
   needs either. Build failures and timeouts are reported per package; a build does not modify
-  chapter text or `library` state.
+  chapter text or `library` state. The scaffold derives the repository root as
+  `HERE.parents[2]` from `vault/figures/<ID>/figures.py`; keep that setup so `tools.figures`
+  imports resolve.
 - `list` is a read convenience; it is not a second index.
 - `check` is read-only and static. It runs inside the aggregate `check`; engine failures belong to
   `build`, not to `check`.
@@ -73,10 +75,12 @@ A chapter embeds a package figure with a relative Markdown image:
 *图 N：一句话 claim；说明图为什么在这里。*
 ```
 
-The image must be under the entry's **own** `figures/<ID>/` package. Every PNG in the package must
-be referenced by its chapter. Alt text is non-empty and describes visible elements; the italic
-caption on the next non-empty line states the figure's role/claim. `library` readiness checks the
-alt/caption/link presence; `figures check` checks package ownership, pairs and references.
+The image must resolve to the entry's **own** package at `vault/figures/<ID>/` (the chapter's
+`../../figures/<ID>/...` link does this from `vault/library/entries/`). Every PNG in the package
+must be referenced by its chapter. Alt text is non-empty and describes visible elements; the
+italic caption on the next non-empty line states the figure's role/claim. `library` readiness
+checks the alt/caption/link presence; `figures check` checks package ownership, pairs and
+references.
 
 ### Figure floor and verification binding
 
@@ -87,11 +91,14 @@ images do not replace the figure floor. Drafts report missing figures as notes; 
 refuses a chapter below the floor.
 
 `library verify` records a **chapter material digest**: body digest plus every file in the entry's
-`figures/<ID>/` package (sorted relative path + bytes; generator and sources included). A chapter
+`vault/figures/<ID>/` package (sorted relative path + bytes; generator and sources included). A chapter
 with no figure package or an empty package keeps the v0.2 body-only digest. Any figure export,
 generator or source change therefore makes a verified chapter `changed since verified` after
 `library index` refreshes the catalog, until a new `verify`; retired material mismatch is a journal
-problem. `library touch` changes only body/frontmatter, not the figure package.
+problem. Before `library verify` records a verify event, it asks this tool for the target's static
+record check (`check_record`), so a broken package cannot become `verified`. `library touch` changes
+only body/frontmatter, not the figure package. Because package bytes are hashed, `.gitattributes`
+marks `vault/figures/** -text` so checkout does not normalize their line endings; keep that rule.
 
 ## Engines and style
 
@@ -125,7 +132,7 @@ checklist; a green `figures check` never substitutes for opening the PNG and rev
 
 | Rule | Checks |
 |---|---|
-| `FIG-1` | `figures/` shape: packages are directories; no stray root files |
+| `FIG-1` | `vault/figures/` shape: packages are directories; no stray root files |
 | `FIG-2` | package directory names are valid KNW IDs with live entries; no orphan package |
 | `FIG-3` | flat package; allowed files; `figures.py`; PNG/SVG pairs; `.drawio` exports; non-empty artifacts; PNG signature; lowercase-hyphenated stems |
 | `FIG-4` | chapter images are inline Markdown `<stem>.png` targets in the entry's own package; external URLs, reference-style/HTML image syntax, missing/non-PNG/nested targets fail; every package PNG is referenced |
