@@ -3,7 +3,28 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.5.0
+## Current — v0.6.0
+
+v0.6.0 is the root-injection and fast-test release. It changes the runtime seam and test harness,
+not the knowledge-entry protocol, vault layout, record fields, journal events, digest rules or
+reader-facing commands:
+
+- `tools/kernel.py` defines the root-bound `Kernel(root)` and per-invocation `Context`;
+  `tools/tools.py` is a thin process entry; `tools/lib.py` keeps pure helpers and relative vault
+  names; `host_core` has no process singleton. Every tool/check derives workspace/vault data
+  from `ctx.root`, host services from `ctx.host` and configuration from `ctx.config` at call time
+  ([ADR 0017](decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md));
+- the behavior suite runs the kernel in-process by default against a normalized per-worker
+  `ReferenceWorkspace` reset before and after each test, keeps a small real-process contract
+  suite plus root-isolation and static runtime guards, and uses `pytest-xdist` + `pytest-cov`.
+  On the implementation host the baseline 139 tests took 192.85 s; the implemented 148 tests
+  took 21.90–31.53 s with `-n 8`, at 82.97% coverage (floor 75%) ([tests/README.md](../tests/README.md));
+- `figure_drawio` resolves its config from the figure source's root (or an explicit root); the
+  scaffold comment passes `root=ROOT`. No vault content, entry, journal, figure package,
+  catalog or config migration is needed for an existing v0.5 checkout: take the template-owned
+  files and update `VERSION` last.
+
+## Previous release — v0.5.0
 
 v0.5.0 is the vault-first layout and research-method release. The changes are structural and
 method-level, not a change to the knowledge-entry protocol:
@@ -66,7 +87,7 @@ The release before it, v0.4.0, is the search release:
 ## After v0.5 — connections and routes
 
 Connections — prerequisites, next links and routes between chapters, with the catalog and check
-rules they need — remain the next stage. They are not designed yet and are not part of v0.5.0.
+rules they need — remain the next stage. They are not designed yet and are not part of the current release.
 Search answers what the library holds about a concept; it is not a prerequisite graph, a route or
 a study/practice feature. The chapter form, quality bar and figure method will be exercised by
 pilot chapters of different kinds (proof, system, method); any structural change updates
@@ -75,7 +96,7 @@ pilot chapters of different kinds (proof, system, method); any structural change
 ## Later, only when a real need arrives
 
 - personal study plans, practice and progress tracking, if the owner asks for them; they are not
-  designed and are not part of v0.5.0;
+  designed and are not part of the current release;
 - richer search — semantic ranking, an index or saved queries — only if a real corpus and a
   retrieval evaluation show that lexical on-demand search is insufficient; a query log, saved
   search or feedback queue would be a new stateful feature with its own design and ADR;
