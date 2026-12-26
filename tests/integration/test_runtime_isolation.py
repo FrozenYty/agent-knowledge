@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 
 from tests.support import copy_workspace, run_ws
 
@@ -51,9 +52,10 @@ def test_two_roots_do_not_share_data_or_configuration(tmp_path):
 def test_world_changes_are_visible_on_the_next_invocation(workspace):
     config = workspace / "config.toml"
     text = config.read_text(encoding="utf-8")
-    assert 'name = "agent-knowledge"' in text
+    host = re.search(r'(?m)^name = "([^"]+)"$', text)
+    assert host is not None
     config.write_text(
-        text.replace('name = "agent-knowledge"', 'name = "fresh-world"', 1),
+        text.replace(f'name = "{host.group(1)}"', 'name = "fresh-world"', 1),
         encoding="utf-8",
     )
     help_result = run_ws(workspace, "--help")
