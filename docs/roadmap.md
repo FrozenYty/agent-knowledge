@@ -3,11 +3,10 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Next — v0.5.0 (unreleased)
+## Current — v0.5.0
 
-This checkout contains the v0.5 work; `VERSION` still names the last tagged release, v0.4.1,
-until the template is released. The changes are structural and method-level, not a change to the
-knowledge-entry protocol:
+v0.5.0 is the vault-first layout and research-method release. The changes are structural and
+method-level, not a change to the knowledge-entry protocol:
 
 - the **vault-first layout**: the reader-facing content moves under `vault/` —
   `vault/library/` (entries, catalog, journal) and `vault/figures/` — and Obsidian opens that
@@ -26,7 +25,7 @@ knowledge-entry protocol:
   in [apply a template update](how-to/apply-template-update.md). A figure generator that locates
   the repository root from its file adds one parent level.
 
-## Current release — v0.4.1
+## Previous release — v0.4.1
 
 Paths and skill counts in the release notes below are stated as of their release, before the v0.5
 vault move moved content under `vault/`.
@@ -38,7 +37,7 @@ contract; and `tools/README.md` documents the entry, boundary, output and adding
 No command, record field, lifecycle event, figure rule or check changes, and no data or config
 migration is needed.
 
-The previous release, v0.4.0, is the search release:
+The release before it, v0.4.0, is the search release:
 
 - the read-only `library search` command: `library search <terms...> [--state
   live|verified|drafted|retired|all] [--topic TOPIC] [--limit N] [--any] [--json]`. It scans
