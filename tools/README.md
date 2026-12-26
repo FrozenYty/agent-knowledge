@@ -19,8 +19,9 @@ The entry is whatever `tool.toml` names. A helper module is named `<tool>_<role>
 example `library_views.py` when a view module is split out — so top-level imports cannot collide
 with another tool's helper. A package directory is its own namespace.
 
-The shared kernel is [`tools.py`](tools.py); shared helpers are [`lib.py`](lib.py). Neither has a
-tool manifest.
+The shared kernel is [`kernel.py`](kernel.py): one root-bound `Kernel(root)` and the
+per-invocation `Context`. [`tools.py`](tools.py) is only the thin process entry that resolves the
+checkout root; [`lib.py`](lib.py) holds root-independent helpers. None has a tool manifest.
 
 ## Manifest
 
@@ -64,7 +65,7 @@ A tool module exports:
 
 - `HANDLERS: dict[tuple[str, ...], callable]` — static command handlers;
 - `check(ctx) -> list[str]` — optional, read-only area checks;
-- `extra_commands()` — optional, only for a fixed engine with adapter-discovered commands; no
+- `extra_commands(ctx)` — optional, only for a fixed engine with adapter-discovered commands; no
   current tool uses it.
 
 A command receives `(ctx, argv)` and returns an exit code. A handler that mutates must say so in
@@ -73,6 +74,13 @@ its manifest. The tool's README owns its exact grammar and refusals; `--help` an
 
 ## Boundaries
 
+- **Runtime rule.** The root is supplied to the kernel, never read from a module global. A tool or
+  check derives workspace/vault paths from `ctx.root`, host services from `ctx.host`, and config
+  from `ctx.config` at call time. `Path(__file__)` locates code and code-owned assets only. Never
+  add module-level `ROOT`, `VAULT`, `LIBRARY`, `FIGURES`, `TMP_ROOT`, `CACHE_ROOT`, host, config
+  or record-cache globals; use `ctx.path()`, `ctx.now_stamp()`, `ctx.now_utc()`, `ctx.new_id(...)`
+  and `ctx.host.fs`. Imported code may be cached by source content; mutable data and manifests are
+  read fresh. The root-bound runtime is [ADR 0017](../docs/decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md).
 - A tool may use `tools/lib.py` and the host through `ctx`; it does not import another tool's
   internals. Shared helpers live in `lib.py`; host ports live in `tools/host/`.
 - Workspace facts come from `config.toml`, the owned area and the host ports, not from ambient
@@ -167,4 +175,7 @@ existing command does not earn a tool.
 ## Tests
 
 Behavior lives under `tests/`, with unit tests for helpers and tool contracts and integration
-tests for CLI behavior. Run `python -B -m pytest` when code or tests change.
+tests for CLI behavior. Run `python -B -m pytest -q -n 8` for the full suite; use
+`python -B -m pytest -q -m "not slow"` for a quick check. Tests run the kernel in-process by
+default against a normalized temporary copy; the small `process` suite exercises the real entry.
+See [tests/README.md](../tests/README.md).

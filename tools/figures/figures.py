@@ -14,14 +14,23 @@ from pathlib import Path
 
 import lib
 
-FIGURES = lib.FIGURES
-ENTRIES = lib.LIBRARY / "entries"
 TEMPLATE = Path(__file__).resolve().with_name("figure_template.py")
-LOCK = lib.ROOT / "tmp" / "cache" / "figures" / "figures.lock"
 ID_RE = re.compile(r"^KNW(\d{8}T\d{6}Z)([0-9A-Z]{4})$")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 ALLOWED_SUFFIXES = {".png", ".svg", ".drawio"}
 DRAWIO_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def _figures_root(ctx) -> Path:
+    return ctx.root / "vault" / "figures"
+
+
+def _entries_root(ctx) -> Path:
+    return ctx.root / "vault" / "library" / "entries"
+
+
+def _lock_path(ctx) -> Path:
+    return ctx.root / "tmp" / "cache" / "figures" / "figures.lock"
 
 
 def _problem(where: str, code: str, message: str) -> str:
@@ -42,21 +51,23 @@ def _valid_id(value: object) -> bool:
     return True
 
 
-def _entry_ids() -> set[str]:
-    if not ENTRIES.is_dir():
+def _entry_ids(ctx) -> set[str]:
+    entries = _entries_root(ctx)
+    if not entries.is_dir():
         return set()
-    return {path.stem for path in ENTRIES.glob("*.md") if _valid_id(path.stem)}
+    return {path.stem for path in entries.glob("*.md") if _valid_id(path.stem)}
 
 
-def _package_dirs() -> list[Path]:
-    if not FIGURES.is_dir():
+def _package_dirs(ctx) -> list[Path]:
+    figures = _figures_root(ctx)
+    if not figures.is_dir():
         return []
-    return sorted(path for path in FIGURES.iterdir() if path.is_dir())
+    return sorted(path for path in figures.iterdir() if path.is_dir())
 
 
-def _local_targets(entry_id: str, entry_path: Path) -> tuple[list[str], list[str]]:
+def _local_targets(ctx, entry_id: str, entry_path: Path) -> tuple[list[str], list[str]]:
     """Return (valid figure filenames, FIG-4 problems) for one chapter body."""
-    package = FIGURES / entry_id
+    package = _figures_root(ctx) / entry_id
     where = f"{lib.LIBRARY_REL}/entries/{entry_id}.md"
     good: list[str] = []
     problems: list[str] = []
@@ -81,12 +92,12 @@ def _local_targets(entry_id: str, entry_path: Path) -> tuple[list[str], list[str
     return good, problems
 
 
-def _svg_problems(path: Path) -> list[str]:
+def _svg_problems(ctx, path: Path) -> list[str]:
     problems: list[str] = []
-    where = path.relative_to(lib.ROOT).as_posix()
+    where = path.relative_to(ctx.root).as_posix()
     try:
         root = ET.parse(path).getroot()
-        raw = path.read_text(encoding="utf-8", errors="replace")
+        raw = ctx.host.fs.read_text(path)
     except (OSError, ET.ParseError) as exc:
         return [_problem(where, "FIG-5", f"SVG is not parseable XML: {exc}")]
     tag = root.tag.rsplit("}", 1)[-1]
@@ -103,7 +114,7 @@ def _svg_problems(path: Path) -> list[str]:
     return problems
 
 
-def _package_problems(package: Path, entry_ids: set[str]) -> list[str]:
+def _package_problems(ctx, package: Path, entry_ids: set[str]) -> list[str]:
     problems: list[str] = []
     entry_id = package.name
     where = f"{lib.FIGURES_REL}/{entry_id}"
@@ -129,7 +140,7 @@ def _package_problems(package: Path, entry_ids: set[str]) -> list[str]:
         if path.suffix == ".png" and not path.read_bytes().startswith(PNG_MAGIC):
             problems.append(_problem(f"{where}/{path.name}", "FIG-3", "file does not have a PNG signature"))
         if path.suffix == ".svg":
-            problems.extend(_svg_problems(path))
+            problems.extend(_svg_problems(ctx, path))
     if "figures.py" not in files:
         problems.append(_problem(where, "FIG-3", "figures.py generator is missing"))
 
@@ -149,28 +160,29 @@ def _package_problems(package: Path, entry_ids: set[str]) -> list[str]:
     return problems
 
 
-def _record_problems(record_id: str, entry_ids: set[str]) -> list[str]:
+def _record_problems(ctx, record_id: str, entry_ids: set[str]) -> list[str]:
     """Static figure problems for one record, shared by figures check and library verify."""
-    if FIGURES.exists() and not FIGURES.is_dir():
+    figures = _figures_root(ctx)
+    if figures.exists() and not figures.is_dir():
         return [_problem(lib.FIGURES_REL, "FIG-1", "figures must be a directory")]
-    entry_path = ENTRIES / f"{record_id}.md"
+    entry_path = _entries_root(ctx) / f"{record_id}.md"
     if not entry_path.is_file():
         return []
     problems: list[str] = []
-    good, ref_problems = _local_targets(record_id, entry_path)
+    good, ref_problems = _local_targets(ctx, record_id, entry_path)
     problems.extend(ref_problems)
-    package = FIGURES / record_id
+    package = figures / record_id
     if not package.exists():
         return problems
     if not package.is_dir():
         return problems + [_problem(f"{lib.FIGURES_REL}/{record_id}", "FIG-1", "figure package must be a directory")]
-    problems.extend(_package_problems(package, entry_ids))
+    problems.extend(_package_problems(ctx, package, entry_ids))
     used = set(good)
     pngs = {path.name for path in package.glob("*.png")}
     for name in sorted(pngs - used):
         problems.append(
             _problem(
-                f"{package.relative_to(lib.ROOT).as_posix()}/{name}",
+                f"{package.relative_to(ctx.root).as_posix()}/{name}",
                 "FIG-4",
                 "figure is not referenced by its chapter",
             )
@@ -184,24 +196,25 @@ def check_record(ctx, record_id: str) -> list[str]:
     ``library verify`` calls this through the tool registry before it records a verify event;
     the figures tool remains the owner of the figure static contract.
     """
-    return _record_problems(record_id, _entry_ids())
+    return _record_problems(ctx, record_id, _entry_ids(ctx))
 
 
 def check(ctx) -> list[str]:
     """Static check only: no matplotlib/draw.io and no build."""
     problems: list[str] = []
-    if FIGURES.exists() and not FIGURES.is_dir():
+    figures = _figures_root(ctx)
+    if figures.exists() and not figures.is_dir():
         return [_problem(lib.FIGURES_REL, "FIG-1", "figures must be a directory")]
-    if FIGURES.is_dir():
-        for path in sorted(FIGURES.iterdir()):
+    if figures.is_dir():
+        for path in sorted(figures.iterdir()):
             if path.is_file():
                 problems.append(_problem(f"{lib.FIGURES_REL}/{path.name}", "FIG-1", "stray file at figures root; packages are directories"))
-    entry_ids = _entry_ids()
+    entry_ids = _entry_ids(ctx)
     for entry_id in sorted(entry_ids):
-        problems.extend(_record_problems(entry_id, entry_ids))
-    for package in _package_dirs():
+        problems.extend(_record_problems(ctx, entry_id, entry_ids))
+    for package in _package_dirs(ctx):
         if package.name not in entry_ids:
-            problems.extend(_package_problems(package, entry_ids))
+            problems.extend(_package_problems(ctx, package, entry_ids))
     return problems
 
 
@@ -216,17 +229,20 @@ def _package_ids_arg(argv: list[str]) -> str | None:
 def _new_package(ctx, record_id: str) -> int:
     if not _valid_id(record_id):
         raise lib.UsageError("figures new: argument must be a KNW entry ID")
-    if not (ENTRIES / f"{record_id}.md").is_file():
+    if not (_entries_root(ctx) / f"{record_id}.md").is_file():
         raise lib.UsageError(f"figures new: no live knowledge entry {record_id}")
 
     def run() -> int:
-        package = FIGURES / record_id
+        package = _figures_root(ctx) / record_id
         if package.exists():
             raise lib.UsageError(f"figures new: package {record_id} already exists")
         if not TEMPLATE.is_file():
             raise lib.WorkspaceError("figures: figure_template.py is missing")
-        package.mkdir(parents=True, exist_ok=True)
-        (package / "figures.py").write_text(TEMPLATE.read_text(encoding="utf-8"), encoding="utf-8")
+        ctx.host.fs.mkdir(package)
+        template = TEMPLATE.read_text(encoding="utf-8")
+        # Keep the scaffold bytes the generator copy always had: Path.write_text translated newlines
+        # with the host convention, while the atomic text port writes LF verbatim.
+        ctx.host.fs.write_text_atomic(package / "figures.py", template.replace("\n", os.linesep))
         print(f"figures: created {lib.FIGURES_REL}/{record_id}/figures.py")
         return 0
 
@@ -235,7 +251,7 @@ def _new_package(ctx, record_id: str) -> int:
 
 def _locked(ctx, action):
     try:
-        with ctx.host.lock.exclusive(LOCK, timeout=5.0):
+        with ctx.host.lock.exclusive(_lock_path(ctx), timeout=5.0):
             return action()
     except lib.HostUnavailable as exc:
         raise lib.WorkspaceError(f"figures: {exc}") from exc
@@ -251,8 +267,9 @@ def cmd_build(ctx, argv: list[str]) -> int:
     record_id = _package_ids_arg(argv)
 
     def run() -> int:
-        packages = [FIGURES / record_id] if record_id else _package_dirs()
-        if record_id and not (FIGURES / record_id).is_dir():
+        figures = _figures_root(ctx)
+        packages = [figures / record_id] if record_id else _package_dirs(ctx)
+        if record_id and not (figures / record_id).is_dir():
             raise lib.UsageError(f"figures build: no package {record_id}")
         if not packages:
             print("figures: no packages")
@@ -270,7 +287,7 @@ def cmd_build(ctx, argv: list[str]) -> int:
             try:
                 completed = subprocess.run(
                     [sys.executable, "-B", str(generator)],
-                    cwd=lib.ROOT,
+                    cwd=ctx.root,
                     env=env,
                     capture_output=True,
                     text=True,
@@ -300,7 +317,7 @@ def cmd_build(ctx, argv: list[str]) -> int:
 def cmd_list(ctx, argv: list[str]) -> int:
     if argv:
         raise lib.UsageError("figures list: takes no arguments")
-    packages = _package_dirs()
+    packages = _package_dirs(ctx)
     if not packages:
         print("figures: empty")
         return 0

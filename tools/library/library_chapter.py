@@ -10,7 +10,7 @@ from pathlib import Path
 
 import lib
 
-CONTRACT_PATH = Path(__file__).resolve().parent / "chapter.toml"
+CHAPTER_REL = "tools/library/chapter.toml"
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 REFERENCE_DEF_RE = re.compile(
     r"(?m)^(?:[ \t]{0,3}>[ \t]?)*[ \t]{0,3}\[(?!\^)[^\]\n]+\]:[ \t]*(?:<([^>\n]+)>|([^\s]+))"
@@ -25,8 +25,15 @@ def _fail(message: str) -> None:
     raise lib.UsageError(f"chapter.toml: {message}")
 
 
-def load_contract(path: Path | None = None) -> dict:
-    path = path or CONTRACT_PATH
+def load_contract(path: Path | None = None, *, root: Path | None = None) -> dict:
+    """Load the chapter contract from ``path``, or from the checkout at ``root``."""
+    if path is None:
+        if root is not None:
+            path = Path(root) / CHAPTER_REL
+        else:
+            # Direct helper use outside a Context (the unit contract tests): the
+            # contract beside the code. Commands always pass the root.
+            path = Path(__file__).resolve().parent / "chapter.toml"
     try:
         with path.open("rb") as handle:
             data = tomllib.load(handle)
@@ -146,7 +153,22 @@ def _italic_caption(line: str) -> bool:
     return False
 
 
-def _local_target_problem(record_path: Path | None, target: str, kind: str) -> str | None:
+def _vault_boundary(record_path: Path | None, root: Path | None) -> Path | None:
+    """The vault a record belongs to: the explicit root's, or the record's ancestor."""
+    if root is not None:
+        return Path(root) / "vault"
+    if record_path is None:
+        return None
+    parents = record_path.parents
+    return parents[2] if len(parents) > 2 else None
+
+
+def _local_target_problem(
+    record_path: Path | None,
+    target: str,
+    kind: str,
+    vault: Path | None = None,
+) -> str | None:
     target = target.strip().strip("<>")
     if not target or target.startswith(("http://", "https://", "mailto:", "data:", "#")):
         return None
@@ -155,11 +177,11 @@ def _local_target_problem(record_path: Path | None, target: str, kind: str) -> s
         return None
     if re.match(r"^[A-Za-z]:", raw) or raw.startswith(("/", "\\")) or raw.startswith("file:"):
         return f"{kind} must be a relative path inside the vault: {target}"
-    if record_path is None:
+    if record_path is None or vault is None:
         return None
     candidate = (record_path.parent / raw).resolve()
     try:
-        candidate.relative_to(lib.VAULT.resolve())
+        candidate.relative_to(vault.resolve())
     except ValueError:
         return f"{kind} escapes the vault: {target}"
     if not candidate.exists():
@@ -224,9 +246,16 @@ def _section_numbers(contract: dict) -> dict[int, str]:
     return {section["number"]: section_heading(section) for section in contract["sections"]}
 
 
-def readiness_problems(body: str, contract: dict, record_path: Path | None = None) -> list[str]:
+def readiness_problems(
+    body: str,
+    contract: dict,
+    record_path: Path | None = None,
+    *,
+    root: Path | None = None,
+) -> list[str]:
     """Check the machine floor of one chapter body. Not a quality judgement."""
     problems, section_text = shape_problems(body, contract)
+    vault = _vault_boundary(record_path, root)
     by_number = _section_numbers(contract)
     markers = contract["markers"]
 
@@ -297,7 +326,7 @@ def readiness_problems(body: str, contract: dict, record_path: Path | None = Non
                     image_count += 1
                 else:
                     problems.append(f"image target is missing or not a file: {target}")
-        target_problem = _local_target_problem(record_path, target, "image")
+        target_problem = _local_target_problem(record_path, target, "image", vault)
         if target_problem:
             problems.append(target_problem)
         if target:
@@ -319,19 +348,19 @@ def readiness_problems(body: str, contract: dict, record_path: Path | None = Non
         target = match.group(1).strip()
         if not target or target.startswith(("http://", "https://", "mailto:", "#")):
             continue
-        target_problem = _local_target_problem(record_path, target, "link")
+        target_problem = _local_target_problem(record_path, target, "link", vault)
         if target_problem:
             problems.append(target_problem)
     # CommonMark reference definitions and raw HTML anchors can carry a local target
     # without matching the inline-link regex; hold them to the same vault boundary.
     for match in REFERENCE_DEF_RE.finditer(text):
         target = (match.group(1) or match.group(2) or "").strip()
-        target_problem = _local_target_problem(record_path, target, "link")
+        target_problem = _local_target_problem(record_path, target, "link", vault)
         if target_problem:
             problems.append(target_problem)
     for match in HTML_ANCHOR_RE.finditer(text):
         target = (match.group(1) or match.group(2) or match.group(3) or "").strip()
-        target_problem = _local_target_problem(record_path, target, "link")
+        target_problem = _local_target_problem(record_path, target, "link", vault)
         if target_problem:
             problems.append(target_problem)
     return problems

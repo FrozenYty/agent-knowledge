@@ -309,6 +309,7 @@ def search(
     records: list[dict],
     terms: list[str],
     *,
+    root: Path,
     state: str = DEFAULT_STATE,
     topic: str | None = None,
     limit: int = DEFAULT_LIMIT,
@@ -356,7 +357,7 @@ def search(
                 "id": record["id"],
                 "title": record["title"],
                 "state": record.get("state", "drafted"),
-                "path": record["path"].relative_to(lib.ROOT).as_posix(),
+                "path": record["path"].relative_to(root).as_posix(),
                 "matches": matches,
             }
         )

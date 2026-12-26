@@ -114,7 +114,8 @@ template merge must never copy the template's `vault/` or `vault/figures/` data 
    committed. Do not open both the old root and `vault/` as vaults.
 6. **Refresh and check.** Run `python tools/tools.py library index` to regenerate the catalog at
    its new path, then `python tools/tools.py figures check`, `python tools/tools.py library check`
-   and `python tools/tools.py check`; when behavior or tests changed, run `python -B -m pytest`.
+   and `python tools/tools.py check`; when behavior or tests changed, run
+   `python -B -m pytest -q -n 8`.
    Move any local scripts or notes that still name `library/...` or `figures/...` to the
    `vault/...` path, then open the catalog home and a verified chapter in Obsidian.
 
@@ -196,7 +197,7 @@ files are merged:
 6. **Regenerate and run the gates.** Run `python tools/tools.py library index` to refresh the
    catalog. If `figures/` packages changed, run `python tools/tools.py figures build` where local
    matplotlib or draw.io is available, then `python tools/tools.py figures check` (static), then:
-   `python tools/tools.py check` and `python -B -m pytest`. `library check` additionally shows
+   `python tools/tools.py check` and `python -B -m pytest -q -n 8`. `library check` additionally shows
    library notes; after migration, missing figures in verified entries and `changed since
    verified` entries are things to resolve before claiming the update is applied. Do not run
    `library verify` on an entry whose figure review has not happened.
@@ -255,8 +256,14 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 
    ```text
    python tools/tools.py check
-   python -B -m pytest
+   python -B -m pytest -q -n 8
    ```
+
+   `check` always runs. A clean template-owned merge with only docs or vault data changed needs
+   `check` and the affected owner checks; changed tools get their targeted tests. Run the full
+   parallel suite for shared runtime/harness changes (`tools/kernel.py`, `tools/lib.py`,
+   `tools/host/`, `tests/support.py`, `tests/conftest.py`, `pytest.ini`), local code/test
+   conflicts or edits, and before a release. CI always runs the full suite and coverage.
 
    Where figure packages were added or changed, also run `python tools/tools.py figures build`
    (needs local matplotlib and, only for `.drawio`, the draw.io CLI) and then

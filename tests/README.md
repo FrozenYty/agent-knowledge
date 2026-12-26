@@ -1,0 +1,122 @@
+# tests — reference behavior suite
+
+This directory is the development-time behavior suite for the reference knowledge template. It is
+not a tool, is not discovered by the kernel, and is not part of a configured vault. A configured
+vault can run it against a normalized temporary copy; see
+[ADR 0017](../docs/decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md) for the
+root-bound, in-process rule.
+
+## The two gates
+
+```text
+python tools/tools.py check   the current checkout; local; no pytest dependency
+python -B -m pytest -q -n 8   reference behavior in normalized temporary copies
+```
+
+`check` verifies the current checkout's structure and contracts, including its vault and figure
+packages. `pytest` verifies what the root-bound kernel does in a reference tree: the fixture
+builds one normalized temporary baseline per pytest worker and resets its exact bytes before and
+after every test. Tools, tests, docs and skills remain as checked out. The fixture never writes to
+the real checkout.
+
+The baseline before root injection took 192.85 s for 139 tests. On the implementation host the
+implemented suite (148 passed) took 21.90 s with `-n 8`; the coverage run took 31.53 s at
+82.97% total coverage (floor 75%). `-n` is optional: a serial run gives the same results and is useful when
+debugging one failure. On a 32-thread host `-n auto` oversubscribed and was slower; `-n 8` is the
+local recommendation. CI uses `-n auto` for its smaller runners and always runs the full suite.
+
+## Runtime: one root-bound kernel, in-process by default
+
+`tests/support.py` is the test adapter. It imports `Kernel` and exposes the existing `Result`
+shape:
+
+```python
+from tests.support import run_ws
+
+def test_library_list(workspace):
+    result = run_ws(workspace, "library", "list")
+    assert result.ok
+```
+
+- `run_ws(root, *args, session=None, env=None, real_cli=False, cwd=None)` runs
+  `Kernel(root).run(args)` **in the pytest process** by default and captures stdout/stderr into
+  `Result`. `session` is accepted for source compatibility and ignored (knowledge has no session
+  lifecycle). `env` applies only to a real child process; the parent environment and cwd are
+  never mutated.
+- `real_cli=True` starts a real `python -B tools/tools.py ...` process from `cwd` (default the
+  supplied root). It is reserved for the small process-contract suite.
+- `workspace` remains a `Path`: the worker's normalized baseline. `ReferenceWorkspace` restores
+  baseline bytes and removes files/directories added by the previous test before and after each
+  test. `tmp_path` remains per-test for independent data. A fresh `Kernel` is created per call;
+  config, manifests, vault records and contracts are re-read each time. Imported code is keyed by
+  source content, never workspace data.
+
+Tool code must stay root-agnostic for this to work: mutable contracts and data come from
+`ctx.root`, never from `Path(__file__)` or a module-level path. See `tools/README.md`.
+
+## Instance data and the fixture
+
+`copy_workspace` creates a normalized empty reference vault:
+
+- `vault/library/entries/`, `vault/library/journal/`, `vault/figures/` are cleared;
+  `vault/library/catalog/` is regenerated from the empty library with `library index`.
+- The checkout is copied without `.github/`, `tmp/`, `.obsidian/` and `.trash/`. `tests/` is
+  kept because `AGENTS.md`, the docs router and the tools contract link into this file;
+  `tmp_path` remains per-test.
+- Each pytest worker owns its baseline and resets it before and after every test; tests within a
+  worker run serially, so state never crosses a test. `copy_workspace` still creates independent
+  roots for tests that need them. No hardlink copy of mutable files is used.
+
+Tests must not assume the live vault's entries or configuration; a test that needs a record
+creates it explicitly through the owning command in its temporary copy.
+
+## Layout
+
+```text
+tests/unit/           pure helpers, contract units and static runtime checks; no workspace copy
+tests/integration/    kernel/tool behavior against a temporary workspace; in-process by default
+```
+
+`tests/integration/test_process_contract.py` is the real-process suite: actual entry,
+`--version` without tool discovery, cwd independence, exit status/stdio and a representative
+in-process/real parity matrix for successes and failures (including no writes).
+`tests/integration/test_runtime_isolation.py` proves two roots do not share data or
+configuration, world changes are visible on the next invocation and cwd/env do not leak.
+`tests/unit/test_runtime_contract.py` statically forbids the old root/host/config globals.
+
+The rest of the suite does not spawn a CLI process. External commands that are part of a tool's
+behavior — `git` for `update`, the figure generator for `figures build` — remain real processes.
+
+Markers:
+
+```text
+slow       long end-to-end journey run against a temporary workspace copy
+process    real tools/tools.py subprocess contract
+```
+
+`python -B -m pytest -q -m "not slow"` is a quick maintenance run; CI runs the full suite.
+
+## Coverage
+
+CI runs the full suite under pytest-cov:
+
+```text
+python -B -m pytest -q -n auto --cov=tools --cov=tmp/cache/pytest/tmp \
+  --cov-config=tests/coverage.ini --cov-report=term-missing
+```
+
+`tests/coverage.ini` maps both repository `tools/` and the temporary copy's tool code onto the
+same source tree and enforces the 75% floor. Real subprocess entry code (`tools/tools.py`) is
+not measured by pytest-cov; the root-bound kernel is. Coverage is a maintenance signal, not a
+substitute for a failing behavior test or `check`.
+
+## Rules
+
+- Use `run_ws(..., real_cli=True)` only for the process boundary; do not spawn a CLI process for
+  every assertion.
+- Keep the fixture root isolated: all writes stay under the temporary root or `tmp_path`; never
+  run a mutating command against the real checkout in a test.
+- Do not depend on test order, generated IDs, exact timestamps or whole-file snapshots when an
+  observable view, returned ID or check code proves the rule.
+- A new branch that can fail gets a focused behavior test; a new tool gets an integration test
+  file and its owner README.

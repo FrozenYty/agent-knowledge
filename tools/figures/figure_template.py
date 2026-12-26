@@ -67,7 +67,7 @@ def main() -> None:
 # Structural diagram instead of a data plot? Use the draw.io engine through its helper: write the graph in
 # ``<stem>.drawio`` beside this file, then replace the matplotlib body with
 #     from tools.figures.figure_drawio import drawio
-#     drawio.export(HERE / "<stem>.drawio", HERE / "<stem>", layout="horizontalFlow")
+#     drawio.export(HERE / "<stem>.drawio", HERE / "<stem>", layout="horizontalFlow", root=ROOT)
 # and pass layout=None instead when the source is hand-positioned and its geometry is the message. The reader
 # needs only the PNG; the .drawio source and the draw.io CLI are development artifacts.
 

@@ -9,9 +9,11 @@ A chapter generator at ``vault/figures/<KNW>/figures.py`` uses this helper for l
 ``.drawio`` source and the CLI are development artifacts. The machine contract is ``tools/figures/README.md`` and
 the figure method is the ``figure-workflow`` skill.
 
-The executable is a local tool setting, not a repository path: ``[tools.figures].drawio`` in this checkout's
-``config.toml``, then ``DRAWIO_EXE``, then ``drawio`` / ``draw.io`` on ``PATH``. The helper has no
-platform-specific install-path fallback.
+The executable is a local tool setting, not a repository path: ``[tools.figures].drawio`` in the
+workspace's ``config.toml``, then ``DRAWIO_EXE``, then ``drawio`` / ``draw.io`` on ``PATH``. The
+workspace root is passed explicitly (``ctx.root`` from the tool, ``root=ROOT`` from a generator) or
+derived from the source's ancestor ``config.toml``; the helper has no module-level workspace path and
+no platform-specific install-path fallback.
 """
 
 from __future__ import annotations
@@ -26,8 +28,6 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-ROOT = Path(__file__).resolve().parents[2]
-
 PNG_ARGS = ("-x", "-f", "png", "-s", "2", "-b", "20", "--embed-diagram")
 # The CLI embeds fonts by default. For these CJK labels that turns every HTML label into a base64 raster fallback;
 # without the embedded fonts the SVG keeps live <text> fallbacks next to the live foreignObject labels.
@@ -35,10 +35,10 @@ SVG_ARGS = ("-x", "-f", "svg", "-b", "20", "--embed-diagram", "--embed-svg-fonts
 XML_ARGS = ("-x", "-f", "xml")
 
 
-def _configured() -> str:
-    """Return ``[tools.figures].drawio`` from this checkout's config, or an empty string."""
+def _configured(root: Path) -> str:
+    """Return ``[tools.figures].drawio`` from ``root``'s config, or an empty string."""
     try:
-        with (ROOT / "config.toml").open("rb") as handle:
+        with (Path(root) / "config.toml").open("rb") as handle:
             config = tomllib.load(handle)
     except (OSError, tomllib.TOMLDecodeError):
         return ""
@@ -59,13 +59,20 @@ def _resolve(candidate: str) -> str | None:
     return shutil.which(value)
 
 
-def lookup(setting: str | None = None) -> dict[str, object]:
+def lookup(setting: str | None = None, root: Path | None = None) -> dict[str, object]:
     """The one lookup order: the configured setting, then DRAWIO_EXE, then PATH.
 
-    ``setting`` defaults to ``[tools.figures].drawio`` from this checkout's config.toml. Pass an explicit value to
-    override it, or an empty string to skip configuration and try the environment and PATH only.
+    ``setting`` defaults to ``[tools.figures].drawio`` from ``root``'s config.toml; callers with a
+    workspace root pass it explicitly. Pass an explicit ``setting`` to override it, or an empty string
+    to skip configuration and try the environment and PATH only. Without a root no configuration can
+    be read, so only the environment and PATH are tried.
     """
-    configured = _configured() if setting is None else setting
+    if setting is not None:
+        configured = setting
+    elif root is not None:
+        configured = _configured(root)
+    else:
+        configured = ""
     for source, candidate in (
         ("config", configured.strip()),
         ("DRAWIO_EXE", os.environ.get("DRAWIO_EXE", "").strip()),
@@ -81,14 +88,27 @@ def lookup(setting: str | None = None) -> dict[str, object]:
     return {"source": "missing", "executable": None, "available": False}
 
 
-def executable() -> str:
-    found = lookup()
+def executable(root: Path | None = None) -> str:
+    found = lookup(root=root)
     if found["available"]:
         return str(found["executable"])
     raise RuntimeError(
         "draw.io CLI not found; set [tools.figures].drawio in config.toml, DRAWIO_EXE, "
         "or put drawio on PATH"
     )
+
+
+def _source_root(source: Path) -> Path | None:
+    """Return the workspace root that owns a chapter generator's source, if there is one.
+
+    A generator's source is ``vault/figures/<KNW>/<stem>.drawio`` below the workspace root; the nearest
+    ancestor with a ``config.toml`` is that root. A source outside a workspace has no root, so no
+    configuration is consulted for it.
+    """
+    for candidate in source.resolve().parents:
+        if (candidate / "config.toml").is_file():
+            return candidate
+    return None
 
 
 def _run(exe: str, args: tuple[str, ...], layout: str | None, source: Path, output: Path) -> None:
@@ -113,19 +133,26 @@ def _run(exe: str, args: tuple[str, ...], layout: str | None, source: Path, outp
         raise RuntimeError(f"draw.io export produced no file: {output}")
 
 
-def export(source: Path, stem: Path, layout: str | None = "horizontalFlow") -> None:
+def export(
+    source: Path,
+    stem: Path,
+    layout: str | None = "horizontalFlow",
+    root: Path | None = None,
+) -> None:
     """Export ``source`` to ``stem.png`` and ``stem.svg``.
 
     With a ``layout`` name (or JSON-encoded layout array string) the ELK preset is applied before every export and
     is then written back to ``source`` as a canonical, readable ``.drawio`` file. With ``layout=None`` the authored
     coordinates are kept: the source is a hand-positioned diagram whose geometry carries the message, and no layout
-    engine runs.
+    engine runs. ``root`` is the workspace root used for the configured draw.io lookup; when omitted,
+    the nearest ancestor of ``source`` with a ``config.toml`` supplies it.
     """
     source = Path(source)
     stem = Path(stem)
     if not source.is_file():
         raise FileNotFoundError(f"missing draw.io source: {source}")
-    exe = executable()
+    workspace = Path(root) if root is not None else _source_root(source)
+    exe = executable(workspace) if workspace is not None else executable()
     stem.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=stem.parent, prefix=".drawio-export-") as temporary:
         temporary_dir = Path(temporary)

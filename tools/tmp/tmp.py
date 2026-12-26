@@ -8,7 +8,6 @@ cannot make it stale. ``tmp check`` compares it byte-for-byte with a fresh rende
 from __future__ import annotations
 
 import re
-import shutil
 import sys
 
 sys.dont_write_bytecode = True
@@ -16,25 +15,39 @@ from pathlib import Path
 
 import lib
 
-TMP_ROOT = lib.ROOT / "tmp"
-SCRATCH = TMP_ROOT / "scratch"
-CACHE = TMP_ROOT / "cache"
-INDEX = TMP_ROOT / "index.md"
 SCRATCH_RE = re.compile(r"^SCR\d{8}T\d{6}Z[0-9A-Z]{4}$")
 CACHE_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 LABELS = ("What", "Why", "Discard when")
 
 
-def _scratch_entries() -> list[Path]:
-    if not SCRATCH.is_dir():
-        return []
-    return sorted(path for path in SCRATCH.iterdir() if path.is_dir() and not path.name.startswith("."))
+def _tmp_root(ctx) -> Path:
+    return ctx.root / "tmp"
 
 
-def _cache_entries() -> list[Path]:
-    if not CACHE.is_dir():
+def _scratch_root(ctx) -> Path:
+    return _tmp_root(ctx) / "scratch"
+
+
+def _cache_root(ctx) -> Path:
+    return _tmp_root(ctx) / "cache"
+
+
+def _index_path(ctx) -> Path:
+    return _tmp_root(ctx) / "index.md"
+
+
+def _scratch_entries(ctx) -> list[Path]:
+    scratch = _scratch_root(ctx)
+    if not scratch.is_dir():
         return []
-    return sorted(path for path in CACHE.iterdir() if path.is_dir() and not path.name.startswith("."))
+    return sorted(path for path in scratch.iterdir() if path.is_dir() and not path.name.startswith("."))
+
+
+def _cache_entries(ctx) -> list[Path]:
+    cache = _cache_root(ctx)
+    if not cache.is_dir():
+        return []
+    return sorted(path for path in cache.iterdir() if path.is_dir() and not path.name.startswith("."))
 
 
 def _note_text(title: str, what: str, why: str, discard_when: str) -> str:
@@ -109,7 +122,7 @@ def _note_problems(note: Path) -> list[str]:
     return problems
 
 
-def _index_rows() -> list[dict[str, str]]:
+def _index_rows(ctx) -> list[dict[str, str]]:
     rows = [
         {
             "id": entry.name,
@@ -117,7 +130,7 @@ def _index_rows() -> list[dict[str, str]]:
             "created": lib.view_id_stamp(entry.name),
             "title": _title(entry),
         }
-        for entry in _scratch_entries()
+        for entry in _scratch_entries(ctx)
         if SCRATCH_RE.fullmatch(entry.name)
     ]
     return sorted(rows, key=lambda row: row["id"], reverse=True)
@@ -135,14 +148,14 @@ def _render_index(ctx) -> str:
         "| ID | Kind | Created | Title |",
         "|---|---|---|---|",
     ]
-    for row in _index_rows():
+    for row in _index_rows(ctx):
         lines.append(f"| {row['id']} | {row['kind']} | {row['created']} | {_table_cell(row['title'])} |")
     return "\n".join(lines) + "\n"
 
 
 def _write_index(ctx) -> None:
-    TMP_ROOT.mkdir(parents=True, exist_ok=True)
-    lib.write_text_atomic(INDEX, _render_index(ctx))
+    ctx.host.fs.mkdir(_tmp_root(ctx))
+    ctx.host.fs.write_text_atomic(_index_path(ctx), _render_index(ctx))
 
 
 def _size(path: Path) -> int:
@@ -166,14 +179,14 @@ def cmd_list(ctx, argv: list[str]) -> int:
     if argv:
         raise lib.UsageError("tmp list: takes no arguments")
     lines = ["Scratch"]
-    for entry in _scratch_entries():
+    for entry in _scratch_entries(ctx):
         lines.append(f"  {entry.name}  {_title(entry)}  ·  {lib.view_id_stamp(entry.name)}")
-    if not _scratch_entries():
+    if not _scratch_entries(ctx):
         lines.append("  (none)")
     lines.append("Cache")
-    for entry in _cache_entries():
+    for entry in _cache_entries(ctx):
         lines.append(f"  {entry.name}  {_human(_size(entry))}")
-    if not _cache_entries():
+    if not _cache_entries(ctx):
         lines.append("  (none)")
     print("\n".join(lines))
     return 0
@@ -221,11 +234,12 @@ def cmd_scratch_new(ctx, argv: list[str]) -> int:
     why = _clean(values["why"], "why")
     discard_when = _clean(values["discard-when"], "discard-when")
     prefix = lib.tool_prefix(ctx.config, "tmp")
-    SCRATCH.mkdir(parents=True, exist_ok=True)
-    entry_id = lib.new_id(prefix, int(ctx.config.get("ids", {}).get("prefix_length", 3)), SCRATCH)
-    entry = SCRATCH / entry_id
-    entry.mkdir(parents=True)
-    lib.write_text_atomic(entry / "NOTE.md", _note_text(title, what, why, discard_when))
+    scratch = _scratch_root(ctx)
+    ctx.host.fs.mkdir(scratch)
+    entry_id = ctx.new_id(prefix, int(ctx.config.get("ids", {}).get("prefix_length", 3)), scratch)
+    entry = scratch / entry_id
+    ctx.host.fs.mkdir(entry)
+    ctx.host.fs.write_text_atomic(entry / "NOTE.md", _note_text(title, what, why, discard_when))
     _write_index(ctx)
     print(entry_id)
     return 0
@@ -237,12 +251,13 @@ def cmd_scratch_discard(ctx, argv: list[str]) -> int:
     entry_id = argv[0]
     if not SCRATCH_RE.fullmatch(entry_id):
         raise lib.UsageError(f"tmp scratch discard: {entry_id!r} is not a scratch ID")
-    entry = (SCRATCH / entry_id).resolve()
-    if entry.parent != SCRATCH.resolve():
+    scratch = _scratch_root(ctx)
+    entry = (scratch / entry_id).resolve()
+    if entry.parent != scratch.resolve():
         raise lib.UsageError("tmp scratch discard: entry is outside tmp/scratch")
     if not entry.is_dir():
         raise lib.UsageError(f"tmp scratch discard: no scratch entry {entry_id}")
-    shutil.rmtree(entry)
+    ctx.host.fs.remove(entry, recursive=True)
     _write_index(ctx)
     print(f"tmp: discarded {entry_id}")
     return 0
@@ -256,9 +271,9 @@ def cmd_cache_clean(ctx, argv: list[str]) -> int:
     unknown = [value for value in argv if value.startswith("--") and value != "--all"]
     if unknown:
         raise lib.UsageError(f"tmp cache clean: unknown option {unknown[0]!r}")
+    cache = _cache_root(ctx)
     if all_flag:
-        if CACHE.exists():
-            shutil.rmtree(CACHE)
+        ctx.host.fs.remove(cache, recursive=True)
         print("tmp: cache cleared")
         return 0
     if len(targets) != 1:
@@ -266,19 +281,21 @@ def cmd_cache_clean(ctx, argv: list[str]) -> int:
     key = targets[0]
     if not CACHE_RE.fullmatch(key):
         raise lib.UsageError(f"tmp cache clean: invalid cache key {key!r}")
-    target = CACHE / key
+    target = cache / key
     if not target.exists():
         raise lib.UsageError(f"tmp cache clean: no cache for {key!r}")
-    shutil.rmtree(target) if target.is_dir() else target.unlink()
+    ctx.host.fs.remove(target, recursive=True)
     print(f"tmp: cleaned {key}")
     return 0
 
 
 def check(ctx) -> list[str]:
     problems: list[str] = []
-    if not TMP_ROOT.exists():
+    fs = ctx.host.fs
+    tmp_root = _tmp_root(ctx)
+    if not fs.exists(tmp_root):
         return problems
-    for path in sorted(TMP_ROOT.iterdir()):
+    for path in sorted(tmp_root.iterdir()):
         if path.name == "index.md":
             if not path.is_file():
                 problems.append("tmp/index.md: PLACE-1 index.md must be a file")
@@ -295,8 +312,9 @@ def check(ctx) -> list[str]:
             f"tmp/{path.name}: PLACE-1 unknown entry; create scratch with `tmp scratch new` "
             "or put tool output under `tmp/cache/<tool>/`; see tools/tmp/README.md"
         )
-    if SCRATCH.is_dir():
-        for entry in sorted(SCRATCH.iterdir()):
+    scratch = _scratch_root(ctx)
+    if scratch.is_dir():
+        for entry in sorted(scratch.iterdir()):
             if not entry.is_dir():
                 problems.append(f"tmp/scratch/{entry.name}: PLACE-1 only entry directories are allowed")
                 continue
@@ -309,17 +327,19 @@ def check(ctx) -> list[str]:
                 continue
             for item in _note_problems(note):
                 problems.append(f"tmp/scratch/{entry.name}: SHAPE-1 {item}")
-    if CACHE.is_dir():
-        for entry in sorted(CACHE.iterdir()):
+    cache = _cache_root(ctx)
+    if cache.is_dir():
+        for entry in sorted(cache.iterdir()):
             if not entry.is_dir():
                 problems.append(f"tmp/cache/{entry.name}: PLACE-1 tool caches must be directories")
                 continue
             if not CACHE_RE.fullmatch(entry.name):
                 problems.append(f"tmp/cache/{entry.name}: SHAPE-1 invalid tool name")
-    rows = _index_rows()
-    if rows and not INDEX.is_file():
+    rows = _index_rows(ctx)
+    index = _index_path(ctx)
+    if rows and not index.is_file():
         problems.append("tmp/index.md: GEN-1 the index is missing; run tmp index")
-    elif INDEX.is_file() and INDEX.read_text(encoding="utf-8", errors="replace") != _render_index(ctx):
+    elif index.is_file() and fs.read_text(index) != _render_index(ctx):
         problems.append("tmp/index.md: GEN-1 the index does not match a fresh run; run tmp index")
     return problems
 

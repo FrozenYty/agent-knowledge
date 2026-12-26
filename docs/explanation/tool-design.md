@@ -8,9 +8,13 @@ figures are a second, separate kind of durable material with their own owner.
 
 ## One engine, six tools
 
-`tools/tools.py` discovers `tools/*/tool.toml`, validates the manifest, builds the command tree
-and dispatches. `tools/lib.py` holds the shared host-independent vocabulary: RFC 3339 time, the
-time-ordered ID allocator and the small Markdown subset used by entries.
+`tools/tools.py` is a thin process entry that resolves the checkout root. `tools/kernel.py`
+owns `Kernel(root)` and the per-invocation `Context`, discovers `tools/*/tool.toml`, validates
+the manifest, builds the command tree and dispatches. Every tool and check reads workspace
+data, config and host services from `ctx`; no root, vault path, host, config or tool registry
+is a module global. `tools/lib.py` holds only root-independent helpers: RFC 3339 time, the
+time-ordered ID allocator, the small Markdown subset used by entries, relative vault names and
+the content-keyed code loader. This is [ADR 0017](../decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md).
 
 A tool owns:
 
@@ -18,7 +22,8 @@ A tool owns:
 - its owner README, which is the manual for its contract;
 - the rules that hold only for its entries.
 
-The kernel knows no tool by name. A new tool inserts by declaring a manifest and a name; a new
+The kernel knows no tool by name. A new tool inserts by declaring a manifest and a name and
+receiving `ctx` in its handlers; a new
 knowledge view is a function on the library, not a new database. `figures` arrived in v0.3 exactly
 that way: a new manifest, a new area and new checks, with no kernel special case. A manifest may
 also declare a protocol file; the kernel validates that declaration and the file's presence without

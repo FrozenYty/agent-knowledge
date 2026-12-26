@@ -1,0 +1,326 @@
+"""Knowledge workspace kernel: root-bound discovery, validation and dispatch."""
+
+from __future__ import annotations
+
+import re
+import sys
+sys.dont_write_bytecode = True
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+TOOLS_DIR = Path(__file__).resolve().parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+HOST_DIR = TOOLS_DIR / "host"
+if str(HOST_DIR) not in sys.path:
+    sys.path.insert(0, str(HOST_DIR))
+
+import lib  # noqa: E402  (path is prepared above)
+import host_core as host_module  # noqa: E402
+
+
+@dataclass
+class Command:
+    path: tuple[str, ...]
+    summary: str
+    params: list[dict] = field(default_factory=list)
+    mutates: bool = False
+    handler: Callable | None = None
+
+
+@dataclass
+class Tool:
+    name: str
+    summary: str
+    module: object
+    commands: dict[tuple[str, ...], Command]
+
+
+class Context:
+    """One command invocation against a root-bound Kernel."""
+
+    def __init__(self, kernel: "Kernel", config: dict, tools: dict[str, "Tool"], tool_name: str):
+        self.kernel = kernel
+        self.root = kernel.root
+        self.config = config
+        self.host = kernel.make_host(config)
+        self.tools = tools
+        self.tool = tool_name
+
+    def path(self, *parts: str) -> Path:
+        return self.kernel.path(*parts)
+
+    def now_stamp(self) -> str:
+        return self.host.clock.now_local()
+
+    def now_utc(self):
+        return self.host.clock.now_utc()
+
+    def new_id(
+        self,
+        prefix: str,
+        length: int,
+        entries: Path,
+        reserved: set[str] | None = None,
+    ) -> str:
+        return lib.new_id(
+            prefix,
+            length,
+            entries,
+            reserved,
+            now=self.host.clock.now_utc(),
+        )
+
+    def check_all(self) -> list[str]:
+        problems: list[str] = []
+        for name, tool in self.tools.items():
+            check = getattr(tool.module, "check", None)
+            if check is None:
+                continue
+            try:
+                problems.extend(check(self) or [])
+            except lib.WorkspaceError as exc:
+                problems.append(f"check: {name}: CHECK-1 {exc}")
+            except Exception as exc:  # keep one broken tool from hiding the rest
+                problems.append(f"check: {name}: CHECK-2 unexpected failure: {exc}")
+        return problems
+
+
+def _command_from(raw: dict, handler: Callable, where: str) -> Command:
+    path = tuple(raw.get("path", []))
+    summary = raw.get("summary", "")
+    if not summary:
+        raise lib.UsageError(f"{where}: command {' '.join(path)} has no summary")
+    params = raw.get("params", [])
+    if not isinstance(params, list):
+        raise lib.UsageError(f"{where}: params must be a list")
+    names: set[str] = set()
+    for param in params:
+        if not isinstance(param, dict):
+            raise lib.UsageError(f"{where}: each command param must be a table")
+        name = param.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", name):
+            raise lib.UsageError(f"{where}: param name must be lowercase-hyphenated")
+        if name in names:
+            raise lib.UsageError(f"{where}: duplicate param {name!r}")
+        names.add(name)
+        if param.get("kind") not in ("flag", "value"):
+            raise lib.UsageError(f"{where}: param {name!r} kind must be flag or value")
+        if not isinstance(param.get("required"), bool):
+            raise lib.UsageError(f"{where}: param {name!r} required must be true or false")
+        unknown = sorted(set(param) - {"name", "kind", "required"})
+        if unknown:
+            raise lib.UsageError(f"{where}: param {name!r} has unknown field(s) {unknown}")
+    return Command(
+        path=path,
+        summary=summary,
+        params=params,
+        mutates=bool(raw.get("mutates", False)),
+        handler=handler,
+    )
+
+
+class Kernel:
+    """A root-bound knowledge kernel; the process entry or a test supplies the root."""
+
+    def __init__(self, root: Path):
+        self.root = Path(root).resolve()
+
+    @classmethod
+    def from_entry(cls, entry_file: str | Path) -> "Kernel":
+        return cls(Path(entry_file).resolve().parents[1])
+
+    def path(self, *parts: str) -> Path:
+        return self.root.joinpath(*parts)
+
+    def make_host(self, config: dict) -> host_module.Host:
+        return host_module.Host(self.root, config.get("host", {}))
+
+    def load_config(self) -> dict:
+        with (self.root / "config.toml").open("rb") as handle:
+            return tomllib.load(handle)
+
+    def discover(self, ctx: Context) -> dict[str, Tool]:
+        tools: dict[str, Tool] = {}
+        order_metadata: dict[str, tuple[int | None, bool]] = {}
+        base_orders: dict[int, str] = {}
+        for manifest_path in sorted((self.root / "tools").glob("*/tool.toml")):
+            with manifest_path.open("rb") as handle:
+                data = tomllib.load(handle)
+            where = f"tools/{manifest_path.parent.name}/tool.toml"
+            if data.get("schema") != 1:
+                raise lib.UsageError(f"{where}: manifest schema must be 1")
+            name = data.get("name")
+            if not name or name != manifest_path.parent.name:
+                raise lib.UsageError(f"{where}: name must match the folder")
+            if name in tools:
+                raise lib.UsageError(f"{where}: duplicate tool {name!r}")
+            protocol = data.get("protocol")
+            if protocol not in ("none", "protocol.toml"):
+                raise lib.UsageError(f"{where}: protocol must be none or protocol.toml")
+            if protocol == "protocol.toml" and not (manifest_path.parent / "protocol.toml").is_file():
+                raise lib.UsageError(f"{where}: protocol.toml is declared but missing")
+            base_order = data.get("base_order")
+            if base_order is not None:
+                if isinstance(base_order, bool) or not isinstance(base_order, int) or base_order <= 0:
+                    raise lib.UsageError(f"{where}: base_order must be a positive integer")
+                if base_order in base_orders:
+                    raise lib.UsageError(
+                        f"{where}: base_order {base_order} is already used by {base_orders[base_order]}"
+                    )
+                base_orders[base_order] = name
+            entry_name = data.get("entry")
+            if not entry_name:
+                raise lib.UsageError(f"{where}: entry is required")
+            entry = manifest_path.parent / entry_name
+            if not entry.exists():
+                raise lib.UsageError(f"{where}: entry {entry_name} is missing")
+            module = lib.load_code_module(f"ws_tool_{name}", entry)
+            commands: dict[tuple[str, ...], Command] = {}
+            for raw in data.get("commands", []):
+                path = tuple(raw.get("path", []))
+                handler = getattr(module, "HANDLERS", {}).get(path)
+                if handler is None:
+                    raise lib.UsageError(f"{where}: no handler for {' '.join(path)}")
+                commands[path] = _command_from(raw, handler, where)
+            extra = getattr(module, "extra_commands", None)
+            if extra is not None:
+                for raw in extra(ctx):
+                    path = tuple(raw.get("path", []))
+                    if path in commands:
+                        raise lib.UsageError(f"{where}: duplicate command {' '.join(path)}")
+                    handler = raw.get("handler")
+                    if handler is None:
+                        raise lib.UsageError(f"{where}: dynamic command {' '.join(path)} has no handler")
+                    commands[path] = _command_from(raw, handler, where)
+            if not commands:
+                raise lib.UsageError(f"{where}: a tool needs at least one command")
+            tools[name] = Tool(name=name, summary=data.get("summary", ""), module=module, commands=commands)
+            order_metadata[name] = (base_order, False)
+        if not tools:
+            raise lib.UsageError("tools: no tool manifests found")
+        order = lib.canonical_tool_order(order_metadata)
+        return {name: tools[name] for name in order}
+
+    def spec(self, ctx: Context, tools: dict[str, Tool], only: str | None = None) -> dict:
+        result: dict = {
+            "root": lib.root_command(ctx.config),
+            "version": lib.root_version(self.root / "VERSION"),
+            "tools": [],
+        }
+        for name, tool in tools.items():
+            if only is not None and name != only:
+                continue
+            entry: dict = {"name": name, "summary": tool.summary, "commands": []}
+            for path, command in tool.commands.items():
+                entry["commands"].append(
+                    {
+                        "path": list(path),
+                        "summary": command.summary,
+                        "params": command.params,
+                        "mutates": command.mutates,
+                    }
+                )
+            extra_spec = getattr(tool.module, "spec", None)
+            if extra_spec is not None:
+                entry.update(extra_spec(ctx))
+            result["tools"].append(entry)
+        return result
+
+    def print_root_help(self, ctx: Context, tools: dict[str, Tool]) -> None:
+        command = lib.root_command(ctx.config)
+        host_name = ctx.config.get("host", {}).get("name", "(not specialized)")
+        print(f"{command} — the {command} root command")
+        print(f"root:    {self.root}")
+        print(f"command: {command}")
+        print(f"host:    {host_name}")
+        print("")
+        print("Commands:")
+        for name, tool in tools.items():
+            print(f"  {name:<8} {tool.summary}")
+
+    def run(self, argv: list[str] | None = None) -> int:
+        argv = list(sys.argv[1:] if argv is None else argv)
+        command = "knowledge"
+        try:
+            config = self.load_config()
+            command = lib.root_command(config)
+            if argv and argv[0] in ("--version", "version"):
+                print(f"{command} {lib.root_version(self.root / 'VERSION')}")
+                return 0
+            ctx = Context(self, config, {}, "")
+            tools = self.discover(ctx)
+            ctx.tools = tools
+            if not argv or argv[0] in ("-h", "--help"):
+                self.print_root_help(ctx, tools)
+                return 0
+            if argv[0] == "spec":
+                only = argv[1] if len(argv) > 1 else None
+                lib.emit(self.spec(ctx, tools, only))
+                return 0
+            tool_name = argv[0]
+            if tool_name not in tools:
+                raise lib.UsageError(f"{command}: unknown tool {tool_name!r}; try {command} --help")
+            tool = tools[tool_name]
+            rest = argv[1:]
+            if rest and rest[0] in ("-h", "--help"):
+                print_tool_help(command, tool)
+                return 0
+            ctx.tool = tool_name
+            return dispatch(ctx, tool, rest, command)
+        except host_module.HostUnavailable as exc:
+            print(f"{command}: {exc}", file=sys.stderr)
+            return 2
+        except lib.WorkspaceError as exc:
+            print(f"{command}: {exc}", file=sys.stderr)
+            return exc.exit_code
+        except Exception as exc:  # pragma: no cover - unexpected failures stay visible
+            print(f"{command}: internal error: {exc}", file=sys.stderr)
+            return 2
+
+
+def print_tool_help(command: str, tool: Tool) -> None:
+    print(f"{command} {tool.name} — {tool.summary}")
+    print("")
+    print("Commands:")
+    for path, cmd in tool.commands.items():
+        name = " ".join(path) if path else "(root)"
+        print(f"  {name:<20} {cmd.summary}")
+
+
+def print_command_help(command: str, tool: Tool, path: tuple[str, ...], cmd: Command) -> None:
+    print(f"{command} {tool.name} {' '.join(path)} — {cmd.summary}")
+    if cmd.params:
+        print("")
+        print("Params:")
+        for param in cmd.params:
+            flags = f"--{param['name']}" if param.get("kind") == "flag" else f"<{param['name']}>"
+            required = "required" if param.get("required") else "optional"
+            print(f"  {flags:<18} {required}")
+
+
+def dispatch(ctx: Context, tool: Tool, rest: list[str], command: str) -> int:
+    best_path: tuple[str, ...] | None = None
+    best: Command | None = None
+    for path, cmd in tool.commands.items():
+        if path == ():
+            continue
+        if tuple(rest[: len(path)]) == path:
+            if best_path is None or len(path) > len(best_path):
+                best_path = path
+                best = cmd
+    if best is None and () in tool.commands:
+        best_path = ()
+        best = tool.commands[()]
+    if best is None or best_path is None:
+        raise lib.UsageError(
+            f"{command} {tool.name}: unknown command {rest[0] if rest else '(none)'!r}"
+        )
+    remaining = rest[len(best_path) :]
+    if any(item in ("-h", "--help") for item in remaining):
+        print_command_help(command, tool, best_path, best)
+        return 0
+    assert best.handler is not None
+    return best.handler(ctx, remaining) or 0

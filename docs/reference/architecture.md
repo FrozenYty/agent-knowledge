@@ -30,15 +30,16 @@ agent-knowledge/
 │       └── subagent-workflow/        basic skill for lead/worker delegation and integration
 ├── docs/                    explanation, reference, how-to, decisions and roadmap
 ├── tools/                   programs, source only
-│   ├── tools.py             kernel: discovery, validation, dispatch
-│   ├── lib.py               shared time, ID and Markdown helpers; vault path constants
+│   ├── tools.py             thin CLI entry; resolves the checkout root
+│   ├── kernel.py            root-bound Kernel/Context: discovery, validation, dispatch
+│   ├── lib.py               pure time, ID, Markdown and code-loader helpers; relative vault names
 │   ├── host/                foundation tool
 │   ├── check/               aggregate check and repository contracts
 │   ├── figures/             generated figure packages: helpers, build and static checks
 │   ├── library/             knowledge entries, journal, catalog, search and protocols
 │   ├── tmp/                 scratch and caches
 │   └── update/              release status and snapshot downloads
-├── tests/                   behavior suite
+├── tests/                   behavior suite; in-process CLI + small real-process contract
 ├── pytest.ini               test configuration; caches under tmp/cache
 └── tmp/                     runtime scratch and tool output, gitignored
 ```
@@ -59,18 +60,22 @@ figure.
 ## Layers
 
 ```text
-host            filesystem, clock and advisory-lock ports
-lib / kernel    shared time, ID, Markdown helpers; vault path constants; discovery and dispatch
-tools           discovered from tools/*/tool.toml (current map: the Tools table below)
+host            root-bound filesystem, clock and advisory-lock ports
+lib             pure time, ID, Markdown and code-loader helpers; relative vault names
+kernel          root-bound Kernel/Context: config, discovery, validation, dispatch
+tools           discovered from tools/*/tool.toml; receive ctx (current map: the Tools table below)
 areas           vault/library, vault/figures, tmp
 methods         .agents/skills/ — template-owned assets loaded by the session, not tools
 reader          Obsidian opens vault/ directly; no export, projection or rebuild step
 ```
 
-`host` imports the standard library only and knows no workspace record or tool. `lib` depends
-on `host`; tools depend on both. No host code knows a tool; no tool imports another tool's
-internals. The `vault/` location is shared in `tools/lib.py`; tools and checks report paths from
-the repository root.
+`host` imports the standard library only and knows no workspace record or tool. `lib` has no
+root, config or host singleton: it keeps pure helpers, relative names and code loading; its
+`HostUnavailable` alias is an explicit exception type. `kernel` owns one `Kernel(root)` and a
+per-invocation `Context`; tools and checks read `ctx.root`, `ctx.config` and `ctx.host` at call
+time. No host code knows a tool; no tool imports another tool's internals. A tool receives the
+working root through `ctx`; `vault/` is `ctx.root / "vault"`, and tools/checks report paths
+relative to `ctx.root`. This is [ADR 0017](../decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md).
 
 Every tool is discovered from `tools/<name>/tool.toml`. All tools in this workspace are required.
 Every tool declares a protocol posture in its manifest. `library` is the only protocol owner:
@@ -79,6 +84,11 @@ protocol; every other tool, including `figures`, declares `protocol = "none"`. T
 the protocol declaration and requires the declared file to exist; the protocol itself is defined
 and enforced by the owning library. This workspace has no generic state engine, state tool, task or
 handoff queue, session registry or optional tool.
+
+`tests/` runs the kernel in-process by default against a normalized temporary copy and keeps a
+small real-process contract suite; see [tests/README.md](../../tests/README.md). `python
+tools/tools.py check` remains the fast structural gate; `python -B -m pytest -q -n 8` is the
+full behavior gate.
 
 `.agents/skills/` holds six method assets, not tools. Each skill directory is a self-contained
 method package discovered by the harness, not by the kernel; a skill owns no area, declares no

@@ -227,27 +227,3 @@ def _cleanup_probe(temporary: Path, results: list[CheckResult]) -> None:
 def _probe_lock(lock: Lock, path: Path) -> bool:
     with lock.exclusive(path, timeout=0.5):
         return True
-
-
-_CURRENT: Host | None = None
-
-
-def build(root: Path, config: dict | None = None) -> Host:
-    return Host(root, config)
-
-
-def install(value: Host) -> None:
-    global _CURRENT
-    _CURRENT = value
-
-
-def current() -> Host:
-    if _CURRENT is None:
-        raise RuntimeError("host: no Host has been built for this process")
-    return _CURRENT
-
-
-def current_or_build(root: Path, config: dict | None = None) -> Host:
-    if _CURRENT is None:
-        install(build(root, config))
-    return current()

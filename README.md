@@ -175,7 +175,7 @@ The behavior suite belongs to the reference template, not to a configured vault:
 
 ```text
 python -m pip install -r tests/requirements.txt
-python -B -m pytest
+python -B -m pytest -q -n 8
 python -B tools/tools.py check
 ```
 

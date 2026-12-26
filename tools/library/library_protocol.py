@@ -11,6 +11,8 @@ from pathlib import Path
 
 import library_lifecycle as lifecycle
 
+PROTOCOL_REL = "tools/library/protocol.toml"
+STM_REL = "tools/library/stm.md"
 MATRIX_HEADING = "# matrix: knowledge-entry"
 REQUIRED_H2 = ("States", "Events", "Matrix", "Guards", "Invariants")
 INITIAL_RE = re.compile(r"\s+\(initial\)\s*$")
@@ -63,10 +65,21 @@ def _bullet_names(text: str, section: str) -> list[str]:
     ]
 
 
-def check(protocol_path: Path, stm_path: Path) -> list[str]:
+def check(
+    protocol_path: Path | None = None,
+    stm_path: Path | None = None,
+    *,
+    root: Path | None = None,
+) -> list[str]:
+    """Check the protocol files; a ``root`` reads both from that checkout at call time."""
+    if root is not None:
+        protocol_path = protocol_path or Path(root) / PROTOCOL_REL
+        stm_path = stm_path or Path(root) / STM_REL
+    if protocol_path is None or stm_path is None:
+        raise TypeError("library_protocol.check needs protocol and stm paths or root=")
     problems: list[str] = []
-    proto_where = "tools/library/protocol.toml"
-    stm_where = "tools/library/stm.md"
+    proto_where = PROTOCOL_REL
+    stm_where = STM_REL
     try:
         with protocol_path.open("rb") as handle:
             data = tomllib.load(handle)

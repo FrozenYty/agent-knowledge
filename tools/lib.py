@@ -7,24 +7,20 @@ and the Markdown/frontmatter subset the knowledge files use.
 
 from __future__ import annotations
 
+import hashlib
+import importlib.util
 import json
 import re
 import secrets
 import sys
 sys.dont_write_bytecode = True
-import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-# The Obsidian vault is a real content directory inside the repository. All authored
-# knowledge and figure material lives here; the repository root remains the agent
-# workbench (tools, tests, docs and runtime scratch).
-VAULT = ROOT / "vault"
+# The vault is a real content directory inside the repository. Its absolute location
+# is supplied by the root-bound Context; only the stable repo-relative names live here.
 VAULT_REL = "vault"
-LIBRARY = VAULT / "library"
 LIBRARY_REL = "vault/library"
-FIGURES = VAULT / "figures"
 FIGURES_REL = "vault/figures"
 JOURNAL_REL = "vault/library/journal/events.tsv"
 HOST_DIR = Path(__file__).resolve().parent / "host"
@@ -45,6 +41,30 @@ SUFFIX_BASE = len(ALPHABET)
 SUFFIX_MAX = SUFFIX_BASE**4 - 1
 SUFFIX_WINDOW = 4096
 
+# Imported code is immutable for a test process; workspace data is always read fresh.
+# Keying by source content lets identical tool code serve many temporary roots while an
+# edited executable still reloads. No config, manifest or record is cached here.
+_CODE_CACHE: dict[tuple[str, str], object] = {}
+
+
+def load_code_module(module_name: str, path: Path) -> object:
+    """Load Python code by content, independent of the workspace root it came from."""
+    resolved = Path(path).resolve()
+    digest = hashlib.sha256(resolved.read_bytes()).hexdigest()
+    key = (module_name, digest)
+    cached = _CODE_CACHE.get(key)
+    if cached is not None:
+        sys.modules[module_name] = cached
+        return cached
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    if spec is None or spec.loader is None:
+        raise UsageError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    _CODE_CACHE[key] = module
+    return module
+
 
 class WorkspaceError(Exception):
     exit_code = 2
@@ -62,11 +82,6 @@ class Refused(WorkspaceError):
     exit_code = 3
 
 
-def load_config() -> dict:
-    with (ROOT / "config.toml").open("rb") as handle:
-        return tomllib.load(handle)
-
-
 def root_command(config: dict) -> str:
     try:
         return config["repo"]["command"]
@@ -74,9 +89,8 @@ def root_command(config: dict) -> str:
         raise UsageError("config.toml: [repo].command is required") from exc
 
 
-def root_version() -> str:
-    """Return the template release tag stored at the repository root."""
-    path = ROOT / "VERSION"
+def root_version(path: Path) -> str:
+    """Return the release tag stored in the given root VERSION file."""
     if not path.exists():
         raise UsageError("VERSION is missing at the repository root")
     tag = path.read_text(encoding="utf-8").strip()
@@ -122,23 +136,17 @@ def tool_prefix(config: dict, tool: str) -> str:
     return prefix
 
 
-def host(config: dict | None = None) -> host_module.Host:
-    if config is None:
-        config = load_config()
-    return host_module.current_or_build(ROOT, config.get("host", {}))
-
-
 def now_stamp() -> str:
-    """The one writer: an RFC 3339 timestamp with the host's explicit offset."""
-    return host().clock.now_local()
+    """Plain wall-clock RFC 3339 form for standalone helpers and direct unit tests.
+
+    Workspace commands use ``ctx.now_stamp()`` so the host clock stays explicit.
+    """
+    return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def now_utc() -> datetime:
-    return host().clock.now_utc()
-
-
-def write_text_atomic(path: Path, text: str) -> None:
-    host().fs.write_text_atomic(path, text)
+    """Plain UTC clock for standalone ID helpers and direct unit tests."""
+    return datetime.now(timezone.utc)
 
 
 def _parse_value(value: str) -> object:
@@ -450,13 +458,21 @@ class IdAllocator:
         return new_id(prefix, length, self.entries, reserved=self.reserved)
 
 
-def new_id(prefix: str, length: int, entries: Path, reserved: set[str] | None = None) -> str:
+def new_id(
+    prefix: str,
+    length: int,
+    entries: Path,
+    reserved: set[str] | None = None,
+    *,
+    now: datetime | None = None,
+    randbelow=None,
+) -> str:
     if len(prefix) != length:
         raise UsageError(f"id: prefix {prefix!r} is not {length} characters")
     existing = ids_in(entries)
     pending = set(reserved or ())
     stamps = [stamp for value in existing | pending if (stamp := id_timestamp(value))]
-    stamp = now_utc().strftime("%Y%m%dT%H%M%SZ")
+    stamp = (now or now_utc()).strftime("%Y%m%dT%H%M%SZ")
     if stamps and stamp < max(stamps):
         stamp = max(stamps)
     used = [
@@ -469,7 +485,7 @@ def new_id(prefix: str, length: int, entries: Path, reserved: set[str] | None = 
     if low > SUFFIX_MAX:
         raise WorkspaceError("id: the four-character suffix space is exhausted for this second; retry in the next second")
     cap = min(low + SUFFIX_WINDOW - 1, SUFFIX_MAX)
-    value = low + secrets.randbelow(cap - low + 1)
+    value = low + (randbelow or secrets.randbelow)(cap - low + 1)
     candidate = f"{prefix}{stamp}{suffix_text(value)}"
     if candidate in existing or candidate in pending:
         raise WorkspaceError("id: allocated a duplicate candidate; retry")

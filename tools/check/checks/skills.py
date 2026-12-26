@@ -7,7 +7,6 @@ from pathlib import Path
 
 import lib
 
-SKILLS = lib.ROOT / ".agents" / "skills"
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 INLINE_CODE_RE = re.compile(r"`+[^`\n]*`+")
@@ -201,11 +200,12 @@ def _link_problems(skill_dir: Path, body: str, base: Path | None = None) -> list
     return problems
 
 
-def problems() -> list[str]:
-    if not SKILLS.exists():
+def problems(ctx) -> list[str]:
+    skills = ctx.root / ".agents" / "skills"
+    if not skills.exists():
         return []
     found: list[str] = []
-    for entry in sorted(SKILLS.iterdir()):
+    for entry in sorted(skills.iterdir()):
         if not entry.is_dir():
             found.append(f".agents/skills/{entry.name}: SKILL-2 files are not allowed at the skills root")
             continue

@@ -5,6 +5,8 @@ authority.
 
 | Word | What it means |
 |---|---|
+| **Kernel** | `tools/kernel.py`'s `Kernel(root)`: the root-bound process object that loads config, makes the host, discovers and validates tools, and dispatches one invocation. `tools/tools.py` is only the process entry that resolves the checkout root. |
+| **Context** | The per-invocation `Context` handed to every handler and `check`: it supplies `root`, `config`, `host`, the tool registry, `now_stamp()`, `now_utc()` and `new_id()`. Workspace/vault paths are derived from `ctx.root` at call time; no tool keeps root/host/config globals. |
 | **vault** | The reader-facing Obsidian vault at `vault/`: the real content directory holding `library/` and `figures/`. The tools write it directly and Obsidian opens it without an export, projection or rebuild step. The repository root is the agent workbench, not a vault; `vault/.obsidian/` and `vault/.trash/` are ignored local app state. |
 | **library** | The `vault/library/` area and the tool that owns it: entries, catalog and journal. One owner, one knowledge area. |
 | **search** | Read-only `library` capability: `python tools/tools.py library search <terms...>` scans `vault/library/entries/` on demand and returns candidate entries with section, file line, field, snippet and `why` — not a full body and not an answer. Lexical and deterministic; default `live` (verified + drafted, verified first on ties), terms AND unless `--any`, limit 5. State comes from the journal fold only; search does not compute the chapter material digest, so a verified hit may be `changed since verified`. No index, embedding, RAG, query log, answer store or state; not a tool, area or protocol. |

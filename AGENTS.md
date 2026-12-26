@@ -67,6 +67,12 @@ fail**, never a feeling.
   shared scope; if you cannot separate two writes, sequence them.
 - Use the host's clock and file ports through the owning commands; never hand-write timestamps or
   IDs or replace workspace files directly. Run checks through the owning tools.
+- Tools and checks receive one root-bound `ctx`: read workspace/vault paths from `ctx.root`, host
+  services from `ctx.host` and configuration from `ctx.config` at call time. Never add
+  module-level root, vault, host, config or record-cache globals; use `ctx.now_stamp()`,
+  `ctx.now_utc()`, `ctx.new_id(...)` and `ctx.host.fs`. `Path(__file__)` locates code and
+  code-owned assets only. Code may be cached by content; data is always read fresh. A figure
+  generator inside `vault/figures/<ID>/` owns its own `HERE`; it is content, not tool runtime.
 - Commit only when the request calls for it. Run `check` again after the final change; run pytest
   when behavior changed.
 
@@ -138,11 +144,17 @@ Always run:
 python tools/tools.py check
 ```
 
-When code or tests changed, also run:
+When code or tests changed, also run the affected targets or the full parallel suite:
 
 ```text
-python -B -m pytest
+python -B -m pytest -q -n 8
 ```
+
+The full suite is required for shared runtime/harness changes (`tools/kernel.py`, `tools/lib.py`,
+`tools/host/`, `tests/support.py`, `tests/conftest.py`, `pytest.ini`), local code/test conflicts
+or edits, and before a release. For a clean template update with only docs or vault data changed,
+`check` plus the affected owner checks/targeted tests are enough; CI always runs the full suite
+and coverage. See [tests/README.md](tests/README.md).
 
 `check` is the structural gate over the current tree; `library check` also prints readiness notes
 for drafts and `changed since verified` notes. `figures check` runs inside `check`; `figures build`

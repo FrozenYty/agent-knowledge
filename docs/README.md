@@ -16,6 +16,7 @@ where a topic lives; every owner document or reference owns its exact rule.
 | see what is still open | [roadmap.md](roadmap.md) |
 | understand why a past choice changed | [decisions/](decisions/) |
 | look up the current system | [reference/architecture.md](reference/architecture.md) |
+| understand the root/context runtime and the test layers | [ADR 0017](decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md), [tests/README.md](../tests/README.md) |
 | look up the tools, areas and owner documents | [reference/roles.md](reference/roles.md) |
 | look up the timestamp formats and their roles | [reference/time.md](reference/time.md) |
 | look up the ID format and ordering | [reference/ids.md](reference/ids.md) |

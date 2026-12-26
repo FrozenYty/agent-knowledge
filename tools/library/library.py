@@ -21,23 +21,35 @@ import library_protocol
 import library_search
 import library_views
 
-LIBRARY = lib.LIBRARY
 LIBRARY_REL = lib.LIBRARY_REL
-ENTRIES = LIBRARY / "entries"
-CATALOG = LIBRARY / "catalog"
-JOURNAL = LIBRARY / "journal"
-JOURNAL_EVENTS = JOURNAL / "events.tsv"
 JOURNAL_REL = lib.JOURNAL_REL
+FIGURES_REL = lib.FIGURES_REL
 CATALOG_REL = f"{LIBRARY_REL}/catalog"
-FIGURES = lib.FIGURES
-LOCK = lib.ROOT / "tmp" / "cache" / "library" / "library.lock"
-PROTOCOL = Path(__file__).resolve().parent / "protocol.toml"
-STM = Path(__file__).resolve().parent / "stm.md"
 TOPIC_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 REQUIRED = ("id", "title", "summary", "topics", "updated_at")
 ALLOWED = set(REQUIRED) | {"aliases"}
 FLAG_RE = re.compile(r"^--[a-z]+$")
 ID_RE = re.compile(r"^KNW(\d{8}T\d{6}Z)([0-9A-Z]{4})$")
+
+
+def _library_dir(ctx) -> Path:
+    return ctx.path("vault", "library")
+
+
+def _entries_dir(ctx) -> Path:
+    return ctx.path("vault", "library", "entries")
+
+
+def _catalog_dir(ctx) -> Path:
+    return ctx.path("vault", "library", "catalog")
+
+
+def _journal_events(ctx) -> Path:
+    return ctx.path("vault", "library", "journal", "events.tsv")
+
+
+def _lock_path(ctx) -> Path:
+    return ctx.path("tmp", "cache", "library", "library.lock")
 
 
 def _prefix(ctx) -> str:
@@ -63,7 +75,7 @@ def _valid_id(value: object) -> bool:
     return True
 
 
-def _chapter_digest(record: dict) -> str:
+def _chapter_digest(ctx, record: dict) -> str:
     """Digest the reader-visible chapter: Markdown body plus its figure package.
 
     Entries without a figure package or with an empty package keep the v0.2 body-only digest.
@@ -71,7 +83,7 @@ def _chapter_digest(record: dict) -> str:
     sources), so a changed image or source invalidates ``verified`` until re-verification.
     """
     base = lifecycle.body_digest(record["body"])
-    package = FIGURES / record["id"]
+    package = ctx.path("vault", "figures", record["id"])
     if not package.is_dir():
         return base
     files = sorted(
@@ -115,8 +127,8 @@ def _one_line(value: str, label: str) -> str:
     return value.strip()
 
 
-def _parse(path: Path) -> dict:
-    where = path.relative_to(lib.ROOT).as_posix()
+def _parse(ctx, path: Path) -> dict:
+    where = path.relative_to(ctx.root).as_posix()
     try:
         fields, body = lib.parse_markdown(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, lib.WorkspaceError) as exc:
@@ -175,14 +187,16 @@ def _parse(path: Path) -> dict:
     }
 
 
-def _records() -> tuple[list[dict], list[str]]:
-    if not LIBRARY.exists():
+def _records(ctx) -> tuple[list[dict], list[str]]:
+    library = _library_dir(ctx)
+    entries = _entries_dir(ctx)
+    if not library.exists():
         return [], [_problem(LIBRARY_REL, "LIB-1", "the library directory is missing")]
     records: list[dict] = []
     problems: list[str] = []
-    if not LIBRARY.is_dir():
+    if not library.is_dir():
         return [], [_problem(LIBRARY_REL, "LIB-1", "library must be a directory")]
-    for path in sorted(LIBRARY.iterdir()):
+    for path in sorted(library.iterdir()):
         if path.name in ("entries", "catalog", "journal"):
             if not path.is_dir():
                 problems.append(_problem(f"{LIBRARY_REL}/{path.name}", "LIB-1", "must be a directory"))
@@ -191,11 +205,11 @@ def _records() -> tuple[list[dict], list[str]]:
             problems.append(_problem(f"{LIBRARY_REL}/{path.name}", "LIB-1", "unknown directory in the library"))
         else:
             problems.append(_problem(f"{LIBRARY_REL}/{path.name}", "LIB-1", "stray file in the library root"))
-    if not ENTRIES.exists():
+    if not entries.exists():
         return records, problems
-    if not ENTRIES.is_dir():
+    if not entries.is_dir():
         return records, problems + [_problem(f"{LIBRARY_REL}/entries", "LIB-1", "entries must be a directory")]
-    for path in sorted(ENTRIES.iterdir()):
+    for path in sorted(entries.iterdir()):
         if path.is_dir():
             problems.append(_problem(f"{LIBRARY_REL}/entries/{path.name}", "LIB-1", "entries are flat; no subdirectories"))
             continue
@@ -203,7 +217,7 @@ def _records() -> tuple[list[dict], list[str]]:
             problems.append(_problem(f"{LIBRARY_REL}/entries/{path.name}", "LIB-1", "stray file in entries"))
             continue
         try:
-            records.append(_parse(path))
+            records.append(_parse(ctx, path))
         except lib.WorkspaceError as exc:
             message = str(exc)
             prefix = f"{LIBRARY_REL}/entries/{path.name}: "
@@ -217,18 +231,19 @@ def _journal_problems(prefixes: list[str]) -> list[str]:
     return [problem if problem.startswith(f"{LIBRARY_REL}/") else f"{JOURNAL_REL}: {problem}" for problem in prefixes]
 
 
-def _state_context(*, material: bool = True) -> tuple[list[dict], list[dict], dict[str, str], list[str]]:
+def _state_context(ctx, *, material: bool = True) -> tuple[list[dict], list[dict], dict[str, str], list[str]]:
     """Return enriched records, journal rows, state map and all structural problems.
 
     ``material=False`` skips the chapter material digest and figure reads; a read-only
     query that only needs the editorial state (list, search) must not touch figure bytes.
     """
-    records, problems = _records()
-    events, journal_problems = lifecycle.load_events(JOURNAL_EVENTS)
+    records, problems = _records(ctx)
+    entries = _entries_dir(ctx)
+    events, journal_problems = lifecycle.load_events(_journal_events(ctx))
     problems.extend(_journal_problems(journal_problems))
     states, replay_problems = lifecycle.replay(events)
     problems.extend(_journal_problems(replay_problems))
-    known_ids = {path.stem for path in ENTRIES.glob("*.md")} if ENTRIES.is_dir() else set()
+    known_ids = {path.stem for path in entries.glob("*.md")} if entries.is_dir() else set()
     for row in events:
         if row["id"] not in known_ids:
             problems.append(_problem(JOURNAL_REL, "JRN-1", f"event for unknown entry {row['id']}"))
@@ -242,7 +257,7 @@ def _state_context(*, material: bool = True) -> tuple[list[dict], list[dict], di
             item.update(state=state)
             enriched.append(item)
             continue
-        digest = _chapter_digest(record)
+        digest = _chapter_digest(ctx, record)
         verified_at = last["at"] if last and state == "verified" and last["event"] == "verify" else None
         changed = bool(state == "verified" and last and last["digest"] != digest)
         retired_digest_matches = True
@@ -263,30 +278,31 @@ def _state_context(*, material: bool = True) -> tuple[list[dict], list[dict], di
 
 def _refresh_views(ctx, records: list[dict]) -> None:
     command = lib.root_command(ctx.config)
-    expected = library_views.render_views(records, command)
-    CATALOG.mkdir(parents=True, exist_ok=True)
-    for path in sorted(CATALOG.rglob("*"), key=lambda item: len(item.parts), reverse=True):
-        relative = path.relative_to(CATALOG).as_posix()
+    expected = library_views.render_views(records, command, ctx.now_stamp())
+    catalog = _catalog_dir(ctx)
+    ctx.host.fs.mkdir(catalog)
+    for path in sorted(catalog.rglob("*"), key=lambda item: len(item.parts), reverse=True):
+        relative = path.relative_to(catalog).as_posix()
         if path.is_file():
             if relative not in expected:
-                path.unlink()
+                ctx.host.fs.remove(path, missing_ok=False)
         elif path.is_dir() and not any(path.iterdir()):
-            path.rmdir()
+            ctx.host.fs.remove(path, missing_ok=False)
     for relative, text in expected.items():
-        target = CATALOG / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        lib.write_text_atomic(target, text)
-    topics_dir = CATALOG / "topics"
+        target = catalog / relative
+        ctx.host.fs.mkdir(target.parent)
+        ctx.host.fs.write_text_atomic(target, text)
+    topics_dir = catalog / "topics"
     if topics_dir.exists():
         for path in sorted(topics_dir.iterdir()):
             if path.is_dir() and not any(path.iterdir()):
-                path.rmdir()
+                ctx.host.fs.remove(path, missing_ok=False)
         if not any(topics_dir.iterdir()):
-            topics_dir.rmdir()
+            ctx.host.fs.remove(topics_dir, missing_ok=False)
 
 
 def _refresh(ctx) -> list[dict]:
-    records, _events, _states, problems = _state_context()
+    records, _events, _states, problems = _state_context(ctx)
     if problems:
         raise lib.WorkspaceError(problems[0])
     _refresh_views(ctx, records)
@@ -297,21 +313,22 @@ def _compare_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if not line.startswith("Generated by `")]
 
 
-def _check_views(records: list[dict], command: str) -> list[str]:
+def _check_views(ctx, records: list[dict], command: str) -> list[str]:
     problems: list[str] = []
-    expected = library_views.render_views(records, command)
+    expected = library_views.render_views(records, command, ctx.now_stamp())
+    catalog = _catalog_dir(ctx)
     existing: dict[str, Path] = {}
-    if CATALOG.is_dir():
-        for path in CATALOG.rglob("*.md"):
-            existing[path.relative_to(CATALOG).as_posix()] = path
-        for path in CATALOG.rglob("*"):
+    if catalog.is_dir():
+        for path in catalog.rglob("*.md"):
+            existing[path.relative_to(catalog).as_posix()] = path
+        for path in catalog.rglob("*"):
             if path.is_file() and path.suffix != ".md":
-                problems.append(_problem(f"{CATALOG_REL}/{path.relative_to(CATALOG).as_posix()}", "VIEW-4", "catalog contains a non-Markdown file"))
+                problems.append(_problem(f"{CATALOG_REL}/{path.relative_to(catalog).as_posix()}", "VIEW-4", "catalog contains a non-Markdown file"))
         for relative, path in sorted(existing.items()):
             if relative not in expected:
                 problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-3", "orphan generated view"))
                 continue
-            actual = path.read_text(encoding="utf-8", errors="replace")
+            actual = ctx.host.fs.read_text(path)
             if _compare_lines(actual) != _compare_lines(expected[relative]):
                 problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-2", "stale generated view; run library index"))
     for relative in expected:
@@ -320,16 +337,18 @@ def _check_views(records: list[dict], command: str) -> list[str]:
     return problems
 
 
-def _contract_or_problem() -> tuple[dict | None, list[str]]:
+def _contract_or_problem(ctx) -> tuple[dict | None, list[str]]:
     try:
-        return library_chapter.load_contract(), []
+        return library_chapter.load_contract(root=ctx.root), []
     except lib.WorkspaceError as exc:
         return None, [_problem("tools/library/chapter.toml", "CH-1", str(exc))]
 
 
-def _chapter_problems(record: dict, contract: dict) -> list[str]:
-    messages = library_chapter.readiness_problems(record["body"], contract, record["path"])
-    return [_problem(record["path"].relative_to(lib.ROOT).as_posix(), "CH-2", message) for message in messages]
+def _chapter_problems(ctx, record: dict, contract: dict) -> list[str]:
+    messages = library_chapter.readiness_problems(
+        record["body"], contract, record["path"], root=ctx.root
+    )
+    return [_problem(record["path"].relative_to(ctx.root).as_posix(), "CH-2", message) for message in messages]
 
 
 def _figure_problems(ctx, record_id: str) -> list[str]:
@@ -337,59 +356,61 @@ def _figure_problems(ctx, record_id: str) -> list[str]:
     tool = ctx.tools.get("figures")
     checker = getattr(tool.module, "check_record", None) if tool is not None else None
     if checker is None:
-        return [_problem(lib.FIGURES_REL, "FIG-1", "figures checker is unavailable; verify cannot be recorded")]
+        return [_problem(FIGURES_REL, "FIG-1", "figures checker is unavailable; verify cannot be recorded")]
     return checker(ctx, record_id)
 
 
-def _protocol_problems() -> list[str]:
-    return library_protocol.check(PROTOCOL, STM)
+def _protocol_problems(ctx) -> list[str]:
+    return library_protocol.check(root=ctx.root)
 
 
 def check(ctx) -> list[str]:
     """Aggregate check: problems only. Draft readiness gaps are notes for library check."""
-    records, _events, _states, problems = _state_context()
+    records, _events, _states, problems = _state_context(ctx)
     data_problems = list(problems)
     command = lib.root_command(ctx.config)
-    contract, contract_problems = _contract_or_problem()
+    contract, contract_problems = _contract_or_problem(ctx)
     problems.extend(contract_problems)
-    problems.extend(_protocol_problems())
+    problems.extend(_protocol_problems(ctx))
     if contract is not None:
         for record in records:
             if record["state"] == "verified":
-                problems.extend(_chapter_problems(record, contract))
+                problems.extend(_chapter_problems(ctx, record, contract))
     for record in records:
         if record["state"] != "retired":
             continue
-        where = record["path"].relative_to(lib.ROOT).as_posix()
+        where = record["path"].relative_to(ctx.root).as_posix()
         if not record["retired_digest_matches"]:
             problems.append(_problem(where, "JRN-3", "retired chapter material no longer matches the recorded digest"))
         if not record["retired_reason_valid"]:
             problems.append(_problem(where, "JRN-3", "retired event has no valid reason code"))
     if not data_problems:
-        problems.extend(_check_views(records, command))
+        problems.extend(_check_views(ctx, records, command))
     seen: set[str] = set()
     for record in records:
         if record["id"] in seen:
-            problems.append(_problem(record["path"].relative_to(lib.ROOT).as_posix(), "LIB-2", "duplicate ID"))
+            problems.append(_problem(record["path"].relative_to(ctx.root).as_posix(), "LIB-2", "duplicate ID"))
         seen.add(record["id"])
     return problems
 
 
 def _notes(ctx) -> list[str]:
     """Draft readiness gaps and verified digest drift; not failures by themselves."""
-    records, _events, _states, problems = _state_context()
+    records, _events, _states, problems = _state_context(ctx)
     if problems:
         return []
-    contract, contract_problems = _contract_or_problem()
+    contract, contract_problems = _contract_or_problem(ctx)
     if contract is None:
         return []
     command = lib.root_command(ctx.config)
-    catalog_fresh = not _check_views(records, command)
+    catalog_fresh = not _check_views(ctx, records, command)
     notes: list[str] = []
     for record in records:
-        where = record["path"].relative_to(lib.ROOT).as_posix()
+        where = record["path"].relative_to(ctx.root).as_posix()
         if record["state"] == "drafted":
-            for message in library_chapter.readiness_problems(record["body"], contract, record["path"]):
+            for message in library_chapter.readiness_problems(
+                record["body"], contract, record["path"], root=ctx.root
+            ):
                 notes.append(_problem(where, "CH-2", message))
         elif record["state"] == "verified" and record["changed_since_verified"] and catalog_fresh:
             notes.append(_problem(where, "JRN-3", "changed since verified"))
@@ -398,7 +419,7 @@ def _notes(ctx) -> list[str]:
 
 def _locked(ctx, action):
     try:
-        with ctx.host.lock.exclusive(LOCK, timeout=5.0):
+        with ctx.host.lock.exclusive(_lock_path(ctx), timeout=5.0):
             return action()
     except lib.HostUnavailable as exc:
         raise lib.WorkspaceError(f"library: {exc}") from exc
@@ -483,14 +504,16 @@ def cmd_new(ctx, argv: list[str]) -> int:
     prefix = _prefix(ctx)
 
     def run() -> int:
-        if LIBRARY.exists():
-            _existing, _events, _states, state_problems = _state_context()
+        library = _library_dir(ctx)
+        entries = _entries_dir(ctx)
+        if library.exists():
+            _existing, _events, _states, state_problems = _state_context(ctx)
             if state_problems:
                 raise lib.WorkspaceError(state_problems[0])
-        LIBRARY.mkdir(parents=True, exist_ok=True)
-        ENTRIES.mkdir(parents=True, exist_ok=True)
-        record_id = lib.new_id(prefix, len(prefix), ENTRIES)
-        now = lib.now_stamp()
+        ctx.host.fs.mkdir(library)
+        ctx.host.fs.mkdir(entries)
+        record_id = ctx.new_id(prefix, len(prefix), entries)
+        now = ctx.now_stamp()
         fields = {
             "id": record_id,
             "title": values["title"],
@@ -500,12 +523,12 @@ def cmd_new(ctx, argv: list[str]) -> int:
             "updated_at": now,
         }
         body = f"# {values['title']}\n"
-        new_path = ENTRIES / f"{record_id}.md"
-        lib.write_text_atomic(new_path, lib.render_markdown(fields, body))
+        new_path = entries / f"{record_id}.md"
+        ctx.host.fs.write_text_atomic(new_path, lib.render_markdown(fields, body))
         try:
             _refresh(ctx)
         except Exception:
-            new_path.unlink(missing_ok=True)
+            ctx.host.fs.remove(new_path)
             raise
         print(record_id)
         return 0
@@ -513,10 +536,10 @@ def cmd_new(ctx, argv: list[str]) -> int:
     return _locked(ctx, run)
 
 
-def _find(record_id: str) -> Path:
+def _find(ctx, record_id: str) -> Path:
     if not _valid_id(record_id):
         raise lib.UsageError(f"library: {record_id!r} is not a knowledge entry ID")
-    path = ENTRIES / f"{record_id}.md"
+    path = _entries_dir(ctx) / f"{record_id}.md"
     if not path.exists():
         raise lib.UsageError(f"library: no knowledge entry {record_id}")
     return path
@@ -529,13 +552,13 @@ def cmd_touch(ctx, argv: list[str]) -> int:
     _prefix(ctx)
 
     def run() -> int:
-        path = _find(record_id)
-        _existing, _events, _states, state_problems = _state_context()
+        path = _find(ctx, record_id)
+        _existing, _events, _states, state_problems = _state_context(ctx)
         if state_problems:
             raise lib.WorkspaceError(state_problems[0])
         fields, body = lib.parse_markdown(path.read_text(encoding="utf-8"))
-        fields["updated_at"] = lib.now_stamp()
-        lib.write_text_atomic(path, lib.render_markdown(fields, body))
+        fields["updated_at"] = ctx.now_stamp()
+        ctx.host.fs.write_text_atomic(path, lib.render_markdown(fields, body))
         _refresh(ctx)
         print(f"library: touched {record_id}")
         return 0
@@ -565,18 +588,18 @@ def cmd_verify(ctx, argv: list[str]) -> int:
         raise lib.UsageError("library verify: " + "; ".join(note_problems))
 
     def run() -> int:
-        path = _find(record_id)
-        records, events, states, problems = _state_context()
+        path = _find(ctx, record_id)
+        records, events, states, problems = _state_context(ctx)
         if problems:
             raise lib.WorkspaceError(problems[0])
         state = states.get(record_id, "drafted")
         if state == "retired":
             raise lib.Refused(f"library: {record_id} is retired; restore it before verify")
         record = next(item for item in records if item["id"] == record_id)
-        contract, contract_problems = _contract_or_problem()
+        contract, contract_problems = _contract_or_problem(ctx)
         if contract is None:
             raise lib.WorkspaceError(contract_problems[0])
-        readiness = _chapter_problems(record, contract)
+        readiness = _chapter_problems(ctx, record, contract)
         if readiness:
             for item in readiness:
                 print(item)
@@ -588,11 +611,12 @@ def cmd_verify(ctx, argv: list[str]) -> int:
                 print(item)
             print(f"library verify: {len(figure_problems)} figure problem(s); state unchanged")
             return 1
-        at = lifecycle.now_clamped(events, record_id)
-        digest = _chapter_digest(record)
+        at = lifecycle.now_clamped(events, record_id, now=ctx.now_stamp)
+        digest = _chapter_digest(ctx, record)
         lifecycle.append_event(
-            JOURNAL_EVENTS,
+            _journal_events(ctx),
             lifecycle.row_for(record_id, "verify", at, digest, by, note),
+            fs=ctx.host.fs,
         )
         _refresh(ctx)
         print(f"library: verified {record_id}")
@@ -618,17 +642,18 @@ def cmd_revise(ctx, argv: list[str]) -> int:
     _prefix(ctx)
 
     def run() -> int:
-        _find(record_id)
-        _records_now, events, states, problems = _state_context()
+        _find(ctx, record_id)
+        _records_now, events, states, problems = _state_context(ctx)
         if problems:
             raise lib.WorkspaceError(problems[0])
         state = states.get(record_id, "drafted")
         if state != "verified":
             raise lib.Refused(f"library: revise is only allowed from verified; {record_id} is {state}")
-        at = lifecycle.now_clamped(events, record_id)
+        at = lifecycle.now_clamped(events, record_id, now=ctx.now_stamp)
         lifecycle.append_event(
-            JOURNAL_EVENTS,
+            _journal_events(ctx),
             lifecycle.row_for(record_id, "revise", at, "-", by, f"reason={reason}"),
+            fs=ctx.host.fs,
         )
         _refresh(ctx)
         print(f"library: revised {record_id} → drafted")
@@ -652,8 +677,8 @@ def cmd_retire(ctx, argv: list[str]) -> int:
     _prefix(ctx)
 
     def run() -> int:
-        _find(record_id)
-        records, events, states, problems = _state_context()
+        _find(ctx, record_id)
+        records, events, states, problems = _state_context(ctx)
         if problems:
             raise lib.WorkspaceError(problems[0])
         state = states.get(record_id, "drafted")
@@ -661,11 +686,12 @@ def cmd_retire(ctx, argv: list[str]) -> int:
             print(f"library: {record_id} is already retired; no event appended")
             return 0
         record = next(item for item in records if item["id"] == record_id)
-        at = lifecycle.now_clamped(events, record_id)
-        digest = _chapter_digest(record)
+        at = lifecycle.now_clamped(events, record_id, now=ctx.now_stamp)
+        digest = _chapter_digest(ctx, record)
         lifecycle.append_event(
-            JOURNAL_EVENTS,
+            _journal_events(ctx),
             lifecycle.row_for(record_id, "retire", at, digest, by, f"reason={reason}; note={note}"),
+            fs=ctx.host.fs,
         )
         _refresh(ctx)
         print(f"library: retired {record_id} ({reason})")
@@ -684,17 +710,18 @@ def cmd_restore(ctx, argv: list[str]) -> int:
     _prefix(ctx)
 
     def run() -> int:
-        _find(record_id)
-        _records_now, events, states, problems = _state_context()
+        _find(ctx, record_id)
+        _records_now, events, states, problems = _state_context(ctx)
         if problems:
             raise lib.WorkspaceError(problems[0])
         state = states.get(record_id, "drafted")
         if state != "retired":
             raise lib.Refused(f"library: restore is only allowed from retired; {record_id} is {state}")
-        at = lifecycle.now_clamped(events, record_id)
+        at = lifecycle.now_clamped(events, record_id, now=ctx.now_stamp)
         lifecycle.append_event(
-            JOURNAL_EVENTS,
+            _journal_events(ctx),
             lifecycle.row_for(record_id, "restore", at, "-", by, note),
+            fs=ctx.host.fs,
         )
         _refresh(ctx)
         print(f"library: restored {record_id} → drafted")
@@ -724,7 +751,7 @@ def cmd_list(ctx, argv: list[str]) -> int:
             raise lib.UsageError("library list: use no arguments or --state drafted|verified|retired")
     else:
         wanted = None
-    records, _events, _states, problems = _state_context(material=False)
+    records, _events, _states, problems = _state_context(ctx, material=False)
     for problem in problems:
         print(problem, file=sys.stderr)
     for record in sorted(records, key=lambda item: (item["title"].casefold(), item["id"])):
@@ -796,7 +823,7 @@ def _search_args(argv: list[str]) -> tuple[list[str], str, str | None, int, bool
 
 def cmd_search(ctx, argv: list[str]) -> int:
     terms, state, topic, limit, any_term, as_json = _search_args(argv)
-    records, _events, _states, problems = _state_context(material=False)
+    records, _events, _states, problems = _state_context(ctx, material=False)
     if problems:
         for problem in problems:
             print(problem, file=sys.stderr)
@@ -805,6 +832,7 @@ def cmd_search(ctx, argv: list[str]) -> int:
     payload = library_search.search(
         records,
         terms,
+        root=ctx.root,
         state=state,
         topic=topic,
         limit=limit,

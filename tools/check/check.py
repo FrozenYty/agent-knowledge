@@ -18,11 +18,11 @@ def run(ctx, argv: list[str]) -> int:
     if argv:
         raise lib.UsageError("check: takes no arguments")
     problems = list(ctx.check_all())
-    problems.extend(architecture.problems())
-    problems.extend(docs.problems())
-    problems.extend(cache.problems())
-    problems.extend(links.problems())
-    problems.extend(skills.problems())
+    problems.extend(architecture.problems(ctx))
+    problems.extend(docs.problems(ctx))
+    problems.extend(cache.problems(ctx))
+    problems.extend(links.problems(ctx))
+    problems.extend(skills.problems(ctx))
     for problem in problems:
         print(problem)
     if problems:

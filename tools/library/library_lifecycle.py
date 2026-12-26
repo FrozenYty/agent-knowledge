@@ -139,7 +139,7 @@ def format_events(rows: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def append_event(path, row: dict) -> None:
+def append_event(path, row: dict, *, fs=None) -> None:
     """Append one validated event; the caller holds the library lock."""
     rows, problems = load_events(path)
     if problems:
@@ -155,7 +155,13 @@ def append_event(path, row: dict) -> None:
     _states, replay_problems = replay(rows + [candidate])
     if replay_problems:
         raise lib.Refused("library: " + "; ".join(replay_problems))
-    path.parent.mkdir(parents=True, exist_ok=True)
+    if fs is None:
+        # Direct helper use outside a Context (the unit lifecycle tests): the same
+        # stdlib-only file port the host serves, rooted at the journal's directory.
+        from host_core import FileSystem
+
+        fs = FileSystem(path.parent)
+    fs.mkdir(path.parent)
     # Preserve every existing raw row exactly; only append the new line.
     protocol = ("id", "event", "at", "digest", "by", "note")
     line = "\t".join(clean[key] for key in protocol)
@@ -166,16 +172,17 @@ def append_event(path, row: dict) -> None:
         raw = JOURNAL_HEADER + "\n"
     if not raw.endswith("\n"):
         raw += "\n"
-    lib.write_text_atomic(path, raw + line + "\n")
+    fs.write_text_atomic(path, raw + line + "\n")
 
 
-def now_clamped(rows: list[dict], record_id: str) -> str:
+def now_clamped(rows: list[dict], record_id: str, *, now=None) -> str:
     """Return a timestamp that does not move backwards for this record."""
-    now = lib.now_stamp()
+    clock = now if now is not None else lib.now_stamp
+    stamp = clock()
     previous = [row["at"] for row in rows if row["id"] == record_id]
-    if previous and lib.parse_stamp(now) < lib.parse_stamp(previous[-1]):
+    if previous and lib.parse_stamp(stamp) < lib.parse_stamp(previous[-1]):
         return previous[-1]
-    return now
+    return stamp
 
 
 def _last_by_id(rows: list[dict]) -> dict[str, dict]:

@@ -56,12 +56,11 @@ def test_drawio_lookup_order_config_env_path(tmp_path, monkeypatch):
     assert found["available"] is True
     assert found["executable"] == str(fake)
 
-    monkeypatch.setattr(drawio, "ROOT", tmp_path)
     (tmp_path / "config.toml").write_text(
         '[tools.figures]\ndrawio = "' + str(fake).replace("\\", "\\\\") + '"\n',
         encoding="utf-8",
     )
-    found = drawio.lookup()
+    found = drawio.lookup(root=tmp_path)
     assert found["source"] == "config"
     assert found["executable"] == str(fake)
 
@@ -77,7 +76,7 @@ def test_drawio_xml_failure_does_not_publish_new_outputs(tmp_path, monkeypatch):
     stem = tmp_path / "diagram"
     (tmp_path / "diagram.png").write_bytes(b"old-png")
     (tmp_path / "diagram.svg").write_text("old-svg", encoding="utf-8")
-    monkeypatch.setattr(drawio, "executable", lambda: "fake-drawio")
+    monkeypatch.setattr(drawio, "executable", lambda root=None: "fake-drawio")
 
     def fake_run(exe, args, layout, source_path, output):
         if args is drawio.XML_ARGS:
