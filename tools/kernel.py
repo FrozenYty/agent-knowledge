@@ -28,6 +28,7 @@ class Command:
     params: list[dict] = field(default_factory=list)
     mutates: bool = False
     startup_order: int | None = None
+    finish_order: int | None = None
     handler: Callable | None = None
 
 
@@ -57,6 +58,7 @@ KERNEL_STARTUP_STEPS = (
         owner="tools/README.md#start",
     ),
 )
+KERNEL_FINISH_STEPS: tuple[StartupStep, ...] = ()
 
 
 class Context:
@@ -113,22 +115,33 @@ def _command_label(path: tuple[str, ...]) -> str:
     return " ".join(path) or "(root)"
 
 
-def _startup_order(raw: dict, where: str, path: tuple[str, ...]) -> int | None:
-    if "startup_order" not in raw:
+def _phase_order(
+    raw: dict,
+    where: str,
+    path: tuple[str, ...],
+    *,
+    field: str,
+    allow_mutation: bool,
+) -> int | None:
+    if field not in raw:
         return None
-    value = raw["startup_order"]
+    value = raw[field]
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise lib.UsageError(f"{where}: startup_order must be a positive integer")
+        raise lib.UsageError(f"{where}: {field} must be a positive integer")
     params = raw.get("params", [])
     if isinstance(params, list) and any(
         isinstance(param, dict) and param.get("required") for param in params
     ):
         raise lib.UsageError(
-            f"{where}: startup command {_command_label(path)} must not have required params"
+            f"{where}: {field} command {_command_label(path)} must not have required params"
         )
     if bool(raw.get("requires_session", False)):
         raise lib.UsageError(
-            f"{where}: startup command {_command_label(path)} must not require a session"
+            f"{where}: {field} command {_command_label(path)} must not require a session"
+        )
+    if not allow_mutation and bool(raw.get("mutates", False)):
+        raise lib.UsageError(
+            f"{where}: {field} command {_command_label(path)} must not mutate"
         )
     return value
 
@@ -138,7 +151,7 @@ def _command_from(
     handler: Callable,
     where: str,
     *,
-    allow_startup_order: bool = True,
+    allow_phase_orders: bool = True,
 ) -> Command:
     path = tuple(raw.get("path", []))
     summary = raw.get("summary", "")
@@ -164,15 +177,41 @@ def _command_from(
         unknown = sorted(set(param) - {"name", "kind", "required"})
         if unknown:
             raise lib.UsageError(f"{where}: param {name!r} has unknown field(s) {unknown}")
-    if "startup_order" in raw and not allow_startup_order:
-        raise lib.UsageError(f"{where}: startup_order is only allowed on manifest commands")
-    startup_order = _startup_order(raw, where, path) if allow_startup_order else None
+    if not allow_phase_orders:
+        for field in ("startup_order", "finish_order"):
+            if field in raw:
+                raise lib.UsageError(
+                    f"{where}: {field} is only allowed on manifest commands"
+                )
+    startup_order = (
+        _phase_order(
+            raw,
+            where,
+            path,
+            field="startup_order",
+            allow_mutation=True,
+        )
+        if allow_phase_orders
+        else None
+    )
+    finish_order = (
+        _phase_order(
+            raw,
+            where,
+            path,
+            field="finish_order",
+            allow_mutation=False,
+        )
+        if allow_phase_orders
+        else None
+    )
     return Command(
         path=path,
         summary=summary,
         params=params,
         mutates=bool(raw.get("mutates", False)),
         startup_order=startup_order,
+        finish_order=finish_order,
         handler=handler,
     )
 
@@ -203,6 +242,9 @@ class Kernel:
         base_orders: dict[int, str] = {}
         startup_orders: dict[int, str] = {
             step.order: f"kernel {_command_label(step.command)}" for step in KERNEL_STARTUP_STEPS
+        }
+        finish_orders: dict[int, str] = {
+            step.order: f"kernel {_command_label(step.command)}" for step in KERNEL_FINISH_STEPS
         }
         for manifest_path in sorted((self.root / "tools").glob("*/tool.toml")):
             with manifest_path.open("rb") as handle:
@@ -237,15 +279,20 @@ class Kernel:
                 if path in seen_paths:
                     raise lib.UsageError(f"{where}: duplicate command {_command_label(path)}")
                 seen_paths.add(path)
-                startup_order = _startup_order(raw, where, path)
-                if startup_order is None:
-                    continue
-                if startup_order in startup_orders:
-                    raise lib.UsageError(
-                        f"{where}: startup_order {startup_order} is already used by "
-                        f"{startup_orders[startup_order]}"
+                for field, orders, allow_mutation in (
+                    ("startup_order", startup_orders, True),
+                    ("finish_order", finish_orders, False),
+                ):
+                    value = _phase_order(
+                        raw, where, path, field=field, allow_mutation=allow_mutation
                     )
-                startup_orders[startup_order] = f"{where} {_command_label(path)}"
+                    if value is None:
+                        continue
+                    if value in orders:
+                        raise lib.UsageError(
+                            f"{where}: {field} {value} is already used by {orders[value]}"
+                        )
+                    orders[value] = f"{where} {_command_label(path)}"
             entry_name = data.get("entry")
             if not entry_name:
                 raise lib.UsageError(f"{where}: entry is required")
@@ -272,7 +319,7 @@ class Kernel:
                     if handler is None:
                         raise lib.UsageError(f"{where}: dynamic command {' '.join(path)} has no handler")
                     commands[path] = _command_from(
-                        raw, handler, where, allow_startup_order=False
+                        raw, handler, where, allow_phase_orders=False
                     )
             if not commands:
                 raise lib.UsageError(f"{where}: a tool needs at least one command")
@@ -310,6 +357,38 @@ class Kernel:
     def print_startup(self, ctx: Context, tools: dict[str, Tool]) -> None:
         print("startup — run these steps in ascending order")
         for step in self.startup_steps(ctx, tools):
+            print("")
+            print(f" {step['order']:>3}  python tools/tools.py {' '.join(step['command'])}")
+            print(f"      {step['summary']}")
+            print(f"      owner: {step['owner']}")
+
+    def finish_steps(self, ctx: Context, tools: dict[str, Tool]) -> list[dict]:
+        steps = [
+            {
+                "order": step.order,
+                "command": list(step.command),
+                "summary": step.summary,
+                "owner": step.owner,
+            }
+            for step in KERNEL_FINISH_STEPS
+        ]
+        for name, tool in tools.items():
+            for path, command in tool.commands.items():
+                if command.finish_order is None:
+                    continue
+                steps.append(
+                    {
+                        "order": command.finish_order,
+                        "command": [name, *path],
+                        "summary": command.summary,
+                        "owner": f"tools/{name}/README.md#finish",
+                    }
+                )
+        return sorted(steps, key=lambda step: step["order"])
+
+    def print_finish(self, ctx: Context, tools: dict[str, Tool]) -> None:
+        print("finish — run these steps in ascending order")
+        for step in self.finish_steps(ctx, tools):
             print("")
             print(f" {step['order']:>3}  python tools/tools.py {' '.join(step['command'])}")
             print(f"      {step['summary']}")
@@ -375,6 +454,11 @@ class Kernel:
                 if len(argv) > 1:
                     raise lib.UsageError("startup: takes no arguments")
                 self.print_startup(ctx, tools)
+                return 0
+            if argv[0] == "finish":
+                if len(argv) > 1:
+                    raise lib.UsageError("finish: takes no arguments")
+                self.print_finish(ctx, tools)
                 return 0
             tool_name = argv[0]
             if tool_name not in tools:

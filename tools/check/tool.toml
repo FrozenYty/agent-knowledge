@@ -10,3 +10,4 @@ path = []
 summary = "Run every check."
 mutates = false
 startup_order = 30
+finish_order = 10
