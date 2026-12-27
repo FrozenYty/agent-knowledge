@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import importlib.util
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -65,6 +66,8 @@ def test_figures_build_check_and_reference_contract(workspace):
     _builder(workspace, record_id)
     built = run_ws(workspace, "figures", "build", record_id)
     assert built.ok, built.stdout + built.stderr
+    assert built.stdout == f"figures: built {record_id}\nfigures build: 1 package(s) ok\n"
+    assert built.stderr == ""
     assert (workspace / "vault" / "figures" / record_id / "sample.png").is_file()
     assert run_ws(workspace, "figures", "check").ok
     listed = run_ws(workspace, "figures", "list")
@@ -225,6 +228,8 @@ def test_figures_new_scaffolds_live_entry(workspace):
     record_id = _new(workspace)
     created = run_ws(workspace, "figures", "new", record_id)
     assert created.ok, created.stdout + created.stderr
+    assert created.stdout == f"figures: created vault/figures/{record_id}/figures.py\n"
+    assert created.stderr == ""
     script = workspace / "vault" / "figures" / record_id / "figures.py"
     assert script.is_file()
     assert "figure_style" in script.read_text(encoding="utf-8")
@@ -249,6 +254,66 @@ def test_template_generator_builds_when_matplotlib_and_cjk_font_are_available(wo
     package = workspace / "vault" / "figures" / record_id
     assert (package / "figure-name.png").is_file()
     assert (package / "figure-name.svg").is_file()
+
+
+def test_figures_build_reports_missing_generator_on_stderr(workspace):
+    record_id = _new(workspace)
+    empty = run_ws(workspace, "figures", "build")
+    assert empty.returncode == 0
+    assert empty.stdout == "figures: no packages\n"
+    assert empty.stderr == ""
+
+    package = workspace / "vault" / "figures" / record_id
+    package.mkdir(parents=True)
+    failed = run_ws(workspace, "figures", "build")
+    assert failed.returncode == 1
+    assert failed.stdout == "figures build: 1 package(s) failed\n"
+    assert failed.stderr == f"figures build: {record_id} (figures.py is missing)\n"
+
+
+@pytest.mark.parametrize(
+    ("script_body", "exit_code", "detail"),
+    [
+        (
+            "import sys\nprint('generator detail: bad input', file=sys.stderr)\nraise SystemExit(3)\n",
+            3,
+            "generator detail: bad input\n",
+        ),
+        ("print('stdout detail only')\nraise SystemExit(2)\n", 2, "stdout detail only\n"),
+        ("raise SystemExit(7)\n", 7, ""),
+    ],
+)
+def test_figures_build_failure_event_and_raw_detail(workspace, script_body, exit_code, detail):
+    record_id = _new(workspace)
+    package = workspace / "vault" / "figures" / record_id
+    package.mkdir(parents=True)
+    (package / "figures.py").write_text(script_body, encoding="utf-8")
+
+    failed = run_ws(workspace, "figures", "build", record_id)
+    assert failed.returncode == 1
+    assert failed.stdout == "figures build: 1 package(s) failed\n"
+    assert failed.stderr == f"figures build: {record_id} (build failed, exit {exit_code})\n{detail}"
+
+
+def test_figures_build_timeout_event_line(workspace, monkeypatch):
+    record_id = _new(workspace)
+    package = workspace / "vault" / "figures" / record_id
+    package.mkdir(parents=True)
+    (package / "figures.py").write_text("print('never runs')\n", encoding="utf-8")
+    assert run_ws(workspace, "figures", "list").ok  # the kernel loads the figures tool module
+    figures_module = sys.modules["ws_tool_figures"]
+    seen: dict[str, object] = {}
+
+    def fake_run(args, **kwargs):
+        seen["timeout"] = kwargs.get("timeout")
+        raise subprocess.TimeoutExpired(cmd=args, timeout=kwargs.get("timeout", 0))
+
+    monkeypatch.setattr(figures_module.subprocess, "run", fake_run)
+    timed_out = run_ws(workspace, "figures", "build", record_id)
+    assert seen["timeout"] == 300
+    assert timed_out.returncode == 1
+    assert timed_out.stdout == "figures build: 1 package(s) failed\n"
+    assert timed_out.stderr == f"figures build: {record_id} (build timed out after 300s)\n"
 
 
 def test_library_requires_at_least_one_figure(workspace):

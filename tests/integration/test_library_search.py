@@ -18,12 +18,16 @@ def _new(workspace: Path, title: str, summary: str, topic: str, aliases: tuple[s
     assert result.ok, result.stderr
     record_id = result.stdout.strip()
     assert ID_RE.fullmatch(record_id), record_id
+    assert result.stdout == record_id + "\n"
+    assert result.stderr == ""
     return record_id
 
 
 def _verify(workspace: Path, record_id: str) -> None:
     result = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE)
     assert result.ok, result.stdout + result.stderr
+    assert result.stdout == f"library: verified {record_id}\n"
+    assert result.stderr == ""
 
 
 def _search(workspace: Path, *args: str):
@@ -178,12 +182,22 @@ def test_search_and_any_limit_and_no_matches(workspace):
     assert unknown_topic.ok, unknown_topic.stderr
     assert json.loads(unknown_topic.stdout)["count"] == 0
 
+    # Human hits keep the structured result view rather than an event line.
+    human = _search(workspace, "缓存")
+    assert human.ok, human.stderr
+    assert human.stderr == ""
+    human_lines = human.stdout.splitlines()
+    assert human_lines[0] == f"{first}  [drafted]  缓存章"
+    assert "  §2. 核心内容 — 缓存出现在这里。  (line " in human.stdout
+
     # No matches is a successful empty result, not an error.
     empty = _search(workspace, "不存在的检索词")
     assert empty.returncode == 0
-    assert empty.stdout.strip() == "no matches"
+    assert empty.stderr == ""
+    assert empty.stdout == "library search: no matches\n"
     empty_json = _search(workspace, "不存在的检索词", "--json")
     assert empty_json.returncode == 0
+    assert empty_json.stderr == ""
     assert json.loads(empty_json.stdout) == {"terms": ["不存在的检索词"], "state": "live", "count": 0, "results": []}
 
 
@@ -395,16 +409,29 @@ def test_search_default_limit_is_five_and_count_is_returned_entries(workspace):
 def test_search_empty_library(workspace):
     result = _search(workspace, "anything")
     assert result.returncode == 0
-    assert result.stdout.strip() == "no matches"
+    assert result.stderr == ""
+    assert result.stdout == "library search: no matches\n"
     payload = _search(workspace, "anything", "--json")
     assert payload.returncode == 0
+    assert payload.stderr == ""
     assert json.loads(payload.stdout)["count"] == 0
 
 
-def test_search_reports_malformed_library_with_nonzero_exit(workspace):
-    (workspace / "vault" / "library" / "entries").mkdir(parents=True, exist_ok=True)
-    bad = workspace / "vault" / "library" / "entries" / "KNW20261223T000000Z0000.md"
+def test_search_reports_library_problems_as_findings_on_stdout(workspace):
+    record_id = _new(workspace, "正常章", "正常检索样本。", "search-malformed")
+    library = workspace / "vault" / "library"
+    (library / "notes.txt").write_text("stray\n", encoding="utf-8")
+    bad = library / "entries" / "KNW20261223T000000Z0000.md"
     bad.write_text("---\nid: KNW20261223T000000Z0000\n---\n\n# 坏记录\n", encoding="utf-8")
-    result = _search(workspace, "坏")
-    assert result.returncode == 1
-    assert "library check" in result.stderr
+    expected = [
+        "vault/library/notes.txt: LIB-1 stray file in the library root",
+        "vault/library/entries/KNW20261223T000000Z0000.md: LIB-3 missing required field title",
+        "library search: 2 problem(s); run `python tools/tools.py library check`",
+    ]
+    for extra in ((), ("--json",)):
+        result = _search(workspace, "正常章", *extra)
+        assert result.returncode == 1
+        assert result.stderr == ""
+        assert result.stdout.splitlines() == expected
+        assert record_id not in result.stdout
+        assert "no matches" not in result.stdout

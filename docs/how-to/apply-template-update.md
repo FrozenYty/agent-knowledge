@@ -11,8 +11,13 @@ or touches knowledge entries, the journal, the catalog or figure packages. Read
   [tools/update/README.md](../../tools/update/README.md).
 - Run `python tools/tools.py update status`. It is read-only and tells you the local and latest
   release. Update releases may be pre-releases; the owner decides whether to take one.
-- If a Start-time `update notice` pointed here, `update status` is still the live source of
-  truth: the notice may be up to `notice_ttl_hours` old, or throttled by a failed attempt.
+- A Start-time `update notice` is a cached hint, not the live answer. A known update prints from
+  cache even after `notice_ttl_hours` until the local version changes; an up-to-date observation
+  may be refreshed at most that old. If it prints `update: check failed (...)` on stderr and
+  exits 2, the check did not complete — do not read it as up to date; continue with
+  `update status` for the live answer and raw details (stderr, exit 2) only when the owner asks
+  for details or requests this update procedure; a Start-time Agent does not run it
+  automatically.
 - If status says `up to date` or `local version is ahead`, there is nothing to download.
 - Have a clean or understood working tree. Do not start a merge over unrelated edits.
 - `update status`, `update notice` and `update download` require `git` on `PATH` and network
@@ -76,11 +81,32 @@ commented example from `to/config.toml` rather than the whole file. Since v0.3 t
 A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0.4 adds no
 `config.toml` setting of its own.
 
-The update notice adds five `[tools.update]` fields: the `notice` switch and the
-`notice_ttl_hours`, `notice_retry_minutes`, `notice_timeout_seconds` and `git_timeout_seconds`
-timings. Merge them into your existing `[tools.update]` table by hand (and keep your `source`);
-an older config without them still works with the code defaults. The template writes them
-explicitly.
+The update notice uses four `[tools.update]` fields: the `notice` switch and the
+`notice_ttl_hours`, `notice_timeout_seconds` and `git_timeout_seconds` timings. Merge them into
+your existing `[tools.update]` table by hand (and keep your `source`); an older config without
+them still works with the code defaults. The template writes them explicitly. v0.8.0 retires
+`notice_retry_minutes`; remove it if your local config still has it (it is ignored).
+
+## Migrate v0.7 to v0.8
+
+v0.8.0 is the tool output contract and update-notice reliability release. It changes CLI output
+and the notice cache, not knowledge records:
+
+1. **Merge the template-owned output strings and docs.** Event lines, check findings and
+   summaries, library action arrows, `library search` no-match output and the `figures build`
+   streams follow the [tool output contract](../reference/output-contract.md). No entry, journal
+   row, figure package, catalog view or record field changes; do not rewrite vault content.
+2. **Remove `notice_retry_minutes` from `[tools.update]` and keep the rest.** The notice now
+   caches only successful checks; a failed check writes nothing and retries on the next
+   invocation. An old config with the retired field still works (ignored); the template no
+   longer writes it. Keep `notice`, `notice_ttl_hours`, `notice_timeout_seconds` and
+   `git_timeout_seconds`, and your `source`.
+3. **Let the old notice cache go.** The v0.7.0 `tmp/cache/update/notice.toml` (schema 1) is
+   disposable and is ignored and refreshed on the next successful check. No cleanup is required;
+   `python tools/tools.py tmp cache clean update` removes it with the other update caches.
+4. **Check the new surfaces.** `python tools/tools.py --version` and `spec.version` keep the
+   `v`-prefixed tag (`knowledge v0.8.0`). A failed notice check now prints
+   `update: check failed (...)` on stderr and exits 2; it is not an "up to date" result.
 
 ## Migrate to the v0.5 vault layout
 
@@ -288,7 +314,7 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 8. Commit the merged result with the template version in the message:
 
    ```text
-   sync: agent-knowledge@vX.Y.Z — <change>
+   sync: agent-knowledge@v0.8.0 — <change>
    ```
 
    Do not add a remote or merge git histories. The template commit SHA is in `update.toml` if a

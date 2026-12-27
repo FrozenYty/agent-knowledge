@@ -41,6 +41,17 @@ def test_real_entry_version_does_not_load_tools(workspace):
     assert result.stdout.strip() == f"knowledge {version}"
 
 
+def test_unknown_tool_and_command_print_the_root_prefix_once(workspace):
+    tool = run_ws(workspace, "no-such-tool")
+    assert tool.returncode == 2
+    assert tool.stderr == (
+        "knowledge: unknown tool 'no-such-tool'; try `python tools/tools.py --help`\n"
+    )
+    command = run_ws(workspace, "host", "bogus")
+    assert command.returncode == 2
+    assert command.stderr == "knowledge: host: unknown command 'bogus'\n"
+
+
 def test_real_entry_runs_from_an_unrelated_working_directory(workspace, tmp_path):
     result = run_ws(workspace, "--help", real_cli=True, cwd=tmp_path)
 

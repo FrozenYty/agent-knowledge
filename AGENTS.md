@@ -29,10 +29,13 @@ fail**, never a feeling.
    query, not part of `check`. `update download` writes only `tmp/cache/update/`; merging is
    Agent-owned and `VERSION` changes last. Follow
    [apply a template update](docs/how-to/apply-template-update.md).
-7. Run `python tools/tools.py update notice` once at Start. It is a best-effort, cached
-   reminder that writes only `tmp/cache/update/notice.toml` and never affects `check`. If it
-   prints an update line, tell the owner and ask whether to inspect or apply it; do not
-   download or merge without the owner's decision.
+7. Run `python tools/tools.py update notice` once at Start. It is a cached reminder that
+   writes only `tmp/cache/update/notice.toml` and never affects `check`. If it prints an update
+   line on stdout, tell the owner and ask whether to inspect or apply it; do not download or
+   merge without the owner's decision. If it prints `update: check failed ...` on stderr and
+   exits 2, tell the owner that the update check failed; do not report the checkout as up to
+   date, and continue the task. Do not run `update status` automatically; the owner can ask for
+   details.
 
 ## Work
 
@@ -40,6 +43,13 @@ fail**, never a feeling.
   append-only editorial journal in `vault/library/journal/`, generated views in `vault/library/catalog/`;
   figure packages live in `vault/figures/`. Read the catalog, the journal fold and the current view
   before changing or relying on a record.
+- Follow the [tool output contract](docs/reference/output-contract.md): stdout is the answer,
+  stderr is why there is no answer; exit 1 is a negative verdict, exit 2 means the command could
+  not produce a result and exit 3 is a refusal. A `library search` miss prints `library search:
+  no matches` on stdout and exits 0; invalid library data is findings plus a summary on stdout
+  with exit 1. Report version surfaces with the `v`-prefixed release tag (`knowledge v0.8.0`).
+  When you change CLI output, update its exact-output test and owner README/example in the same
+  change.
 - **Find before writing or answering.** `python tools/tools.py library search <terms...>` is a
   read-only candidate scan, not an answer or proof of coverage. Follow the
   [search-workflow](.agents/skills/search-workflow/SKILL.md): prefer verified material, read full
@@ -172,4 +182,6 @@ A library answer is finished when `search-workflow`'s conditions hold. Design re
 [docs/explanation/philosophy.md](docs/explanation/philosophy.md),
 [tool-design.md](docs/explanation/tool-design.md) and
 [quality-model.md](docs/explanation/quality-model.md); the tool boundary is
-[tools/README.md](tools/README.md); each owner README owns its commands and refusals.
+[tools/README.md](tools/README.md); the output interface is the
+[tool output contract](docs/reference/output-contract.md); each owner README owns its commands
+and refusals.

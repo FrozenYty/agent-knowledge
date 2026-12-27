@@ -278,7 +278,7 @@ def cmd_build(ctx, argv: list[str]) -> int:
         for package in packages:
             generator = package / "figures.py"
             if not generator.is_file():
-                print(f"figures: {package.name}: figures.py is missing", file=sys.stderr)
+                print(f"figures build: {package.name} (figures.py is missing)", file=sys.stderr)
                 failed += 1
                 continue
             env = dict(os.environ)
@@ -296,12 +296,17 @@ def cmd_build(ctx, argv: list[str]) -> int:
                     timeout=300,
                 )
             except subprocess.TimeoutExpired:
-                print(f"figures: {package.name}: build timed out after 300s", file=sys.stderr)
+                print(f"figures build: {package.name} (build timed out after 300s)", file=sys.stderr)
                 failed += 1
                 continue
             if completed.returncode != 0:
                 detail = (completed.stderr or completed.stdout).strip()
-                print(f"figures: {package.name}: build failed ({completed.returncode})\n{detail}", file=sys.stderr)
+                print(
+                    f"figures build: {package.name} (build failed, exit {completed.returncode})",
+                    file=sys.stderr,
+                )
+                if detail:
+                    print(detail, file=sys.stderr)
                 failed += 1
             else:
                 print(f"figures: built {package.name}")

@@ -48,13 +48,18 @@ python tools/tools.py figures check           # static checks; no matplotlib/dra
   `figure_template.py` to `vault/figures/<ID>/figures.py`. It does not build a placeholder figure.
 - `build` runs `python -B vault/figures/<ID>/figures.py` with the repository root as cwd. It needs local
   matplotlib/numpy for plots and the draw.io CLI for `.drawio` sources; the check command never
-  needs either. Build failures and timeouts are reported per package; a build does not modify
-  chapter text or `library` state. The scaffold derives the repository root as
-  `HERE.parents[2]` from `vault/figures/<ID>/figures.py`; keep that setup so `tools.figures`
-  imports resolve.
+  needs either. A build does not modify chapter text or `library` state. Each failed package is one
+  stderr event line: `figures build: <ID> (figures.py is missing)`, `figures build: <ID> (build
+  timed out after 300s)` or `figures build: <ID> (build failed, exit <rc>)`, followed by the
+  generator's raw stderr (or stdout when stderr is empty) when there is any. `figures: built <ID>`
+  and the final `figures build: N package(s) ok|failed` summary are stdout; any failed package makes
+  the summary exit 1. The scaffold derives the repository root as `HERE.parents[2]` from
+  `vault/figures/<ID>/figures.py`; keep that setup so `tools.figures` imports resolve.
 - `list` is a read convenience; it is not a second index.
 - `check` is read-only and static. It runs inside the aggregate `check`; engine failures belong to
   `build`, not to `check`.
+
+CLI messages follow the [tool output contract](../../docs/reference/output-contract.md).
 
 `figures new` creates the scaffold; it does not create a valid content figure. The `figure-workflow`
 skill defines the claim, data assertions, style and visual review required before a figure is

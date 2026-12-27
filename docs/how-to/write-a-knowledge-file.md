@@ -181,11 +181,13 @@ when the evidence base supports the chapter you are about to declare.
 - `library search` is read-only: it never changes entries, state, journal or catalog and adds no
   check domain. Use it to find candidates, then read the section and follow the
   [search-workflow skill](../../.agents/skills/search-workflow/SKILL.md) when answering from the
-  library. Exit 0 includes no matches; usage errors exit 2; library read/parse errors exit 1.
+  library. Exit 0 includes no matches; usage errors exit 2; library read/parse errors exit 1
+  with findings and a `library <command>: N problem(s); run ... library check` summary on
+  stdout.
 - Exit codes: `library` — 0 success (including `search` with no matches); 1 check or verify
-  readiness failure or a `search` read/parse failure; 2 usage, I/O or unknown ID; 3 a transition
-  the current state refuses. `figures` — 0 success; 1 check or build failure; 2 usage, unknown or
-  non-live entry, missing package, or an existing package for `new`.
+  readiness failure or a `list`/`search` read/parse failure; 2 usage, I/O or unknown ID; 3 a
+  transition the current state refuses. `figures` — 0 success; 1 check or build failure; 2 usage,
+  unknown or non-live entry, missing package, or an existing package for `new`.
 - Catalog pages are generated. Never edit them; changes of state, digest or metadata are
   followed by regeneration from the owning command.
 - `verified` means the chapter material at the recorded digest — body and figure package — passed

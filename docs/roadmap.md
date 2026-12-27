@@ -3,11 +3,52 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.7.0
+## Current — v0.8.0
 
-v0.7.0 is the update-notice and explicit-timing release. It changes update discovery and
-configuration, not knowledge entries, vault layout, library commands, record fields or
-protocols:
+v0.8.0 is the tool output contract and update-notice reliability release. It changes CLI output
+and update discovery, not knowledge entries, vault layout, record fields, protocols or catalog
+bytes:
+
+- the [tool output contract](../docs/reference/output-contract.md)
+  ([ADR 0019](decisions/0019-adopt-a-tool-output-contract.md), the same contract as workspace
+  ADR 0047) is the interface for every CLI line in both templates: stdout is the answer and
+  stderr is why there is no answer; exit 0 is a result, 1 a negative verdict, 2 unable to
+  produce a result and 3 a refusal; event lines use `<scope>: <event> [(<qualifier>)] [;
+  <next step>]`; check findings, label blocks, lists, views, JSON and bare-ID `new` output keep
+  their structured formats. There is no legacy exception list: every tool and check is migrated
+  in this release. `library list`/`search` invalid data becomes findings plus a summary on
+  stdout with exit 1 (no partial rows); a search miss is `library search: no matches` on stdout
+  with exit 0; `figures build` per-package failures go to stderr with the summary on stdout and
+  exit 1; library transitions use ASCII `->`; `library check` keeps its note count; event
+  scopes, check summaries, the root prefix once and `update download` output are normalized;
+- version surfaces use the release-tag spelling with `v` in both templates: `knowledge v0.8.0`,
+  `spec.version` `"v0.8.0"`, `workspace v0.5.0` and `"v0.5.0"`; `VERSION`, annotated tags and
+  `update status` keep the same prefix. Knowledge already printed the tag; the workspace
+  template's bare-SemVer display is retired. `lib.root_version(path)` is the single reader;
+- `update notice` is now reliable and honest: it caches only successful observations in a
+  schema-2 `tmp/cache/update/notice.toml` (no `result` field or error record), keeps a known
+  update visible from cache regardless of `notice_ttl_hours` until the local version changes,
+  and a failed check writes nothing, leaves any existing cache untouched and retries on the next
+  invocation. `notice_retry_minutes` is removed (old configs with it still work; the field is
+  ignored); notice settings are `notice`, `notice_ttl_hours` (24), `notice_timeout_seconds` (10)
+  and `git_timeout_seconds` (120). A failed check prints one `update: check failed
+  (<category>); will retry on next invocation; run ... update status for details` line on
+  stderr and exits 2; `notice = false` stays silent exit 0; a known update stays on stdout exit
+  0. `AGENTS.md` Start tells the agent to report a failed check, not claim the checkout is up to
+  date, and not auto-run `update status`; ADR 0018 is amended by 0019;
+- the suite grows from 160 to 176 passing tests (12.30 s warm `-n 8`; coverage
+  15.49 s at 83.82%), all offline against local bare repositories. No entry,
+  journal, figure package, catalog or record migration is needed; an existing v0.7 checkout
+  removes `notice_retry_minutes` from `config.toml`, lets the disposable schema-1 notice cache
+  refresh, merges the template-owned output/docs changes and updates `VERSION` last.
+  `update plan`, multi-channel/retry and auto-apply remain deferred.
+
+## Previous release — v0.7.0
+
+v0.7.0 was the update-notice and explicit-timing release. The notice cache, silent-failure and
+`notice_retry_minutes` clauses below were superseded in v0.8.0 (see Current); its record of the
+release stands. It changed update discovery and configuration, not knowledge entries, vault
+layout, library commands, record fields or protocols:
 
 - `update notice` is a passive, best-effort Start reminder. It prints one line only when a newer
   release is known (`update: local version v0.6.0 -> v0.7.0; run ...`), stays silent on errors,
@@ -18,10 +59,10 @@ protocols:
 - `[tools.update]` gains explicit `notice`, `notice_ttl_hours` (24), `notice_retry_minutes` (60),
   `notice_timeout_seconds` (10) and `git_timeout_seconds` (120). `check` validates them offline;
   notice invalid config fails safe, while invalid git timeout makes status/download error;
-- the suite grows from 148 to 160 passing tests (11.85–14.12 s warm `-n 8`; coverage 15.07–15.91 s
+- the suite grew from 148 to 160 passing tests (11.85–14.12 s warm `-n 8`; coverage 15.07–15.91 s
   at 83.02%), all offline against local bare repositories. No vault content or record migration
-  is needed; an existing v0.6 checkout merges the five update settings into `config.toml` and
-  updates `VERSION` last. `update plan` remains deferred.
+  was needed; an existing v0.6 checkout merged the five update settings into `config.toml` and
+  updated `VERSION` last. `update plan` remained deferred.
 
 ## Previous release — v0.6.0
 

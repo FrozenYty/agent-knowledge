@@ -76,7 +76,7 @@ def test_index_is_deterministic_scratch_only_and_checked(workspace):
     index_path.write_text(before + "\nstale\n", encoding="utf-8")
     stale = run_ws(workspace, "tmp", "check")
     assert stale.returncode == 1
-    assert "GEN-1" in stale.stdout and "run tmp index" in stale.stdout
+    assert "GEN-1" in stale.stdout and "run `tmp index`" in stale.stdout
     assert run_ws(workspace, "tmp", "index").ok
     assert run_ws(workspace, "tmp", "check").ok
     assert before in index_path.read_text(encoding="utf-8")

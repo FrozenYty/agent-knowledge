@@ -338,9 +338,9 @@ def check(ctx) -> list[str]:
     rows = _index_rows(ctx)
     index = _index_path(ctx)
     if rows and not index.is_file():
-        problems.append("tmp/index.md: GEN-1 the index is missing; run tmp index")
+        problems.append("tmp/index.md: GEN-1 the index is missing; run `tmp index`")
     elif index.is_file() and fs.read_text(index) != _render_index(ctx):
-        problems.append("tmp/index.md: GEN-1 the index does not match a fresh run; run tmp index")
+        problems.append("tmp/index.md: GEN-1 the index does not match a fresh run; run `tmp index`")
     return problems
 
 

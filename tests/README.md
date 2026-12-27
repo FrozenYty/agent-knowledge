@@ -4,7 +4,9 @@ This directory is the development-time behavior suite for the reference knowledg
 not a tool, is not discovered by the kernel, and is not part of a configured vault. A configured
 vault can run it against a normalized temporary copy; see
 [ADR 0017](../docs/decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md) for the
-root-bound, in-process rule.
+root-bound, in-process rule. CLI output is part of the tested interface: the
+[tool output contract](../docs/reference/output-contract.md) is normative, and exact-output
+tests assert its stream, exit and line-shape properties.
 
 ## The two gates
 
@@ -20,11 +22,12 @@ after every test. Tools, tests, docs and skills remain as checked out. The fixtu
 the real checkout.
 
 The baseline before root injection took 192.85 s for 139 tests. On the implementation host the
-current suite (160 passed) took 11.85–14.12 s in warm `-n 8` runs; the coverage run took 15.07–15.91 s at
-83.02% total coverage (floor 75%). The v0.6.0 release measured 148 passed in 21.90 s, with
-31.53 s coverage at 82.97%. `-n` is optional: a serial run gives the same results and is useful when
-debugging one failure. On a 32-thread host `-n auto` oversubscribed and was slower; `-n 8` is the
-local recommendation. CI uses `-n auto` for its smaller runners and always runs the full suite.
+current suite (176 passed) took 12.30 s in warm `-n 8` runs; the coverage run took
+15.49 s at 83.82% total coverage (floor 75%). The v0.6.0 release measured 148 passed
+in 21.90 s, with 31.53 s coverage at 82.97%. `-n` is optional: a serial run gives the same
+results and is useful when debugging one failure. On a 32-thread host `-n auto` oversubscribed
+and was slower; `-n 8` is the local recommendation. CI uses `-n auto` for its smaller runners
+and always runs the full suite.
 
 ## Runtime: one root-bound kernel, in-process by default
 
@@ -86,10 +89,18 @@ configuration, world changes are visible on the next invocation and cwd/env do n
 `tests/unit/test_runtime_contract.py` statically forbids the old root/host/config globals.
 
 `tests/integration/test_update.py` also covers the update notice: notice output and cache shape,
-fresh-cache reads, local-version transitions, prerelease labelling, configurable TTL/retry,
-silent error throttling, corrupt/source-mismatched cache, disabled/old-config defaults, invalid
-config validation and timeout plumbing. Real `git` is exercised only against local bare
-repositories created in `tmp_path`; no test contacts the network.
+the success-only schema-2 cache, fresh-cache reads, local-version transitions, prerelease
+labelling, sticky known updates beyond TTL, failure-no-write with retry on the next invocation,
+the failure hint on stderr with exit 2, corrupt/source-mismatched/old-schema cache, disabled
+and old-config defaults (including an ignored `notice_retry_minutes`), invalid config
+validation and timeout plumbing. Real `git` is exercised only against local bare repositories
+created in `tmp_path`; no test contacts the network.
+
+Exact-output assertions follow the [tool output contract](../docs/reference/output-contract.md):
+library and figure results and check findings on stdout, diagnostics and `update: check failed`
+on stderr, exit codes 0/1/2/3, one scope colon on event lines, no trailing period or Unicode
+arrow, check summaries on stdout, and the `v`-prefixed version surfaces. Where possible, assert
+the contract property (scope, stream, exit, prefix) rather than incidental prose.
 
 The rest of the suite does not spawn a CLI process. External commands that are part of a tool's
 behavior — `git` for `update`, the figure generator for `figures build` — remain real processes.
@@ -97,11 +108,8 @@ behavior — `git` for `update`, the figure generator for `figures build` — re
 Markers:
 
 ```text
-slow       long end-to-end journey run against a temporary workspace copy
 process    real tools/tools.py subprocess contract
 ```
-
-`python -B -m pytest -q -m "not slow"` is a quick maintenance run; CI runs the full suite.
 
 ## Coverage
 
@@ -129,3 +137,7 @@ substitute for a failing behavior test or `check`.
   file and its owner README.
 - Update notice tests stay offline: use local bare Git repositories under `tmp_path` and never
   query the network or the real template source.
+- When CLI output changes, update the exact-output test and the owner README/example in the same
+  change. The contract's checklist in
+  [the tool output contract](../docs/reference/output-contract.md) is the review list for the
+  new line.

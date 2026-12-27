@@ -77,6 +77,15 @@ time. No host code knows a tool; no tool imports another tool's internals. A too
 working root through `ctx`; `vault/` is `ctx.root / "vault"`, and tools/checks report paths
 relative to `ctx.root`. This is [ADR 0017](../decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md).
 
+The command line is another cross-cutting interface, not an area. Every stdout and stderr line,
+exit code, check finding and summary, label block and version surface follows the
+[tool output contract](output-contract.md) (ADR 0019): stdout is the answer, stderr is why
+there is no answer, exits 0/1/2/3 mean result, negative verdict, unable to produce a result and
+refusal. The kernel writes the root prefix once; tools own their event lines; checks own
+findings and summaries; views keep their own layout. User-facing version surfaces print the
+`v`-prefixed release tag (`knowledge v0.8.0`, `spec.version` `"v0.8.0"`), read through
+`lib.root_version(path)`.
+
 Every tool is discovered from `tools/<name>/tool.toml`. All tools in this workspace are required.
 Every tool declares a protocol posture in its manifest. `library` is the only protocol owner:
 its manifest declares `protocol = "protocol.toml"` for the single fixed `knowledge-entry`
@@ -123,7 +132,7 @@ tool's owner README. The ownership map, area classes and update-ownership rules 
 | figures | Generated figure packages under `vault/figures/<KNW…>/`: build, static checks and chapter references | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | Managed disposable scratch and tool-owned caches | [tools/tmp/README.md](../../tools/tmp/README.md) |
-| update | Template release status, cached notice and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
+| update | Template release status, success-only cached notice and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
 
 The command reference, record fields, chapter floor, search grammar, figure package rules and
 check codes are owned by those READMEs and the method skills; the
@@ -160,6 +169,8 @@ policy and the procedure is [apply a template update](../how-to/apply-template-u
 - [reference/time.md](time.md) — the timestamp spellings and their roles.
 - [reference/ids.md](ids.md) — ID shape, ordering and allocation.
 - [reference/concepts.md](concepts.md) — vocabulary.
+- [reference/output-contract.md](output-contract.md) — the CLI interface: streams, exit codes,
+  event grammar, structured formats and version display (ADR 0019).
 - [reference/roles.md](roles.md) — tools, areas and owners.
 - [reference/skills.md](skills.md) — the skill package contract.
 - [how-to/open-in-obsidian.md](../how-to/open-in-obsidian.md) — open `vault/` directly and read without a projection or plugin.

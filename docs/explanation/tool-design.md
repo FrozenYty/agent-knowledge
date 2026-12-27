@@ -93,8 +93,9 @@ terms AND (`--any` for OR) and `--limit 5`. `--state verified` is the starting f
 authoritative answers; `drafted` is checked separately as an unverified gap; `retired` is
 history. Search reports journal state only and does not compute the chapter material digest: a
 `verified` hit may be `changed since verified`, so an authoritative answer checks the catalog or
-`library check` for drift. No matches is a successful exit 0; usage errors exit 2; library read/parse errors exit 1
-and point at `library check`. The command writes nothing: no entry, journal row, `updated_at`,
+`library check` for drift. No matches is a successful exit 0; usage errors exit 2; library
+read/parse errors exit 1 with findings and a summary on stdout and point at `library check`.
+The command writes nothing: no entry, journal row, `updated_at`,
 lock, catalog page, query log or answer store.
 
 Why not a separate search tool or an index? `library` already parses entries and owns their

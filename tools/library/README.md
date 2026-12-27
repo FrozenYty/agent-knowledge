@@ -115,9 +115,10 @@ halves of the same form; a pytest fixture parses `chapter.md`'s H2/opener shape 
 - `library verify` runs the readiness check strictly and asks the owning `figures` tool for its
   static record check before writing any event. It refuses with state unchanged if either the
   chapter readiness or the target figure package check fails.
-- `library check` (the library command) prints problems and notes. Aggregate
-  `python tools/tools.py check` consumes only the library check's problems; it never hides a
-  structural failure in a verified entry.
+- `library check` (the library command) prints problems, then `note:` lines, then the summary.
+  The summary includes the note count whenever notes exist, on success and failure alike.
+  Aggregate `python tools/tools.py check` consumes only the library check's problems; it never
+  hides a structural failure in a verified entry.
 
 ## Lifecycle: knowledge-entry
 
@@ -210,22 +211,41 @@ python tools/tools.py library check
   `figures`; it is `drafted` and has no journal row.
 - `touch` sets `updated_at` to now, leaves the body and state intact, and regenerates views.
 - `verify` checks readiness and the note's required field names, appends `verify` with the current
-  chapter material digest, and regenerates views. It returns 1 and prints readiness findings if the chapter
-  cannot be verified; the state does not change.
+  chapter material digest, and regenerates views. It returns 1 and prints readiness findings then
+  `library verify: N readiness problem(s); state unchanged` if the chapter cannot be verified; the
+  state does not change. A failed figure check prints its findings then
+  `library verify: N figure problem(s); state unchanged`, also exit 1.
 - `revise` is allowed only from `verified`; `restore` only from `retired`; `verify` is refused on
   `retired`; a second `retire` on a retired entry prints a no-op message and appends no row.
 - `retire` accepts reason codes `superseded`, `duplicate`, `obsolete`, `withdrawn`, `scope-change`.
 - `index` rebuilds the catalog from entries and journal state, removes obsolete generated pages and
   unexpected catalog files, and reports the entry count.
 - `list` prints `ID  state  title` in title order; it is a read convenience, not a second index.
+  When the library has data problems, it prints only findings then
+  `` library list: N problem(s); run `python tools/tools.py library check` `` to stdout and exits
+  1, with no rows and no `library: empty`; otherwise it prints the rows (or `library: empty`) and
+  exits 0.
 - `search` is read-only. It finds candidate entries and sections by title, alias, topic, summary,
   heading and body terms; it returns locations and snippets, never a full answer or full body.
   It is not a lifecycle event and does not write state or the catalog. Its contract is below.
-- `check` is read-only. `library check` prints problems then `note:` lines; exit 0 when there are
-  only notes, 1 when there are problems. Aggregate `check` sees only problems.
-- Exit codes: 0 success (including `search` with no matches); 1 readiness/check failure or
-  library read/parse failure; 2 usage, I/O or unknown ID; 3 policy refusal (transition not allowed
-  from the current state).
+- `check` is read-only. `library check` prints findings, then `note:` lines, then one summary
+  line: `library check: N problem(s), M note(s)` whenever notes exist (on success and failure) or
+  `library check: N problem(s)` when none do. It exits 0 when there are only notes and 1 when
+  there are problems. Aggregate `check` sees only problems.
+- Action and verdict lines follow the
+  [tool output contract](../../docs/reference/output-contract.md):
+  `<scope>: <event> [(<qualifier>)] [; <next step>]`, lowercase, ASCII `->`, no trailing period.
+  Examples:
+  `library: touched <ID>`, `library: verified <ID>`,
+  `library: revised <ID> -> drafted`, `library: retired <ID> (obsolete)`,
+  `library: restored <ID> -> drafted`, `library: catalog written; 1 entry`, `library: empty`;
+  `new` prints only the bare ID. `list` rows, human search hits and generated catalog Markdown
+  keep their own structured formats; check findings keep
+  `<path>: <CODE> <message>[: <detail>]`.
+- Exit codes: 0 success (including `library search` with no matches); 1 readiness/check failure or
+  a findings verdict from the read-only queries `library list` and `library search`; 2 usage, I/O,
+  unknown ID or invalid library data that prevents a mutating command from running; 3 policy
+  refusal (transition not allowed from the current state).
 - Mutations take the host lock at `tmp/cache/library/library.lock`. `new`, `touch`, `verify`,
   `revise`, `retire`, `restore` and `index` all regenerate catalog views. No command deletes or
   renames an entry; no status/metadata field is written into a record. `search` takes no lock and
@@ -265,10 +285,11 @@ library search <terms...> [--state live|verified|drafted|retired|all] [--topic T
   blanked; fenced code examples remain searchable, while headings inside fenced code do not create
   sections. The full body is never returned: read the section at the reported path/line.
 - **Limit and empty results.** `--limit` is the maximum number of entries, default 5, and must be
-  positive. No matches is a successful exit 0 with `no matches` (human) or `count: 0` (JSON);
-  it means the library did not match, not that the search failed. Invalid options or an empty
-  query exit 2; malformed library entries/journal fail with exit 1 and should be diagnosed with
-  `library check`.
+  positive. No matches is a successful exit 0 with `library search: no matches` (human) or
+  `count: 0` (JSON); it means the library did not match, not that the search failed. Invalid
+  options or an empty query exit 2. When the library data has problems, search prints the findings
+  then `` library search: N problem(s); run `python tools/tools.py library check` `` to stdout and
+  exits 1, with no search output (human or `--json`); use `library check` for the full report.
 - **JSON.** `--json` returns `terms`, `state`, `count` (returned entries) and `results`; each
   result has `id`, `title`, `state`, `path`, `matches[]`; each match has `section`, `line`,
   `field`, `snippet`, `why`. The shape is stable and documented here; there is no query id,

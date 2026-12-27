@@ -70,14 +70,17 @@ the other `## Tools` maps. The table is the map; each owner README is the manual
 | figures | required | `vault/figures/` | generated figure packages: build, static checks and chapter references |
 | library | required | `vault/library/` | knowledge entries, append-only journal, generated catalog and read-only search |
 | tmp | required | `tmp/` | disposable scratch entries and tool-owned caches |
-| update | required | — | template release status, cached notice and snapshot downloads; never merges |
+| update | required | — | template release status, success-only cached notice and snapshot downloads; never merges |
 
 The `Area` column identifies tools that own an area; tools without one are infrastructure.
 `library` is the only protocol-owning tool: it owns the fixed `knowledge-entry` protocol and the
 catalog; `figures` owns the separate figure asset area; `tmp` owns the disposable `tmp/` area;
 `host`, `check` and `update` are infrastructure. There are no optional tools. The method packages
 in `.agents/skills/` are not tools: they own no area and declare no commands. The
-[docs router](docs/README.md) routes to the owner contract for each tool and method.
+[docs router](docs/README.md) routes to the owner contract for each tool and method. Every CLI
+line follows the [tool output contract](docs/reference/output-contract.md): stdout is the
+result, stderr is the reason there is no result, and exit codes 0/1/2/3 distinguish a result, a
+negative verdict, inability to run and a refusal.
 
 ## Choose your path
 
@@ -90,7 +93,7 @@ in `.agents/skills/` are not tools: they own no area and declare no commands. Th
 | Adding, revising or retiring an entry | Follow [write or revise a knowledge entry](docs/how-to/write-a-knowledge-file.md) and the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); finish with `python tools/tools.py check`. |
 | Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with `python tools/tools.py check`. |
 | Understanding the gate and what `verified` means | Read the [quality model](docs/explanation/quality-model.md) and [architecture](docs/reference/architecture.md). |
-| Looking for a newer version of the knowledge workspace | A session starts with the cached `update notice` reminder; run `python tools/tools.py update status` for the live answer, then follow [apply a template update](docs/how-to/apply-template-update.md) if an update exists. |
+| Looking for a newer version of the knowledge workspace | A session starts with the cached `update notice` reminder; a known update prints, a failed check is reported on stderr and exits 2 (not "up to date"); run `python tools/tools.py update status` for the live answer, then follow [apply a template update](docs/how-to/apply-template-update.md) if an update exists. |
 | Maintaining the template itself | Use the [docs router](docs/README.md), [architecture](docs/reference/architecture.md), [update release contract](tools/update/README.md) and [decisions](docs/decisions/). |
 
 ## Start with your AI assistant
@@ -129,15 +132,21 @@ python tools/tools.py update notice
 `figures check` is static and runs inside `check`. `figures build` is a local step that needs
 matplotlib/numpy and, only for `.drawio`, the draw.io CLI; it is not part of `check`. The library
 and figure contracts are in [tools/library/README.md](tools/library/README.md) and
-[tools/figures/README.md](tools/figures/README.md).
+[tools/figures/README.md](tools/figures/README.md). `python tools/tools.py --version` prints
+the release tag, for example `knowledge v0.8.0`, and `spec.version` uses the same `v`-prefixed
+spelling.
 
 `update status` is an explicit, read-only network query about template releases; it is not part
-of `check`. `update notice` is the best-effort cached reminder run at Start: it writes only
-`tmp/cache/update/notice.toml`, stays silent on failure and never changes `VERSION` or applies
-anything. `update download` writes only `tmp/cache/update/`; the template source is
-`[tools.update].source` in `config.toml` (the public template by default, change it for a fork).
-Notice TTL, retry, notice timeout and git timeout are explicit `[tools.update]` settings. An
-Agent merges updates; see [apply a template update](docs/how-to/apply-template-update.md).
+of `check`. `update notice` is the cached reminder run at Start: it writes only
+`tmp/cache/update/notice.toml` and caches successful observations. A known update prints on
+stdout (`update: local version ... -> ...`); an up-to-date or disabled notice is silent exit 0.
+A check that cannot complete prints one `update: check failed (...)` line on stderr and exits 2
+without writing or overwriting the cache; tell the owner and do not treat the checkout as up to
+date. The notice never changes `VERSION` or applies anything. `update download` writes only
+`tmp/cache/update/`; the template source is `[tools.update].source` in `config.toml` (the public
+template by default, change it for a fork). Notice TTL, notice timeout and git timeout are
+explicit `[tools.update]` settings. An Agent merges updates; see
+[apply a template update](docs/how-to/apply-template-update.md).
 Runtime scratch lives in `tmp/`, and tool-owned caches and probes live under `tmp/cache/<tool>/`.
 The reader-facing content lives under `vault/`; the repository root holds only authored controls
 and directories, with no stray cache, probe or generated file at the top level. Obsidian's local
@@ -164,6 +173,8 @@ and directories, with no stray cache, probe or generated file at the top level. 
 
 - [Docs router](docs/README.md) — find the page for the question you have.
 - [Knowledge concepts](docs/reference/concepts.md) — one-line map of the library vocabulary.
+- [Tool output contract](docs/reference/output-contract.md) — streams, exit codes, event grammar,
+  structured formats and version display.
 - [System map](docs/reference/architecture.md) — layers, areas, tools and cross-cutting contracts.
 - [Tools, areas and roles](docs/reference/roles.md) — the ownership map and update-ownership rules.
 - [Quality model](docs/explanation/quality-model.md) — the check floor, quality bar and `verified`.
@@ -190,7 +201,8 @@ python -B tools/tools.py check
 behavior gate and assumes a pristine copy. A configured vault only needs `check`. Design reasons
 are in [docs/explanation/philosophy.md](docs/explanation/philosophy.md),
 [tool-design.md](docs/explanation/tool-design.md) and
-[quality-model.md](docs/explanation/quality-model.md); decisions are in
+[quality-model.md](docs/explanation/quality-model.md); the tool interface is the [output
+contract](docs/reference/output-contract.md); decisions are in
 [docs/decisions/](docs/decisions/).
 
 ## Licence

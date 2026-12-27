@@ -135,6 +135,35 @@ checks every tool's owner README; `ARCH-3` checks config table and prefix-group 
 - Method assets live in `.agents/skills/`; their package contract is checked by
   `tools/check/checks/skills.py`. A skill never owns records or enables a tool.
 
+## Output contract
+
+Every CLI line a tool or check prints follows the [tool output contract](../docs/reference/output-contract.md)
+(ADR 0019). It is an interface, not a style suggestion, and it has no legacy exception list:
+
+- stdout is the answer; stderr is why there is no answer. Exit 0 means the command produced its
+  result, 1 a negative verdict (findings and summary on stdout), 2 that it could not produce a
+  result and 3 a policy or state refusal.
+- A one-line event uses `<scope>: <event> [(<qualifier>)] [; <next step>]`: one scope colon
+  (`library:`, `figures:`, or `<tool> <command>:` for a command-level verdict), lowercase
+  event, a parenthesised qualifier, at most one next step with commands in backticks, no
+  trailing period and ASCII `->`. The kernel writes the root command prefix `knowledge:` once;
+  a tool never includes it.
+- Structured formats are not event lines: check findings keep `path: CODE message: detail`,
+  check summaries end the report (`check:`, `library check:`, `figures check:`), label blocks
+  use lowercase aligned keys, `library list` and views keep their own layout, `library search
+  --json` stays pure JSON on stdout and `library new` prints only its bare ID. Invalid library
+  data is reported as findings plus a summary on stdout with exit 1; a search miss is a
+  successful empty result (`library search: no matches`, exit 0).
+- `figures build` reports per-package failures as event lines on stderr, may print raw
+  generator detail after them, and keeps the summary on stdout with exit 1.
+- Version surfaces use the release tag with its `v` prefix (`knowledge v0.8.0`,
+  `spec.version` `"v0.8.0"`), read through `lib.root_version(path)`.
+
+`update notice` reports a failed check on stderr with exit 2 and stays silent (exit 0) when
+`notice = false`; `update status` is the live diagnostic. New output follows the checklist in
+the contract and updates its exact-output test and owner README/example in the same change. The
+contract applies to both this template and the sibling workspace template.
+
 ## Outputs and caches
 
 Every write has an owner and a deterministic location. The repository root is authored-only: no
@@ -165,7 +194,9 @@ or stray cache outside `tmp/` is a check failure, not an ignore rule.
    paired STM; the fixed `knowledge-entry` protocol stays owned by `library`.
 5. Add the tool to the three `## Tools` maps (README, architecture, roles) and to `AGENTS.md`'s
    area table if it owns an area. Add config or prefix rows in canonical order if it has them.
-6. Run `python tools/tools.py spec`, `python tools/tools.py check` and pytest; add a behavior
+6. Follow the [output contract](../docs/reference/output-contract.md) for every line the tool
+   prints; add the exact-output test and the owner README example in the same change.
+7. Run `python tools/tools.py spec`, `python tools/tools.py check` and pytest; add a behavior
    test when the new branch can fail.
 
 If the tool needs another tool's internals, the boundary is wrong: move the shared helper into
@@ -176,6 +207,6 @@ existing command does not earn a tool.
 
 Behavior lives under `tests/`, with unit tests for helpers and tool contracts and integration
 tests for CLI behavior. Run `python -B -m pytest -q -n 8` for the full suite; use
-`python -B -m pytest -q -m "not slow"` for a quick check. Tests run the kernel in-process by
-default against a normalized temporary copy; the small `process` suite exercises the real entry.
-See [tests/README.md](../tests/README.md).
+`python -B -m pytest -q` for a serial run when debugging one failure or a quick check. Tests
+run the kernel in-process by default against a normalized temporary copy; the small `process`
+suite exercises the real entry. See [tests/README.md](../tests/README.md).

@@ -27,12 +27,16 @@ def _new(workspace: Path, title: str = "检索增强生成（RAG）", **extra: s
     assert result.ok, result.stderr
     record_id = result.stdout.strip()
     assert ID_RE.fullmatch(record_id), record_id
+    assert result.stdout == record_id + "\n"
+    assert result.stderr == ""
     return record_id
 
 
 def _verify(workspace: Path, record_id: str) -> None:
     result = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE)
     assert result.ok, result.stdout + result.stderr
+    assert result.stdout == f"library: verified {record_id}\n"
+    assert result.stderr == ""
 
 
 def test_new_record_gets_a_knw_id_and_generated_catalog(workspace):
@@ -121,6 +125,8 @@ def test_touch_updates_updated_at_without_changing_id_or_identity(workspace):
     record.write_text(text, encoding="utf-8")
     touched = run_ws(workspace, "library", "touch", record_id)
     assert touched.ok, touched.stderr
+    assert touched.stdout == f"library: touched {record_id}\n"
+    assert touched.stderr == ""
     new_text = record.read_text(encoding="utf-8")
     assert record_id in new_text
     timestamp = re.search(r"^updated_at: (.+)$", new_text, re.M)
@@ -148,20 +154,29 @@ def test_verify_requires_ready_chapter_then_marks_verified(workspace):
     record_id = _new(workspace, alias="RAG")
     blank = run_ws(workspace, "library", "verify", record_id, "--note", VERIFY_NOTE)
     assert blank.returncode == 1
-    assert "readiness problem" in blank.stdout
+    assert blank.stderr == ""
+    blank_lines = blank.stdout.strip().splitlines()
+    assert all(": CH-2 " in line for line in blank_lines[:-1])
+    assert blank_lines[-1] == f"library verify: {len(blank_lines) - 1} readiness problem(s); state unchanged"
     assert not (workspace / "vault" / "library" / "journal" / "events.tsv").exists()
 
     # A draft with missing chapter structure is a note, not a red gate.
     draft_check = run_ws(workspace, "library", "check")
     assert draft_check.returncode == 0
-    assert draft_check.stdout.count("note:") >= 2
+    assert draft_check.stderr == ""
+    draft_lines = draft_check.stdout.strip().splitlines()
+    draft_notes = [line for line in draft_lines if line.startswith("note: ")]
+    assert len(draft_notes) >= 2
+    assert all(line.startswith("note: ") for line in draft_lines[:-1])
+    assert draft_lines[-1] == f"library check: 0 problem(s), {len(draft_notes)} note(s)"
     assert run_ws(workspace, "check").ok
 
     set_body(workspace, record_id, chapter_body())
     _verify(workspace, record_id)
     verified = run_ws(workspace, "library", "check")
     assert verified.ok, verified.stdout
-    assert "0 note(s)" in verified.stdout
+    assert verified.stderr == ""
+    assert verified.stdout == "library check: 0 problem(s)\n"
 
     journal = (workspace / "vault" / "library" / "journal" / "events.tsv").read_text(encoding="utf-8")
     assert journal.startswith("id\tevent\tat\tdigest\tby\tnote\n")
@@ -192,11 +207,14 @@ def test_verified_drift_is_a_note_and_verify_self_transition_clears_it(workspace
     checked = run_ws(workspace, "library", "check")
     assert checked.ok, checked.stdout
     assert "changed since verified" in checked.stdout
+    assert checked.stdout.splitlines()[-1] == "library check: 0 problem(s), 1 note(s)"
     contents = (workspace / "vault" / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
     assert "changed since verified" in contents
 
     _verify(workspace, record_id)
-    assert run_ws(workspace, "library", "check").ok
+    cleared = run_ws(workspace, "library", "check")
+    assert cleared.ok, cleared.stdout
+    assert cleared.stdout == "library check: 0 problem(s)\n"
     contents = (workspace / "vault" / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
     assert "changed since verified" not in contents
     journal = (workspace / "vault" / "library" / "journal" / "events.tsv").read_text(encoding="utf-8")
@@ -210,6 +228,8 @@ def test_revise_retire_restore_and_refusals(workspace):
 
     revised = run_ws(workspace, "library", "revise", record_id, "--reason", "needs correction")
     assert revised.ok, revised.stderr
+    assert revised.stdout == f"library: revised {record_id} -> drafted\n"
+    assert revised.stderr == ""
     assert "drafted" in run_ws(workspace, "library", "list").stdout
     assert not (workspace / "vault" / "library" / "catalog" / "topics" / "retrieval.md").exists()
     assert "changed since verified" not in (workspace / "vault" / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
@@ -217,6 +237,8 @@ def test_revise_retire_restore_and_refusals(workspace):
     _verify(workspace, record_id)
     retired = run_ws(workspace, "library", "retire", record_id, "--reason", "obsolete", "--note", "superseded by test")
     assert retired.ok, retired.stderr
+    assert retired.stdout == f"library: retired {record_id} (obsolete)\n"
+    assert retired.stderr == ""
     assert "retired" in run_ws(workspace, "library", "list").stdout
     assert "Retired" in (workspace / "vault" / "library" / "catalog" / "contents.md").read_text(encoding="utf-8")
     assert not (workspace / "vault" / "library" / "catalog" / "topics" / "retrieval.md").exists()
@@ -225,6 +247,8 @@ def test_revise_retire_restore_and_refusals(workspace):
 
     restored = run_ws(workspace, "library", "restore", record_id)
     assert restored.ok, restored.stderr
+    assert restored.stdout == f"library: restored {record_id} -> drafted\n"
+    assert restored.stderr == ""
     assert "drafted" in run_ws(workspace, "library", "list").stdout
     assert run_ws(workspace, "library", "check").ok
     assert run_ws(workspace, "library", "revise", record_id, "--reason", "not verified").returncode == 3
@@ -236,6 +260,8 @@ def test_revise_retire_restore_and_refusals(workspace):
     before = (workspace / "vault" / "library" / "journal" / "events.tsv").read_text(encoding="utf-8")
     again = run_ws(workspace, "library", "retire", record_id, "--reason", "duplicate")
     assert again.ok
+    assert again.stdout == f"library: {record_id} is already retired; no event appended\n"
+    assert again.stderr == ""
     # A repeated retire is a no-op: the matrix has no self-transition for retire.
     assert (workspace / "vault" / "library" / "journal" / "events.tsv").read_text(encoding="utf-8") == before
     assert run_ws(workspace, "check").ok
@@ -264,6 +290,8 @@ def test_verified_record_with_broken_chapter_is_a_problem(workspace):
     checked = run_ws(workspace, "library", "check")
     assert checked.returncode == 1
     assert "CH-2" in checked.stdout
+    assert checked.stdout.splitlines()[-1] == "library check: 4 problem(s)"
+    assert "note(s)" not in checked.stdout
     # The aggregate gate sees the verified record's structural failure too.
     assert run_ws(workspace, "check").returncode == 1
 
@@ -285,10 +313,98 @@ def test_direct_body_edit_shows_view_problem_before_drift_note(workspace):
     assert before.returncode == 1
     assert "VIEW-2" in before.stdout
     assert "changed since verified" not in before.stdout
+    assert before.stdout.splitlines()[-1] == "library check: 2 problem(s)"
     assert run_ws(workspace, "library", "index").ok
     after = run_ws(workspace, "library", "check")
     assert after.returncode == 0
     assert "changed since verified" in after.stdout
+    assert after.stdout.splitlines()[-1] == "library check: 0 problem(s), 1 note(s)"
+
+
+def test_library_check_failure_summary_includes_note_count(workspace):
+    draft_id = _new(workspace, title="草稿章")
+    verified_id = _new(workspace, title="测试章")
+    set_body(workspace, verified_id, chapter_body())
+    _verify(workspace, verified_id)
+    set_body(
+        workspace,
+        verified_id,
+        chapter_body().replace("## 9. 来源与依据", "## 9. 来源"),
+    )
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert checked.stderr == ""
+    lines = checked.stdout.strip().splitlines()
+    first_note = next(index for index, line in enumerate(lines) if line.startswith("note: "))
+    problems = lines[:first_note]
+    notes = lines[first_note:-1]
+    assert all(line.startswith("note: ") for line in notes)
+    assert any(": CH-2 " in line for line in problems)
+    assert any(": VIEW-2 " in line for line in problems)
+    assert any(line.startswith(f"note: vault/library/entries/{draft_id}.md: CH-2 ") for line in notes)
+    assert lines[-1] == f"library check: {len(problems)} problem(s), {len(notes)} note(s)"
+
+
+def test_library_check_failure_without_notes_omits_note_count(workspace):
+    entries = workspace / "vault" / "library" / "entries"
+    entries.mkdir(parents=True, exist_ok=True)
+    bad = entries / "KNW20261223T000000Z0000.md"
+    bad.write_text("---\nid: KNW20261223T000000Z0000\n---\n\n# 坏记录\n", encoding="utf-8")
+    checked = run_ws(workspace, "library", "check")
+    assert checked.returncode == 1
+    assert checked.stderr == ""
+    assert checked.stdout.splitlines() == [
+        "vault/library/entries/KNW20261223T000000Z0000.md: LIB-3 missing required field title",
+        "library check: 1 problem(s)",
+    ]
+
+
+def test_library_list_clean_rows_and_empty_line(workspace):
+    empty = run_ws(workspace, "library", "list")
+    assert empty.returncode == 0
+    assert empty.stdout == "library: empty\n"
+    assert empty.stderr == ""
+
+    record_id = _new(workspace, title="列表章")
+    listed = run_ws(workspace, "library", "list")
+    assert listed.returncode == 0
+    assert listed.stdout == f"{record_id}  drafted  列表章\n"
+    assert listed.stderr == ""
+
+
+def test_library_list_problems_print_findings_on_stdout_without_rows(workspace):
+    record_id = _new(workspace, title="应隐藏的列表行")
+    library = workspace / "vault" / "library"
+    (library / "notes.txt").write_text("stray\n", encoding="utf-8")
+    bad = library / "entries" / "KNW20261223T000000Z0000.md"
+    bad.write_text("---\nid: KNW20261223T000000Z0000\n---\n\n# 坏记录\n", encoding="utf-8")
+    expected = [
+        "vault/library/notes.txt: LIB-1 stray file in the library root",
+        "vault/library/entries/KNW20261223T000000Z0000.md: LIB-3 missing required field title",
+        "library list: 2 problem(s); run `python tools/tools.py library check`",
+    ]
+    for extra in ((), ("--state", "drafted")):
+        result = run_ws(workspace, "library", "list", *extra)
+        assert result.returncode == 1
+        assert result.stderr == ""
+        assert result.stdout.splitlines() == expected
+        assert record_id not in result.stdout
+        assert "library: empty" not in result.stdout
+
+
+def test_library_list_with_problems_never_prints_empty(workspace):
+    entries = workspace / "vault" / "library" / "entries"
+    entries.mkdir(parents=True, exist_ok=True)
+    bad = entries / "KNW20261223T000000Z0000.md"
+    bad.write_text("---\nid: KNW20261223T000000Z0000\n---\n\n# 坏记录\n", encoding="utf-8")
+    result = run_ws(workspace, "library", "list")
+    assert result.returncode == 1
+    assert result.stderr == ""
+    assert result.stdout == (
+        "vault/library/entries/KNW20261223T000000Z0000.md: LIB-3 missing required field title\n"
+        "library list: 1 problem(s); run `python tools/tools.py library check`\n"
+    )
+    assert "library: empty" not in result.stdout
 
 
 def test_invalid_new_values_never_leave_broken_entries(workspace):

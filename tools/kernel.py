@@ -262,7 +262,9 @@ class Kernel:
                 return 0
             tool_name = argv[0]
             if tool_name not in tools:
-                raise lib.UsageError(f"{command}: unknown tool {tool_name!r}; try {command} --help")
+                raise lib.UsageError(
+                    f"unknown tool {tool_name!r}; try `python tools/tools.py --help`"
+                )
             tool = tools[tool_name]
             rest = argv[1:]
             if rest and rest[0] in ("-h", "--help"):
@@ -316,7 +318,7 @@ def dispatch(ctx: Context, tool: Tool, rest: list[str], command: str) -> int:
         best = tool.commands[()]
     if best is None or best_path is None:
         raise lib.UsageError(
-            f"{command} {tool.name}: unknown command {rest[0] if rest else '(none)'!r}"
+            f"{tool.name}: unknown command {rest[0] if rest else '(none)'!r}"
         )
     remaining = rest[len(best_path) :]
     if any(item in ("-h", "--help") for item in remaining):

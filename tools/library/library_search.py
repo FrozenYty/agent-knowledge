@@ -372,7 +372,7 @@ def search(
 def render(payload: dict) -> str:
     """Render the human-readable search result list."""
     if payload["count"] == 0:
-        return "no matches"
+        return "library search: no matches"
     lines: list[str] = []
     for result in payload["results"]:
         lines.append(f"{result['id']}  [{result['state']}]  {result['title']}")

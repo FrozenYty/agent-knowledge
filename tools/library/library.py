@@ -60,6 +60,11 @@ def _problem(where: str, code: str, message: str) -> str:
     return f"{where}: {code} {message}"
 
 
+def _problem_summary(command: str, count: int) -> str:
+    """Final line for a query that cannot run because library data is invalid."""
+    return f"{command}: {count} problem(s); run `python tools/tools.py library check`"
+
+
 def _valid_id(value: object) -> bool:
     """Validate prefix, UTC timestamp and the Crockford suffix, not just the regex."""
     if not isinstance(value, str):
@@ -330,7 +335,7 @@ def _check_views(ctx, records: list[dict], command: str) -> list[str]:
                 continue
             actual = ctx.host.fs.read_text(path)
             if _compare_lines(actual) != _compare_lines(expected[relative]):
-                problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-2", "stale generated view; run library index"))
+                problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-2", "stale generated view; run `library index`"))
     for relative in expected:
         if relative not in existing:
             problems.append(_problem(f"{CATALOG_REL}/{relative}", "VIEW-1", "generated view is missing"))
@@ -594,7 +599,9 @@ def cmd_verify(ctx, argv: list[str]) -> int:
             raise lib.WorkspaceError(problems[0])
         state = states.get(record_id, "drafted")
         if state == "retired":
-            raise lib.Refused(f"library: {record_id} is retired; restore it before verify")
+            raise lib.Refused(
+                f"library: {record_id} is retired; run `library restore {record_id}` before verify"
+            )
         record = next(item for item in records if item["id"] == record_id)
         contract, contract_problems = _contract_or_problem(ctx)
         if contract is None:
@@ -656,7 +663,7 @@ def cmd_revise(ctx, argv: list[str]) -> int:
             fs=ctx.host.fs,
         )
         _refresh(ctx)
-        print(f"library: revised {record_id} → drafted")
+        print(f"library: revised {record_id} -> drafted")
         return 0
 
     return _locked(ctx, run)
@@ -724,7 +731,7 @@ def cmd_restore(ctx, argv: list[str]) -> int:
             fs=ctx.host.fs,
         )
         _refresh(ctx)
-        print(f"library: restored {record_id} → drafted")
+        print(f"library: restored {record_id} -> drafted")
         return 0
 
     return _locked(ctx, run)
@@ -752,14 +759,17 @@ def cmd_list(ctx, argv: list[str]) -> int:
     else:
         wanted = None
     records, _events, _states, problems = _state_context(ctx, material=False)
-    for problem in problems:
-        print(problem, file=sys.stderr)
+    if problems:
+        for problem in problems:
+            print(problem)
+        print(_problem_summary("library list", len(problems)))
+        return 1
     for record in sorted(records, key=lambda item: (item["title"].casefold(), item["id"])):
         if wanted is None or record["state"] == wanted:
             print(f"{record['id']}  {record['state']}  {record['title']}")
     if not records:
         print("library: empty")
-    return 1 if problems else 0
+    return 0
 
 
 def _search_args(argv: list[str]) -> tuple[list[str], str, str | None, int, bool, bool]:
@@ -826,8 +836,8 @@ def cmd_search(ctx, argv: list[str]) -> int:
     records, _events, _states, problems = _state_context(ctx, material=False)
     if problems:
         for problem in problems:
-            print(problem, file=sys.stderr)
-        print(f"library search: {len(problems)} library problem(s); run library check", file=sys.stderr)
+            print(problem)
+        print(_problem_summary("library search", len(problems)))
         return 1
     payload = library_search.search(
         records,
@@ -854,11 +864,11 @@ def _cmd_check(ctx, argv: list[str]) -> int:
         print(problem)
     for note in notes:
         print(f"note: {note}")
-    if problems:
-        print(f"library check: {len(problems)} problem(s)")
-        return 1
-    print(f"library check: 0 problem(s), {len(notes)} note(s)")
-    return 0
+    summary = f"library check: {len(problems)} problem(s)"
+    if notes:
+        summary += f", {len(notes)} note(s)"
+    print(summary)
+    return 1 if problems else 0
 
 
 HANDLERS = {

@@ -29,6 +29,18 @@ def test_spec_exposes_tools_in_canonical_order(workspace):
     assert tools == ["host", "check", "figures", "library", "tmp", "update"]
 
 
+def test_version_surfaces_share_the_v_prefixed_release_tag(workspace):
+    import json
+
+    version = (workspace / "VERSION").read_text(encoding="utf-8").strip()
+    assert version.startswith("v")
+    cli = run_ws(workspace, "--version")
+    assert cli.ok, cli.stderr
+    assert cli.stdout.strip() == f"knowledge {version}"
+    spec = json.loads(run_ws(workspace, "spec").stdout)
+    assert spec["version"] == version
+
+
 def test_host_check_reports_no_failures(workspace):
     result = run_ws(workspace, "host", "check")
     assert result.ok, result.stdout + result.stderr

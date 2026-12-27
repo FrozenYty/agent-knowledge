@@ -193,8 +193,9 @@ their checklists. Chapter text, placement, captions and alt text are owned throu
 
 - `figures` exit codes: 0 success; 1 check or build failure; 2 usage errors such as an unknown or
   non-live entry, a missing package, or a package that already exists for `figures new`.
-  `library` exit codes are 0 success; 1 readiness/check failure; 2 usage, I/O or unknown ID; 3 a
-  transition the current state refuses.
+  `library` exit codes are 0 success; 1 readiness/check failure or a `list`/`search` read/parse
+  failure (findings and summary on stdout); 2 usage, I/O or unknown ID; 3 a transition the
+  current state refuses.
 - `figures check` is static, read-only and part of the aggregate `check`. `figures build` may be
   unavailable without local engines; it is never a reason to hand-edit an output or commit a
   placeholder.

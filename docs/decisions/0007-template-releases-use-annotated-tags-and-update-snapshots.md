@@ -12,8 +12,10 @@ checkout accumulates its own concept records. Owners need a way to notice new te
 without losing their library or depending on a git remote merge.
 
 [ADR 0018](0018-add-a-cached-update-notice.md) later adds the passive `update notice` command
-and a disposable notice cache, plus explicit timing settings; the release, snapshot,
-merge-ownership and offline-`check` boundaries here remain unchanged.
+and a disposable notice cache, plus explicit timing settings; [ADR 0019](0019-adopt-a-tool-output-contract.md)
+later records the tool output contract, the `v`-prefixed version-display rule and the notice's
+success-only cache and failure reporting. The release identity, snapshot, merge-ownership and
+offline-`check` boundaries here remain unchanged.
 
 ## Decision
 

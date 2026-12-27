@@ -5,6 +5,15 @@
 - **Supersedes:** —
 - **Superseded by:** —
 
+> Amended by [ADR 0019](0019-adopt-a-tool-output-contract.md): the accepted notice reliability
+> revision replaces the error-record cache, `result` field, `notice_retry_minutes` and silent
+> failure described below. `update notice` now caches only successful observations in a
+> schema-2 cache; a failed check writes nothing, leaves any existing cache untouched, prints
+> one `update: check failed (<category>)` line on stderr and exits 2; a known update prints
+> from cache regardless of TTL until the local version changes; `notice = false` stays silent
+> exit 0. The command, timeout and Start-reminder boundaries remain; the current contract is
+> in ADR 0019 and `tools/update/README.md`.
+
 ## Context
 
 agent-knowledge template releases are announced only through `VERSION`, annotated tags and a

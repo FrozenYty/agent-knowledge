@@ -2,7 +2,9 @@
 
 This page maps the workspace's tools to the areas they own and their owner documents. The system
 layers and file tree live in [architecture.md](architecture.md); record fields, states, commands
-and checks live in each owner README or protocol reference.
+and checks live in each owner README or protocol reference. Every tool's stdout, stderr, exit
+codes and line shapes follow the [tool output contract](output-contract.md); the owner README
+owns its command-specific output and examples, and the contract owns the shared rules.
 
 ## Tools
 
@@ -17,7 +19,7 @@ tool; `spec` lists the enabled surface.
 | figures | required | `vault/figures/` | Generated figure packages: build, static checks and chapter references; owns the figure artifact contract. | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | required | `vault/library/` | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol. | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | required | `tmp/` | Disposable scratch entries and tool-owned caches. | [tools/tmp/README.md](../../tools/tmp/README.md) |
-| update | required | — | Reports template release status, prints a cached notice and downloads `from`/`to` snapshots under `tmp/cache/update/`; no protocol and no merge. | [tools/update/README.md](../../tools/update/README.md) |
+| update | required | — | Reports template release status, prints a success-only cached notice and downloads `from`/`to` snapshots under `tmp/cache/update/`; no protocol and no merge. | [tools/update/README.md](../../tools/update/README.md) |
 
 The Role column is a map, not a manual: each owner README and protocol reference owns the exact
 shape, commands and refusals.
@@ -50,6 +52,11 @@ record: its brief, source ledger and evidence map live in disposable scratch, an
 ## Ownership
 
 - Each tool owns its area, commands and checks; it does not import another tool's internals.
+- The command line is part of the interface: stdout is the answer, stderr is why there is no
+  answer, and exits 0/1/2/3 mean result, negative verdict, unable to produce a result and
+  refusal. Event lines follow the [output contract](output-contract.md); the kernel writes the
+  root prefix once and a tool never includes it. Version surfaces print the `v`-prefixed
+  release tag.
 - Every write has one owner and one deterministic location: entries, figure packages and views in
   the owning area under `vault/`, regenerable tool output under `tmp/cache/<tool>/`; the repository
   root is authored-only apart from the content directory `vault/` and runtime `tmp/`. Tool output

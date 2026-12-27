@@ -16,6 +16,7 @@ where a topic lives; every owner document or reference owns its exact rule.
 | see what is still open | [roadmap.md](roadmap.md) |
 | understand why a past choice changed | [decisions/](decisions/) |
 | look up the current system | [reference/architecture.md](reference/architecture.md) |
+| look up the tool output contract: streams, exit codes, event grammar, structured formats and version display | [reference/output-contract.md](reference/output-contract.md) |
 | understand the root/context runtime and the test layers | [ADR 0017](decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md), [tests/README.md](../tests/README.md) |
 | look up the tools, areas and owner documents | [reference/roles.md](reference/roles.md) |
 | look up the timestamp formats and their roles | [reference/time.md](reference/time.md) |
@@ -68,6 +69,9 @@ shape without reading all of it, start with:
 - [0014 — search is a read-only library command](decisions/0014-search-is-a-read-only-library-command.md)
 - [0015 — the vault is a dedicated content directory](decisions/0015-the-vault-is-a-dedicated-content-directory.md) — content and reader boundary under `vault/`
 - [0016 — research is a first-class method skill](decisions/0016-research-is-a-first-class-method-skill.md) — evidence brief before chapter authoring
+- [0017 — inject the knowledge root and run tests in process](decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md)
+- [0018 — add a cached update notice](decisions/0018-add-a-cached-update-notice.md) — notice cache and failure reporting revised by 0019
+- [0019 — adopt a tool output contract](decisions/0019-adopt-a-tool-output-contract.md)
 
 ## Type directories
 
