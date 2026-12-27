@@ -16,6 +16,7 @@ SUBJECT_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 STATUSES = {"Accepted", "Proposed", "Superseded", "Deprecated"}
 ADR_SECTIONS = ["Context", "Decision", "Rationale", "Consequences", "Revisit when"]
 NUMBERED_H2 = re.compile(r"^## \d+\.")
+STARTUP_COMMAND = "python tools/tools.py startup"
 
 
 def problems(ctx) -> list[str]:
@@ -77,7 +78,38 @@ def _navigation_problems(root: Path) -> list[str]:
             )
     if readme.exists() and "docs/README.md" not in readme.read_text(encoding="utf-8", errors="replace"):
         found.append("README.md: ROUTE-2 the root README must link the docs router")
+    agents = root / "AGENTS.md"
+    if agents.exists():
+        agents_text = agents.read_text(encoding="utf-8", errors="replace")
+        start = agents_text.split("## Start", 1)[1] if "## Start" in agents_text else ""
+        start = start.split("\n## ", 1)[0]
+        steps = _numbered_steps(start)
+        startup_steps = [step for step in steps if STARTUP_COMMAND in step]
+        if not startup_steps:
+            found.append(
+                "AGENTS.md: ROUTE-4 Start must require running `python tools/tools.py startup`"
+            )
+        elif not any("ascending order" in step.lower() for step in startup_steps):
+            found.append(
+                "AGENTS.md: ROUTE-4 the Start step for startup must require its ascending order"
+            )
     return found
+
+
+def _numbered_steps(text: str) -> list[str]:
+    steps: list[str] = []
+    current: list[str] | None = None
+    for line in text.splitlines():
+        match = re.match(r"^\d+\.\s+(.*)$", line)
+        if match:
+            if current is not None:
+                steps.append(" ".join(current))
+            current = [match.group(1).strip()]
+        elif current is not None and line.strip() and not line.startswith("## "):
+            current.append(line.strip())
+    if current is not None:
+        steps.append(" ".join(current))
+    return steps
 
 
 def _subject_problems(docs: Path) -> list[str]:

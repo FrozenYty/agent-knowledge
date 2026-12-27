@@ -19,3 +19,4 @@ mutates = true
 path = ["notice"]
 summary = "Print a cached notice when a newer template release is available."
 mutates = true
+startup_order = 50

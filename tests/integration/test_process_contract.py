@@ -64,6 +64,7 @@ def test_inprocess_and_real_cli_agree_on_read_only_success(workspace):
     for args in (
         ("--version",),
         ("spec",),
+        ("startup",),
         ("--help",),
         ("library", "list"),
         ("figures", "list"),

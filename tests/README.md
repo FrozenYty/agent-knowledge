@@ -22,8 +22,8 @@ after every test. Tools, tests, docs and skills remain as checked out. The fixtu
 the real checkout.
 
 The baseline before root injection took 192.85 s for 139 tests. On the implementation host the
-current suite (181 passed) took 16.48 s in warm `-n 8` runs; the coverage run took
-20.74 s at 84.01% total coverage (floor 75%). The v0.6.0 release measured 148 passed
+current suite (193 passed) took 23.23 s in warm `-n 8` runs; the coverage run took
+26.90 s at 84.16% total coverage (floor 75%). The v0.6.0 release measured 148 passed
 in 21.90 s, with 31.53 s coverage at 82.97%. `-n` is optional: a serial run gives the same
 results and is useful when debugging one failure. On a 32-thread host `-n auto` oversubscribed
 and was slower; `-n 8` is the local recommendation. CI uses `-n auto` for its smaller runners
@@ -83,10 +83,22 @@ tests/integration/    kernel/tool behavior against a temporary workspace; in-pro
 
 `tests/integration/test_process_contract.py` is the real-process suite: actual entry,
 `--version` without tool discovery, cwd independence, exit status/stdio and a representative
-in-process/real parity matrix for successes and failures (including no writes).
+in-process/real parity matrix for successes and failures (including no writes); `startup` is
+part of the read-only success parity set.
 `tests/integration/test_runtime_isolation.py` proves two roots do not share data or
 configuration, world changes are visible on the next invocation and cwd/env do not leak.
 `tests/unit/test_runtime_contract.py` statically forbids the old root/host/config globals.
+
+`tests/integration/test_startup.py` covers the explicit startup contract and generated view:
+the exact knowledge checklist (30 `check`, 40 `spec`, 50 `update notice`), ascending numeric
+order from `startup_order` rather than canonical tool order, `startup`/`startup_order` absent
+from `spec`, invalid declarations failing kernel discovery with exit 2 (zero, negative or
+boolean values, duplicate and kernel-`spec` collisions, required params, session requirement),
+duplicate static command paths rejected within one tool, argument refusal, and `ROUTE-4`
+requiring the literal `python tools/tools.py startup` and "ascending order" in an AGENTS Start
+step. It also covers the `STARTUP-2` owner README failure and the protocol-manifest
+`startup_order` finding through aggregate `check` (`STARTUP-1`); the `STARTUP-2` rule also
+requires the kernel-step owner document `tools/README.md` to have `## Start`.
 
 `tests/integration/test_update.py` also covers the update notice: notice output and cache shape,
 the success-only schema-2 cache, fresh-cache reads, local-version transitions, prerelease
