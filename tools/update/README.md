@@ -196,7 +196,7 @@ contacts the network, inspects tags or touches either cache.
 - `update` is the template's own release channel; it does not track agent-workspace or a second
   upstream.
 
-The template is currently `v0.6.0`.
+The template is currently `v0.7.0`.
 
 ## Merge is Agent-owned
 

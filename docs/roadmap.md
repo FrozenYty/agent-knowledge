@@ -3,7 +3,27 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.6.0
+## Current — v0.7.0
+
+v0.7.0 is the update-notice and explicit-timing release. It changes update discovery and
+configuration, not knowledge entries, vault layout, library commands, record fields or
+protocols:
+
+- `update notice` is a passive, best-effort Start reminder. It prints one line only when a newer
+  release is known (`update: local version v0.6.0 -> v0.7.0; run ...`), stays silent on errors,
+  never downloads or merges, and leaves offline `check` untouched. Its disposable cache
+  `tmp/cache/update/notice.toml` mirrors `update.toml`'s vocabulary
+  (`schema`/`source`/`created_at`/`result`/`from_version`/`to_version`/`releases`);
+  ([ADR 0018](decisions/0018-add-a-cached-update-notice.md));
+- `[tools.update]` gains explicit `notice`, `notice_ttl_hours` (24), `notice_retry_minutes` (60),
+  `notice_timeout_seconds` (10) and `git_timeout_seconds` (120). `check` validates them offline;
+  notice invalid config fails safe, while invalid git timeout makes status/download error;
+- the suite grows from 148 to 160 passing tests (11.85–14.12 s warm `-n 8`; coverage 15.07–15.91 s
+  at 83.02%), all offline against local bare repositories. No vault content or record migration
+  is needed; an existing v0.6 checkout merges the five update settings into `config.toml` and
+  updates `VERSION` last. `update plan` remains deferred.
+
+## Previous release — v0.6.0
 
 v0.6.0 is the root-injection and fast-test release. It changes the runtime seam and test harness,
 not the knowledge-entry protocol, vault layout, record fields, journal events, digest rules or
