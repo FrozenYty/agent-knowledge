@@ -19,7 +19,7 @@ tool; `spec` lists the enabled surface.
 | figures | required | `vault/figures/` | Generated figure packages: build, static checks and chapter references; owns the figure artifact contract. | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | required | `vault/library/` | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol. | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | required | `tmp/` | Disposable scratch entries and tool-owned caches. | [tools/tmp/README.md](../../tools/tmp/README.md) |
-| update | required | — | Reports template release status, prints a success-only cached notice and downloads `from`/`to` snapshots under `tmp/cache/update/`; no protocol and no merge. | [tools/update/README.md](../../tools/update/README.md) |
+| update | required | — | Reports template release status, prints a success-only cached notice with silent retries bounded by one shared network deadline and downloads `from`/`to` snapshots under `tmp/cache/update/`; no protocol and no merge. | [tools/update/README.md](../../tools/update/README.md) |
 
 The Role column is a map, not a manual: each owner README and protocol reference owns the exact
 shape, commands and refusals.
@@ -78,8 +78,11 @@ record: its brief, source ledger and evidence map live in disposable scratch, an
   `search-workflow`, `state-transition-matrix` and `subagent-workflow`. They own no area, state or
   commands; a harness discovers them and [skills.md](skills.md) owns the package contract.
 - `tmp` is disposable and gitignored; `update` owns no area and writes only under
-  `tmp/cache/update/`. A generated view is a convenience over its owner; when it disagrees with
-  its owner command, run the command rather than editing the view.
+  `tmp/cache/update/`. Its network work is bounded by `max_retries` extra attempts per network
+  operation and one shared `total_timeout_seconds` deadline
+  ([ADR 0020](../decisions/0020-bound-update-retries-with-an-invocation-deadline.md)). A
+  generated view is a convenience over its owner; when it disagrees with its owner command, run
+  the command rather than editing the view.
 - The reader boundary is part of the layout: `vault/` is the only directory registered as an
   Obsidian vault, the tools write it directly, and no export or projection step exists. See
   [ADR 0015](../decisions/0015-the-vault-is-a-dedicated-content-directory.md).

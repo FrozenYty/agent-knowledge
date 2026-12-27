@@ -39,7 +39,7 @@ where a topic lives; every owner document or reference owns its exact rule.
 | look up the chapter readiness contract and figure floor | [tools/library/chapter.toml](../tools/library/chapter.toml) |
 | look up the entry, journal and catalog contract | [tools/library/README.md](../tools/library/README.md) |
 | look up the figure package, engine and check contract | [tools/figures/README.md](../tools/figures/README.md) |
-| look up the update tool, cache layout or release contract | [tools/update/README.md](../tools/update/README.md) |
+| look up the update tool, cache layout, retry/deadline or release contract | [tools/update/README.md](../tools/update/README.md), [ADR 0020](decisions/0020-bound-update-retries-with-an-invocation-deadline.md) |
 
 The research method and evidence reference are method assets in the `research-workflow` skill; the
 chapter template, quality bar and review briefs are method assets in the `text-workflow` skill;
@@ -70,8 +70,9 @@ shape without reading all of it, start with:
 - [0015 — the vault is a dedicated content directory](decisions/0015-the-vault-is-a-dedicated-content-directory.md) — content and reader boundary under `vault/`
 - [0016 — research is a first-class method skill](decisions/0016-research-is-a-first-class-method-skill.md) — evidence brief before chapter authoring
 - [0017 — inject the knowledge root and run tests in process](decisions/0017-inject-the-knowledge-root-and-run-tests-in-process.md)
-- [0018 — add a cached update notice](decisions/0018-add-a-cached-update-notice.md) — notice cache and failure reporting revised by 0019
+- [0018 — add a cached update notice](decisions/0018-add-a-cached-update-notice.md) — notice cache and failure reporting revised by 0019; update retry/deadline timing added by 0020
 - [0019 — adopt a tool output contract](decisions/0019-adopt-a-tool-output-contract.md)
+- [0020 — bound update retries with an invocation deadline](decisions/0020-bound-update-retries-with-an-invocation-deadline.md)
 
 ## Type directories
 

@@ -17,6 +17,10 @@
 > (`knowledge v0.7.0`, `spec.version` `"v0.7.0"`); there was no separate knowledge
 > version-display ADR, so the rule is stated here and in the
 > [tool output contract](../reference/output-contract.md).
+>
+> Amended by [ADR 0020](0020-bound-update-retries-with-an-invocation-deadline.md): update network
+> retry and invocation-deadline timing/config are added (`max_retries`, `total_timeout_seconds`).
+> The output contract, notice cache, commands and Start instruction are unchanged.
 
 ## Context
 

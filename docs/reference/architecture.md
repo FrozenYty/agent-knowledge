@@ -38,7 +38,7 @@ agent-knowledge/
 │   ├── figures/             generated figure packages: helpers, build and static checks
 │   ├── library/             knowledge entries, journal, catalog, search and protocols
 │   ├── tmp/                 scratch and caches
-│   └── update/              release status, cached notice and snapshot downloads
+│   └── update/              release status, cached notice with bounded retries and snapshot downloads
 ├── tests/                   behavior suite; in-process CLI + small real-process contract
 ├── pytest.ini               test configuration; caches under tmp/cache
 └── tmp/                     runtime scratch and tool output, gitignored
@@ -83,7 +83,7 @@ exit code, check finding and summary, label block and version surface follows th
 there is no answer, exits 0/1/2/3 mean result, negative verdict, unable to produce a result and
 refusal. The kernel writes the root prefix once; tools own their event lines; checks own
 findings and summaries; views keep their own layout. User-facing version surfaces print the
-`v`-prefixed release tag (`knowledge v0.8.0`, `spec.version` `"v0.8.0"`), read through
+`v`-prefixed release tag (`knowledge v0.9.0`, `spec.version` `"v0.9.0"`), read through
 `lib.root_version(path)`.
 
 Every tool is discovered from `tools/<name>/tool.toml`. All tools in this workspace are required.
@@ -132,7 +132,7 @@ tool's owner README. The ownership map, area classes and update-ownership rules 
 | figures | Generated figure packages under `vault/figures/<KNW…>/`: build, static checks and chapter references | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | Managed disposable scratch and tool-owned caches | [tools/tmp/README.md](../../tools/tmp/README.md) |
-| update | Template release status, success-only cached notice and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
+| update | Template release status, success-only cached notice with bounded retries and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
 
 The command reference, record fields, chapter floor, search grammar, figure package rules and
 check codes are owned by those READMEs and the method skills; the
@@ -180,4 +180,5 @@ policy and the procedure is [apply a template update](../how-to/apply-template-u
 - [search-workflow SKILL.md](../../.agents/skills/search-workflow/SKILL.md) — local-library search and citation method.
 - [tools/library/README.md](../../tools/library/README.md) — knowledge entry, journal, catalog and search contract.
 - [tools/figures/README.md](../../tools/figures/README.md) — figure package, engine and check contract.
-- [tools/update/README.md](../../tools/update/README.md) — release contract.
+- [tools/update/README.md](../../tools/update/README.md) — release, notice, bounded
+  retry/deadline and snapshot contract ([ADR 0020](../decisions/0020-bound-update-retries-with-an-invocation-deadline.md)).

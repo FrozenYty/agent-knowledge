@@ -47,7 +47,7 @@ fail**, never a feeling.
   stderr is why there is no answer; exit 1 is a negative verdict, exit 2 means the command could
   not produce a result and exit 3 is a refusal. A `library search` miss prints `library search:
   no matches` on stdout and exits 0; invalid library data is findings plus a summary on stdout
-  with exit 1. Report version surfaces with the `v`-prefixed release tag (`knowledge v0.8.0`).
+  with exit 1. Report version surfaces with the `v`-prefixed release tag (`knowledge v0.9.0`).
   When you change CLI output, update its exact-output test and owner README/example in the same
   change.
 - **Find before writing or answering.** `python tools/tools.py library search <terms...>` is a

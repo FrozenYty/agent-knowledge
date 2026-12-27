@@ -3,7 +3,47 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.8.0
+## Current — v0.9.0
+
+v0.9.0 is the update retry and invocation-deadline release. It changes update network timing and
+configuration, not knowledge entries, vault layout, record fields, protocols or catalog bytes:
+
+- `[tools.update]` gains two fields after `git_timeout_seconds`, in this order: `max_retries`
+  (integer 0..10, default 1) and `total_timeout_seconds` (positive integer, default 360). The
+  existing `notice_timeout_seconds` (10) and `git_timeout_seconds` (120) stay per-attempt
+  timeouts. Old configs without the new keys use the code defaults; `check` validates all fields
+  offline; `notice_retry_minutes` stays removed and ignored. See
+  [ADR 0020](decisions/0020-bound-update-retries-with-an-invocation-deadline.md), which amends
+  [ADR 0018](decisions/0018-add-a-cached-update-notice.md) and
+  [ADR 0019](decisions/0019-adopt-a-tool-output-contract.md); the output contract is unchanged;
+- each network operation gets up to `1 + max_retries` attempts (a cap: slow failures or earlier
+  operations can consume the deadline first). Any failed network attempt — nonzero exit or
+  timeout — is eligible, and a fixed 1 s silent pause precedes each retry. One
+  `total_timeout_seconds` wall-clock ceiling is shared by all network work in a `notice`,
+  `status` or `download` invocation: each attempt gets `min(per-attempt timeout, remaining
+  budget)`, and download's `ls-remote`, both clones and all their retries share the one deadline.
+  A clone retry removes a failed/partial destination; a successful first clone is kept;
+  commit/VERSION validation runs once after a successful clone and is not retried. Retries are
+  silent: no fallback channel, backoff/jitter or warning line is added;
+- when attempts or the deadline run out, the existing failure contract applies: a deadline stop
+  is `network operation timed out after <N>s` (notice category `network timeout`), stderr and
+  exit 2; notice writes no cache on failure, status/download keep their raw error detail and
+  exit 2, and an existing download target stays untouched. The schema-2 notice cache, output
+  lines and Start instruction are unchanged. Setting `max_retries = 0` disables retries for the
+  old single-attempt behavior, still bounded by `total_timeout_seconds`;
+- no entry, journal row, figure package, catalog view or record migration is needed. An existing
+  v0.8 checkout merges the template-owned files, adds `max_retries = 1` and
+  `total_timeout_seconds = 360` to `[tools.update]` in that order, and updates `VERSION` last;
+  the schema-2 notice cache and download snapshots need no cleanup or migration;
+- the reference suite grows from the v0.8.0 baseline of 176 to 181 passing tests (16.48 s warm
+  `-n 8`; coverage 20.74 s at 84.01%), all offline against local bare repositories.
+  `update plan`, multi-channel fallback and auto-apply remain deferred.
+
+## Previous release — v0.8.0
+
+This is the historical v0.8.0 record. v0.9.0 adds bounded update retries and one shared
+invocation deadline (see Current); the output contract and notice cache described here are
+unchanged. The deferral note at the end of this section is v0.8.0 history.
 
 v0.8.0 is the tool output contract and update-notice reliability release. It changes CLI output
 and update discovery, not knowledge entries, vault layout, record fields, protocols or catalog
@@ -46,9 +86,9 @@ bytes:
 ## Previous release — v0.7.0
 
 v0.7.0 was the update-notice and explicit-timing release. The notice cache, silent-failure and
-`notice_retry_minutes` clauses below were superseded in v0.8.0 (see Current); its record of the
-release stands. It changed update discovery and configuration, not knowledge entries, vault
-layout, library commands, record fields or protocols:
+`notice_retry_minutes` clauses below were superseded in v0.8.0 (see Previous release — v0.8.0);
+its record of the release stands. It changed update discovery and configuration, not knowledge
+entries, vault layout, library commands, record fields or protocols:
 
 - `update notice` is a passive, best-effort Start reminder. It prints one line only when a newer
   release is known (`update: local version v0.6.0 -> v0.7.0; run ...`), stays silent on errors,

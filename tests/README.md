@@ -22,8 +22,8 @@ after every test. Tools, tests, docs and skills remain as checked out. The fixtu
 the real checkout.
 
 The baseline before root injection took 192.85 s for 139 tests. On the implementation host the
-current suite (176 passed) took 12.30 s in warm `-n 8` runs; the coverage run took
-15.49 s at 83.82% total coverage (floor 75%). The v0.6.0 release measured 148 passed
+current suite (181 passed) took 16.48 s in warm `-n 8` runs; the coverage run took
+20.74 s at 84.01% total coverage (floor 75%). The v0.6.0 release measured 148 passed
 in 21.90 s, with 31.53 s coverage at 82.97%. `-n` is optional: a serial run gives the same
 results and is useful when debugging one failure. On a 32-thread host `-n auto` oversubscribed
 and was slower; `-n 8` is the local recommendation. CI uses `-n auto` for its smaller runners
@@ -93,8 +93,13 @@ the success-only schema-2 cache, fresh-cache reads, local-version transitions, p
 labelling, sticky known updates beyond TTL, failure-no-write with retry on the next invocation,
 the failure hint on stderr with exit 2, corrupt/source-mismatched/old-schema cache, disabled
 and old-config defaults (including an ignored `notice_retry_minutes`), invalid config
-validation and timeout plumbing. Real `git` is exercised only against local bare repositories
-created in `tmp_path`; no test contacts the network.
+validation and timeout plumbing. It also covers retry/deadline behavior: `max_retries` extra
+attempts (0 disables them), any failed attempt including a timeout being retryable, the fixed
+silent 1 s pause, one shared `total_timeout_seconds` budget across download `ls-remote` and
+clones, deadline exhaustion with `network operation timed out after <N>s` and the notice
+`network timeout` category, partial-clone cleanup, commit/VERSION validation not retried, and
+`max_retries`/`total_timeout_seconds` config validation. Real `git` is exercised only against
+local bare repositories created in `tmp_path`; no test contacts the network.
 
 Exact-output assertions follow the [tool output contract](../docs/reference/output-contract.md):
 library and figure results and check findings on stdout, diagnostics and `update: check failed`

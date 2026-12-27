@@ -13,16 +13,21 @@ or touches knowledge entries, the journal, the catalog or figure packages. Read
   release. Update releases may be pre-releases; the owner decides whether to take one.
 - A Start-time `update notice` is a cached hint, not the live answer. A known update prints from
   cache even after `notice_ttl_hours` until the local version changes; an up-to-date observation
-  may be refreshed at most that old. If it prints `update: check failed (...)` on stderr and
-  exits 2, the check did not complete — do not read it as up to date; continue with
-  `update status` for the live answer and raw details (stderr, exit 2) only when the owner asks
-  for details or requests this update procedure; a Start-time Agent does not run it
-  automatically.
+  may be refreshed at most that old. Failed network attempts are retried silently first; if it
+  still prints `update: check failed (...)` on stderr and exits 2, attempts or the shared
+  deadline were exhausted and the check did not complete — do not read it as up to date;
+  continue with `update status` for the live answer and raw details (stderr, exit 2) only when
+  the owner asks for details or requests this update procedure; a Start-time Agent does not run
+  it automatically.
 - If status says `up to date` or `local version is ahead`, there is nothing to download.
 - Have a clean or understood working tree. Do not start a merge over unrelated edits.
 - `update status`, `update notice` and `update download` require `git` on `PATH` and network
   access to the configured source; `check` remains offline. `update notice` is only a cached
-  reminder and writes `tmp/cache/update/notice.toml`; it never downloads or applies.
+  reminder and writes `tmp/cache/update/notice.toml`; it never downloads or applies. A failed
+  network git attempt (including a timeout) is retried silently within `max_retries` and one
+  shared `total_timeout_seconds` deadline; missing `git`, configuration/local-state errors and
+  clone validation failures are immediate. A deadline stop is
+  `network operation timed out after <N>s` (notice category `network timeout`).
 
 ## Download the snapshots
 
@@ -42,6 +47,11 @@ tmp/cache/update/<target-release>/
 `update.toml` records the versions and commits, the releases crossed, changed paths and this
 guide. `from/` and `to/` are pristine template snapshots, not your workspace. Your local
 checkout is the third tree. No downloaded template code is executed.
+
+`update download` retries failed network attempts (including timeouts) within `max_retries` and
+the one `total_timeout_seconds` deadline; download's `ls-remote`, both clones and all retries
+share that deadline. A failed/partial clone is removed before its retry; a successful first clone
+is kept, and commit/VERSION validation runs once after a successful clone (not retried).
 
 The bundle is a disposable cache. Running download again replaces that target directory;
 `python tools/tools.py tmp cache clean update` removes the whole update cache.
@@ -81,11 +91,52 @@ commented example from `to/config.toml` rather than the whole file. Since v0.3 t
 A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0.4 adds no
 `config.toml` setting of its own.
 
-The update notice uses four `[tools.update]` fields: the `notice` switch and the
-`notice_ttl_hours`, `notice_timeout_seconds` and `git_timeout_seconds` timings. Merge them into
-your existing `[tools.update]` table by hand (and keep your `source`); an older config without
-them still works with the code defaults. The template writes them explicitly. v0.8.0 retires
-`notice_retry_minutes`; remove it if your local config still has it (it is ignored).
+`[tools.update]` now has seven fields. Merge `max_retries = 1` and
+`total_timeout_seconds = 360` after `git_timeout_seconds` by hand, in that order (and keep your
+`source`); the existing `notice`, `notice_ttl_hours` (24), `notice_timeout_seconds` (10) and
+`git_timeout_seconds` (120) stay. An older config without the new fields still works with the
+code defaults. The template writes all seven explicitly. v0.8.0 retired `notice_retry_minutes`;
+remove it if your local config still has it (it is ignored).
+
+## Migrate v0.8 to v0.9
+
+v0.9.0 is the update retry and invocation-deadline release. It changes update network timing and
+configuration, not knowledge records:
+
+1. **Merge the template-owned changes.** Take the `to/` versions of the template-owned `tools/`,
+   `tests/`, `docs/`, `.agents/skills/`, `.github/`, `README.md` and `AGENTS.md` changes,
+   including the retry/deadline code, [ADR 0020](../decisions/0020-bound-update-retries-with-an-invocation-deadline.md),
+   this guide and the updated shared docs. No entry, journal row, figure package, catalog view,
+   notice cache or snapshot layout changes.
+2. **Add the two new `[tools.update]` fields in order.** After `git_timeout_seconds` in
+   `[tools.update]`, add:
+
+   ```toml
+   max_retries = 1
+   total_timeout_seconds = 360
+   ```
+
+   `max_retries` is an integer from 0 to 10: the maximum extra attempts after the first per
+   network operation; 0 disables retries. `total_timeout_seconds` is a positive integer: one
+   wall-clock ceiling shared by all network work in one update invocation. Keep your `source`
+   and the existing `notice`, `notice_ttl_hours`, `notice_timeout_seconds` and
+   `git_timeout_seconds`; `notice_retry_minutes` stays removed and ignored if an old local
+   config still carries it. An old config without the two new keys still works and uses the
+   code defaults `max_retries = 1` and `total_timeout_seconds = 360`.
+3. **Keep caches and data.** The schema-2 notice cache, downloaded snapshots and `update.toml`
+   are unchanged; no entry, journal, figure package, catalog, cache or schema migration is
+   needed.
+4. **Check the new timing.** `check` validates all fields offline. Per-attempt timeouts are
+   unchanged; any failed network attempt (including a timeout) is retryable, and a fixed 1 s
+   silent pause precedes each retry. Each attempt gets `min(per-attempt timeout, remaining
+   budget)`, and raising `max_retries` never raises the total ceiling. For the old single-attempt
+   bound, set `max_retries = 0` (the shared deadline still applies). A deadline stop is
+   `network operation timed out after <N>s` on stderr, exit 2 (notice category
+   `network timeout`); `update notice` still writes no cache on failure, and the Start
+   instruction still does not auto-run `update status`.
+
+The migrations below are historical records for earlier releases; apply them in order only if
+your checkout is older than the version they start from.
 
 ## Migrate v0.7 to v0.8
 
@@ -314,7 +365,7 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 8. Commit the merged result with the template version in the message:
 
    ```text
-   sync: agent-knowledge@v0.8.0 — <change>
+   sync: agent-knowledge@v0.9.0 — <change>
    ```
 
    Do not add a remote or merge git histories. The template commit SHA is in `update.toml` if a
@@ -330,8 +381,9 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 - Resolve conflicts or ask the owner; do not replace instance entries, the journal or figure
   packages with template files, and do not auto-verify entries whose figures have not been
   reviewed.
-- A failed download leaves an existing target cache untouched. Re-run download or run
-  `tmp cache clean update` to discard cached data.
+- A failed `update download` (after any silent retries or a deadline stop) leaves an existing
+  target cache untouched. Re-run download or run `tmp cache clean update` to discard cached
+  data.
 
 ## Do not
 

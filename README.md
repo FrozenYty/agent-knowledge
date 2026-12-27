@@ -70,7 +70,7 @@ the other `## Tools` maps. The table is the map; each owner README is the manual
 | figures | required | `vault/figures/` | generated figure packages: build, static checks and chapter references |
 | library | required | `vault/library/` | knowledge entries, append-only journal, generated catalog and read-only search |
 | tmp | required | `tmp/` | disposable scratch entries and tool-owned caches |
-| update | required | — | template release status, success-only cached notice and snapshot downloads; never merges |
+| update | required | — | template release status, success-only cached notice with bounded retries, and snapshot downloads; never merges |
 
 The `Area` column identifies tools that own an area; tools without one are infrastructure.
 `library` is the only protocol-owning tool: it owns the fixed `knowledge-entry` protocol and the
@@ -133,7 +133,7 @@ python tools/tools.py update notice
 matplotlib/numpy and, only for `.drawio`, the draw.io CLI; it is not part of `check`. The library
 and figure contracts are in [tools/library/README.md](tools/library/README.md) and
 [tools/figures/README.md](tools/figures/README.md). `python tools/tools.py --version` prints
-the release tag, for example `knowledge v0.8.0`, and `spec.version` uses the same `v`-prefixed
+the release tag, for example `knowledge v0.9.0`, and `spec.version` uses the same `v`-prefixed
 spelling.
 
 `update status` is an explicit, read-only network query about template releases; it is not part
@@ -144,9 +144,15 @@ A check that cannot complete prints one `update: check failed (...)` line on std
 without writing or overwriting the cache; tell the owner and do not treat the checkout as up to
 date. The notice never changes `VERSION` or applies anything. `update download` writes only
 `tmp/cache/update/`; the template source is `[tools.update].source` in `config.toml` (the public
-template by default, change it for a fork). Notice TTL, notice timeout and git timeout are
-explicit `[tools.update]` settings. An Agent merges updates; see
-[apply a template update](docs/how-to/apply-template-update.md).
+template by default, change it for a fork). Notice TTL, per-attempt timeouts, retry count and the
+total network deadline are explicit `[tools.update]` settings: each network operation gets
+`max_retries` extra attempts (default 1; 0 disables them) after a silent 1 s pause, and one
+`total_timeout_seconds` ceiling (default 360) covers all network work in a single `notice`,
+`status` or `download` invocation. A failed network git attempt, including a timeout, is
+retryable; missing `git`, configuration/local-state errors and clone validation failures are
+immediate. A failed check reports only after attempts or the deadline are exhausted. See
+[ADR 0020](docs/decisions/0020-bound-update-retries-with-an-invocation-deadline.md). An Agent
+merges updates; see [apply a template update](docs/how-to/apply-template-update.md).
 Runtime scratch lives in `tmp/`, and tool-owned caches and probes live under `tmp/cache/<tool>/`.
 The reader-facing content lives under `vault/`; the repository root holds only authored controls
 and directories, with no stray cache, probe or generated file at the top level. Obsidian's local

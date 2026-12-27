@@ -156,13 +156,17 @@ Every CLI line a tool or check prints follows the [tool output contract](../docs
   successful empty result (`library search: no matches`, exit 0).
 - `figures build` reports per-package failures as event lines on stderr, may print raw
   generator detail after them, and keeps the summary on stdout with exit 1.
-- Version surfaces use the release tag with its `v` prefix (`knowledge v0.8.0`,
-  `spec.version` `"v0.8.0"`), read through `lib.root_version(path)`.
+- Version surfaces use the release tag with its `v` prefix (`knowledge v0.9.0`,
+  `spec.version` `"v0.9.0"`), read through `lib.root_version(path)`.
 
 `update notice` reports a failed check on stderr with exit 2 and stays silent (exit 0) when
-`notice = false`; `update status` is the live diagnostic. New output follows the checklist in
-the contract and updates its exact-output test and owner README/example in the same change. The
-contract applies to both this template and the sibling workspace template.
+`notice = false`; `update status` is the live diagnostic. Transient update attempts are retried
+silently within `max_retries` and one shared `total_timeout_seconds` deadline; the failure line
+appears only when attempts or the deadline are exhausted
+([ADR 0020](../docs/decisions/0020-bound-update-retries-with-an-invocation-deadline.md)). New
+output follows the checklist in the contract and updates its exact-output test and owner
+README/example in the same change. The contract applies to both this template and the sibling
+workspace template.
 
 ## Outputs and caches
 
