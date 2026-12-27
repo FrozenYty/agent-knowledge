@@ -114,8 +114,9 @@ when the evidence base supports the chapter you are about to declare.
    plus optional `evidence` (expected when figures were rendered and reviewed). Only run it after
    the reviews. There is no owner `accept` command and no review queue.
 
-8. Run `python tools/tools.py library check` and `python tools/tools.py check`; both should
-   report no problems. A missing figure in a verified entry is a problem, not a note.
+8. Run `python tools/tools.py library check` and the finish view (`python tools/tools.py
+   finish`; its order-10 `check` is the aggregate gate). Both should report no problems. A
+   missing figure in a verified entry is a problem, not a note.
 
 ## Revise a verified entry
 

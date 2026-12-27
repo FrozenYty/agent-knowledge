@@ -147,6 +147,13 @@ checklist; a green `figures check` never substitutes for opening the PNG and rev
 and skill-package checks. Missing figures in a draft are notes in `library check`, not a
 `figures check` failure; verified chapters must satisfy both.
 
+## Lifecycle
+
+`figures` declares no `startup_order` or `finish_order` and owns no phase step. `new` and `build`
+mutate and are task-triggered; `list` is a read convenience; `figures check` runs inside
+aggregate `check` at Startup 30 and Finish 10. See the
+[Start and finish lifecycle](../../docs/reference/lifecycle.md).
+
 ## Dependencies and configuration
 
 - Reading and `figures check`: standard library only.

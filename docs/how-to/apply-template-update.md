@@ -22,6 +22,9 @@ or touches knowledge entries, the journal, the catalog or figure packages. Read
   status` for the live answer and raw details (stderr, exit 2) only when the owner asks for
   details or requests this update procedure; a Start-time Agent does not run it automatically.
 - If status says `up to date` or `local version is ahead`, there is nothing to download.
+- The finish view is the closure checklist. `python tools/tools.py finish` includes `check` at
+  order 10; carry out its steps in ascending order and follow each owner README `## Finish`
+  before reporting. `check` always runs as that first step.
 - Have a clean or understood working tree. Do not start a merge over unrelated edits.
 - `update status`, `update notice` and `update download` require `git` on `PATH` and network
   access to the configured source; `check` remains offline. `update notice` is only a cached
@@ -101,6 +104,43 @@ A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0
 code defaults. The template writes all seven explicitly. v0.8.0 retired `notice_retry_minutes`;
 remove it if your local config still has it (it is ignored).
 
+## Migrate v0.10 to v0.11
+
+v0.11.0 is the two-phase lifecycle release. It adds the symmetric `finish` view, explicit
+`finish_order` metadata and owner README `## Finish` sections; it changes no knowledge entry,
+journal row, figure package, catalog view, config value or protocol:
+
+1. **Merge the template-owned changes.** Take the `to/` versions of the template-owned changes in
+   `tools/`, `tests/`, `docs/`, `README.md` and `AGENTS.md`, including the kernel/view changes,
+   `finish_order` on `check`, the [start and finish lifecycle](../reference/lifecycle.md),
+   [ADR 0022](../decisions/0022-two-phase-lifecycle.md), the updated AGENTS Start and new Finish
+   steps and the owner README `## Start`/`## Finish` sections. Keep local `config.toml`, entries,
+   journal, catalog, figure packages and caches; none is migrated.
+2. **Change no configuration or data.** `startup_order` and `finish_order` are command metadata
+   in `tools/*/tool.toml`; the kernel-owned `spec` step stays in `KERNEL_STARTUP_STEPS` and
+   there is no kernel finish step. There is no new `[tools.*]` setting, footer, phase STM, entry
+   field, journal event, figure rule, catalog layout or cache schema. Existing `[tools.update]`
+   settings and field order stay as they are; do not reorder TOML keys.
+3. **Follow the two-phase boot and owner READMEs.** Startup is unchanged: 30 `check`, 40 `spec`,
+   50 `update notice`. Finish adds 10 `check`. AGENTS Start keeps its fixed three steps; AGENTS
+   Finish begins with `python tools/tools.py finish` and reads each step's owner README
+   `## Finish`. Finish is strictly read-only; `update notice` remains the only required mutating
+   startup step and writes only its disposable cache. Read the
+   [start and finish lifecycle](../reference/lifecycle.md) for admission and the full tables.
+4. **Check the new surface.** `spec` is unchanged: it remains the capability inventory with no
+   `startup`/`finish` array and no `startup_order`/`finish_order` field; root `--help` still
+   lists tools only. `python tools/tools.py check` validates startup and finish declarations
+   (`STARTUP-1`/`FINISH-1`, including finish read-only rules, protocol-manifest rejection and
+   kernel-step collisions), owner `## Start`/`## Finish` sections (`STARTUP-2`/`FINISH-2`) and
+   the AGENTS boots (`ROUTE-4`, `ROUTE-5`); it must exit 0. `library index` is needed only if
+   your normal lifecycle edits require it; no record, cache, config or schema migration is
+   required.
+5. **Update the version last.** Copy `to/VERSION` (`v0.11.0`) only after the merge and gates
+   pass; `--version` and `spec.version` then report `knowledge v0.11.0`.
+
+The migrations below are historical records for earlier releases; apply them in order only if
+your checkout is older than the version they start from.
+
 ## Migrate v0.9 to v0.10
 
 v0.10.0 is the explicit startup-order release. It adds the generated startup view and boot
@@ -133,9 +173,6 @@ row, figure package, catalog view, config value or protocol:
    no record, cache or schema migration is required.
 5. **Update the version last.** Copy `to/VERSION` (`v0.10.0`) only after the merge and gates
    pass; `--version` and `spec.version` then report `knowledge v0.10.0`.
-
-The migrations below are historical records for earlier releases; apply them in order only if
-your checkout is older than the version they start from.
 
 ## Migrate v0.8 to v0.9
 
@@ -374,10 +411,12 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
    files; then apply the v0.5 vault migration so the content lives under `vault/`.
 5. Regenerate catalog views with `python tools/tools.py library index`. Do not copy generated
    files from `to/`.
-6. Run the gates before marking the update applied:
+6. Run the finish view before marking the update applied. `python tools/tools.py finish` starts
+   with `check` at order 10; carry out its steps in ascending order and follow each owner
+   README `## Finish`. `check` always runs; pytest is proportional to the change:
 
    ```text
-   python tools/tools.py check
+   python tools/tools.py finish
    python -B -m pytest -q -n 8
    ```
 
@@ -401,7 +440,7 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 8. Commit the merged result with the template version in the message:
 
    ```text
-   sync: agent-knowledge@v0.10.0 — <change>
+   sync: agent-knowledge@v0.11.0 — <change>
    ```
 
    Do not add a remote or merge git histories. The template commit SHA is in `update.toml` if a

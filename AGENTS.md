@@ -9,10 +9,11 @@ fail**, never a feeling.
 1. Read this page and the [docs router](docs/README.md); use `README.md`, the
    [system map](docs/reference/architecture.md), [concepts](docs/reference/concepts.md) and the
    [quality model](docs/explanation/quality-model.md) as needed.
-2. Run `python tools/tools.py startup`. Read each tool step's owner README `## Start`; the kernel
-   `spec` step is described in `tools/README.md`. Carry out the steps in the ascending order
-   shown. Report a failed startup step to the owner and follow that README; do not silently skip
-   it or claim success.
+2. Run `python tools/tools.py startup`, the pre-work phase view; the
+   [Start and finish lifecycle](docs/reference/lifecycle.md) owns phase admission and the current
+   order map. Read each tool step's owner README `## Start`; the kernel `spec` step is described
+   in `tools/README.md`. Carry out the steps in the ascending order shown. Report a failed
+   startup step to the owner and follow that README; do not silently skip it or claim success.
 3. Use `.agents/skills/` when a task matches a method. A skill is a self-contained method
    package; it owns no area, enables no tool and never invents a record type. Start from the
    method that matches the work and follow its `Before you start`.
@@ -32,7 +33,7 @@ fail**, never a feeling.
 - Follow the [tool output contract](docs/reference/output-contract.md): stdout is the answer,
   stderr is why there is no answer; exit 1 is a negative verdict, exit 2 means the command could
   not produce a result and exit 3 is a refusal. Read results and findings from stdout; report
-  version surfaces with the `v`-prefixed release tag (`knowledge v0.10.0`). When you change CLI
+  version surfaces with the `v`-prefixed release tag (`knowledge v0.11.0`). When you change CLI
   output, update its exact-output test and owner README/example in the same change.
 - **Find before writing or answering.** `python tools/tools.py library search <terms...>` is a
   read-only candidate scan, not an answer or proof of coverage. Follow the
@@ -135,6 +136,13 @@ order; the other authored rows are template-owned. The ownership table and merge
   read the library. `vault/` holds the authored Markdown, generated figures and catalog directly;
   Obsidian opens that directory and refreshes external edits. `vault/.obsidian/` is local reader state,
   not a deliverable, a second source of truth or a place for secrets.
+- Start and finish are two distinct generated views built from static manifest metadata plus the
+  kernel `spec` step. Finish is strictly read-only; optional-tool startup is read-only; only the
+  documented required cache-writing startup step (`update notice`) writes its disposable cache.
+  No config phase switch, footer, `spec` phase array or phase STM is added; the knowledge-entry
+  protocol is unchanged ([ADR 0022](docs/decisions/0022-two-phase-lifecycle.md), amending
+  [ADR 0021](docs/decisions/0021-explicit-startup-order.md)). See the
+  [Start and finish lifecycle](docs/reference/lifecycle.md).
 - No hard-coded machine path in template code, docs or a figure package. The draw.io CLI location
   belongs in the instance `config.toml` (`[tools.figures].drawio`), `DRAWIO_EXE` or `PATH`.
 - English is the language of code, docs, frontmatter keys, generated scaffolding and skills.
@@ -144,32 +152,35 @@ order; the other authored rows are template-owned. The ownership table and merge
 
 ## Finish
 
-Always run:
+1. Run `python tools/tools.py finish`, the closure gate. Read each finish step's owner README
+   `## Finish`, carry out the steps in the ascending order shown, and report a failed finish
+   step to the owner and follow that README; do not silently skip it or claim success. The
+   [Start and finish lifecycle](docs/reference/lifecycle.md) owns phase admission and the current
+   order map. The finish view includes `check` at order 10; startup and finish are distinct
+   views. A red `check` is not done: fix the problems you introduced, including probe files and
+   leftover temporary directories; if a problem remains, name its path and cause.
+   If a finish step or any later action changes authored files or records after an earlier finish
+   step passed, rerun `python tools/tools.py finish` before reporting so the final closure gate
+   sees the final tree.
+2. When code or tests changed, run the affected targets or the full parallel suite:
 
-```text
-python tools/tools.py check
-```
+   ```text
+   python -B -m pytest -q -n 8
+   ```
 
-When code or tests changed, also run the affected targets or the full parallel suite:
-
-```text
-python -B -m pytest -q -n 8
-```
-
-The full suite is required for shared runtime/harness changes (`tools/kernel.py`, `tools/lib.py`,
-`tools/host/`, `tests/support.py`, `tests/conftest.py`, `pytest.ini`), local code/test conflicts
-or edits, and before a release. For a clean template update with only docs or vault data changed,
-`check` plus the affected owner checks/targeted tests are enough; CI always runs the full suite
-and coverage. See [tests/README.md](tests/README.md) for the coverage gate and test rules.
-
-`check` is the structural gate over the current tree; `library check` also prints readiness notes
-for drafts and `changed since verified` notes. `figures check` runs inside `check`; `figures build`
-is a separate local step that needs matplotlib/numpy and, for `.drawio`, the draw.io CLI. If you
-loaded a skill this session, meet its `Done when` before reporting; name any unmet condition.
-Before reporting, run `git status --short` when this is a git checkout: untracked entries at the
-repository root are stray. A red `check` is not done: fix the problems you introduced, including
-probe files and leftover temporary directories; if a problem remains, name its path and cause.
-Report in three parts: what changed, how it was verified, and what is left.
+   The full suite is required for shared runtime/harness changes (`tools/kernel.py`,
+   `tools/lib.py`, `tools/host/`, `tests/support.py`, `tests/conftest.py`, `pytest.ini`), local
+   code/test conflicts or edits, and before a release. For a clean template update with only docs
+   or vault data changed, `check` plus the affected owner checks/targeted tests are enough; CI
+   always runs the full suite and coverage. See [tests/README.md](tests/README.md) for the
+   coverage gate and test rules.
+3. `check` is the structural gate over the current tree; `library check` also prints readiness
+   notes for drafts and `changed since verified` notes. `figures check` runs inside `check`;
+   `figures build` is a separate local step that needs matplotlib/numpy and, for `.drawio`, the
+   draw.io CLI. If you loaded a skill this session, meet its `Done when` before reporting; name
+   any unmet condition. Before reporting, run `git status --short` when this is a git checkout:
+   untracked entries at the repository root are stray. Report in three parts: what changed, how
+   it was verified, and what is left.
 
 A library answer is finished when `search-workflow`'s conditions hold. Design reasons live in
 [docs/explanation/philosophy.md](docs/explanation/philosophy.md),

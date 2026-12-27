@@ -14,7 +14,9 @@ under `tmp/cache/update/`.
 `update notice` is startup step 50: run it once at Start through
 `python tools/tools.py startup`, which prints the owner pointer `tools/update/README.md#start`.
 It is a cached, advisory reminder that writes only `tmp/cache/update/notice.toml`; it never
-affects `check`, downloads snapshots or merges anything.
+affects `check`, downloads snapshots or merges anything. Update declares no `finish_order` and
+has no finish step; `status` and `download` are diagnostic or administrative and never phase
+steps. See the [Start and finish lifecycle](../../docs/reference/lifecycle.md).
 
 - If it prints an update line on stdout, tell the owner and ask whether to inspect or apply it;
   do not download or merge without the owner's decision.
@@ -23,7 +25,8 @@ affects `check`, downloads snapshots or merges anything.
   `update status` automatically; the owner can ask for details.
 - If it prints nothing and exits 0, continue the task.
 
-`update status` is the explicit live query for this procedure, not part of `check` or startup.
+`update status` is the explicit live query for this procedure, not part of `check` or either
+phase view.
 The message, cache, retry and deadline behavior are specified below. A failed startup step is
 reported to the owner and followed in this README; do not skip it or claim success.
 
@@ -65,7 +68,7 @@ A passive reminder run as startup step 50; [Start](#start) owns the response rul
 one stdout line only when a newer release is known to exist:
 
 ```text
-update: local version v0.9.0 -> v0.10.0; run `python tools/tools.py update status`
+update: local version v0.10.0 -> v0.11.0; run `python tools/tools.py update status`
 ```
 
 `(prerelease)` appears only when `to_version` is a prerelease; `->` is ASCII. Up to date, local
@@ -93,10 +96,10 @@ The cache is `tmp/cache/update/notice.toml`. It stores only successful check rel
 ```toml
 schema = 2
 source = "https://github.com/FrozenYty/agent-knowledge"
-created_at = "2026-12-27T14:30:00+08:00"
-from_version = "v0.9.0"
-to_version = "v0.10.0"
-releases = ["v0.10.0"]
+created_at = "2026-12-28T14:30:00+08:00"
+from_version = "v0.10.0"
+to_version = "v0.11.0"
+releases = ["v0.11.0"]
 ```
 
 | Field | Meaning |
@@ -144,10 +147,10 @@ tmp/cache/update/<target-release>/
   to/               # the template at the target release
 ```
 
-For example, from `v0.9.0` to `v0.10.0`:
+For example, from `v0.10.0` to `v0.11.0`:
 
 ```text
-tmp/cache/update/v0.10.0/
+tmp/cache/update/v0.11.0/
   update.toml
   from/
   to/
@@ -274,7 +277,7 @@ There is no fallback channel, SSH auto-switch, backoff/jitter, warning line or n
 - `update` is the template's own release channel; it does not track agent-workspace or a second
   upstream.
 
-The template is currently `v0.10.0`.
+The template is currently `v0.11.0`.
 
 ## Merge is Agent-owned
 

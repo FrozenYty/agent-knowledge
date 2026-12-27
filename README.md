@@ -63,10 +63,16 @@ The tools follow one canonical order derived from their manifests: foundation to
 other required tools alphabetically. The same order is used by `spec`, `--help`, this table, and
 the other `## Tools` maps. The table is the map; each owner README is the manual.
 
-Startup order is separate explicit command metadata (`startup_order` in `tool.toml`); the
-generated `python tools/tools.py startup` view prints the ordered checklist and each step's
-owner README. Canonical tool order does not imply or change it. See
-[startup order](docs/decisions/0021-explicit-startup-order.md).
+Start and finish are two symmetric, distinct phases. Startup is the unconditional pre-work
+context and baseline; Finish is the unconditional pre-report closure and is strictly read-only.
+Each has explicit per-phase command metadata (`startup_order` / `finish_order` in `tool.toml`)
+and a generated, read-only root view: `python tools/tools.py startup` and
+`python tools/tools.py finish` print the ascending checklists and each step's owner README.
+Canonical tool order does not imply or change them. Knowledge startup is 30 `check`, 40 `spec`,
+50 `update notice`; knowledge finish is 10 `check`. See the
+[start and finish lifecycle](docs/reference/lifecycle.md) and
+[ADR 0022](docs/decisions/0022-two-phase-lifecycle.md), which amends
+[ADR 0021](docs/decisions/0021-explicit-startup-order.md).
 
 | Tool | Required? | Area | What it is for |
 |---|---|---|---|
@@ -95,10 +101,10 @@ negative verdict, inability to run and a refusal.
 | Reading the library in Obsidian | Follow [open and read the vault in Obsidian](docs/how-to/open-in-obsidian.md); the generated home is [`vault/library/catalog/index.md`](vault/library/catalog/index.md). |
 | Researching a new or revised chapter | Follow the [research-workflow skill](.agents/skills/research-workflow/SKILL.md) before drafting; it hands the evidence map to [text-workflow](.agents/skills/text-workflow/SKILL.md). |
 | Asking a question the library should answer | Follow the [search-workflow skill](.agents/skills/search-workflow/SKILL.md); its contract is [tools/library/README.md](tools/library/README.md). |
-| Adding, revising or retiring an entry | Follow [write or revise a knowledge entry](docs/how-to/write-a-knowledge-file.md) and the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); finish with `python tools/tools.py check`. |
-| Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with `python tools/tools.py check`. |
+| Adding, revising or retiring an entry | Follow [write or revise a knowledge entry](docs/how-to/write-a-knowledge-file.md) and the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); finish with the generated `finish` view (`python tools/tools.py finish`; its order-10 step is `check`). |
+| Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with the generated `finish` view (`python tools/tools.py finish`; its order-10 step is `check`). |
 | Understanding the gate and what `verified` means | Read the [quality model](docs/explanation/quality-model.md) and [architecture](docs/reference/architecture.md). |
-| Looking for a newer version of the knowledge workspace | A session starts with the generated `startup` checklist, whose `update notice` step is the cached reminder; a known update prints, a failed check is reported on stderr and exits 2 (not "up to date"); run `python tools/tools.py update status` for the live answer, then follow [apply a template update](docs/how-to/apply-template-update.md) if an update exists. |
+| Looking for a newer version of the knowledge workspace | A session opens with the generated `startup` checklist, whose `update notice` step is the cached reminder, and closes with the generated `finish` view; a known update prints, a failed check is reported on stderr and exits 2 (not "up to date"); run `python tools/tools.py update status` for the live answer, then follow [apply a template update](docs/how-to/apply-template-update.md) if an update exists. |
 | Maintaining the template itself | Use the [docs router](docs/README.md), [architecture](docs/reference/architecture.md), [update release contract](tools/update/README.md) and [decisions](docs/decisions/). |
 
 ## Start with your AI assistant
@@ -125,6 +131,7 @@ entry directly:
 ```text
 python tools/tools.py host check
 python tools/tools.py startup
+python tools/tools.py finish
 python tools/tools.py spec
 python tools/tools.py check
 python tools/tools.py library list
@@ -133,17 +140,20 @@ python tools/tools.py update status
 python tools/tools.py update notice
 ```
 
-`startup` prints the ordered startup checklist — each step's numeric order, command, step summary
-and owner pointer — and runs no tool command or handler; read each tool step's owner README
-`## Start` and the kernel `spec` step in `tools/README.md`, then carry out the steps in ascending
-order. `spec` lists the tools and commands enabled in this checkout; it remains the capability
-inventory and carries no `startup` field. `check` is the structural gate;
+`startup` prints the ordered pre-work checklist — each step's numeric order, command, summary
+and owner pointer — and `finish` prints the ordered read-only closure checklist in the same
+format; neither runs a tool command or handler. Read each step's owner README `## Start` /
+`## Finish`, carry out the steps in ascending order, and use the
+[start and finish lifecycle](docs/reference/lifecycle.md) as the phase map. `spec` lists the
+tools and commands enabled in this checkout; it remains the capability inventory and carries no
+`startup`/`finish` array or order fields. `check` is the structural gate and is included in both
+views;
 `library check` additionally reports readiness notes for drafts and verified drift notes, and
 `figures check` is static and runs inside `check`. `figures build` is a local step that needs
 matplotlib/numpy and, only for `.drawio`, the draw.io CLI; it is not part of `check`. The library
 and figure contracts are in [tools/library/README.md](tools/library/README.md) and
 [tools/figures/README.md](tools/figures/README.md). `python tools/tools.py --version` prints
-the release tag, for example `knowledge v0.10.0`, and `spec.version` uses the same `v`-prefixed
+the release tag, for example `knowledge v0.11.0`, and `spec.version` uses the same `v`-prefixed
 spelling.
 
 `update status` is an explicit, read-only network query about template releases; it is not part
@@ -193,8 +203,12 @@ and directories, with no stray cache, probe or generated file at the top level. 
 
 - [Docs router](docs/README.md) — find the page for the question you have.
 - [Knowledge concepts](docs/reference/concepts.md) — one-line map of the library vocabulary.
-- [Startup order and view](docs/decisions/0021-explicit-startup-order.md) — why a session starts
-  with the explicit, generated checklist instead of an AGENTS runbook.
+- [Start and finish lifecycle](docs/reference/lifecycle.md) — admission rules, current phase
+  tables and the generated `startup`/`finish` views.
+- [Two-phase lifecycle](docs/decisions/0022-two-phase-lifecycle.md) — why Start and Finish are
+  symmetric, read-only closure and generated views; amends
+  [ADR 0021](docs/decisions/0021-explicit-startup-order.md), which introduced explicit startup
+  order.
 - [Tool output contract](docs/reference/output-contract.md) — streams, exit codes, event grammar,
   structured formats and version display.
 - [System map](docs/reference/architecture.md) — layers, areas, tools and cross-cutting contracts.

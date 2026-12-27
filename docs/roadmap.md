@@ -3,9 +3,54 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.10.0
+## Current — v0.11.0
 
-v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
+v0.11.0 is the two-phase lifecycle release. It adds the symmetric Start/Finish boot contract,
+explicit `finish_order` metadata, the generated read-only `finish` view and owner README
+`## Finish` sections; it changes no knowledge entry, journal row, figure package, catalog view,
+record field, config value or protocol:
+
+- `startup_order` and `finish_order` are optional positive integers on static `[[commands]]` in
+  `tool.toml`, in independent per-phase namespaces unique across tool manifests and kernel
+  steps; a command may carry both (only `check` does). Every phase command has no required params
+  and no required session; all finish commands are strictly read-only (`mutates = false`), and
+  optional-tool startup would also be read-only. The shared kernel rejects dynamic and
+  protocol-manifest declarations and invalid/colliding values before dispatch;
+  `STARTUP-1`/`STARTUP-2` keep their checks, and new `FINISH-1`/`FINISH-2` validate finish
+  declarations, read-only safety and owner `## Finish` sections;
+- the kernel exposes the read-only root view `python tools/tools.py finish` alongside `startup`
+  and `spec`. Both phase views take no arguments, run no command or handler, print ascending
+  steps with order, command, summary and owner pointer, and keep root `--help` tools-only.
+  Knowledge startup is unchanged at 30 `check`, 40 `spec`, 50 `update notice`; knowledge
+  finish is 10 `check`. `check` is the dual-phase gate at startup 30 and finish 10. `spec`
+  remains the capability inventory with no `startup`/`finish` array or order fields. No kernel
+  finish step exists;
+- `AGENTS.md` Start keeps its fixed three steps and startup role. Finish now begins with the
+  generated finish view (`python tools/tools.py finish`), reads each step's owner README
+  `## Finish`, carries out steps in ascending order and reports failed finish steps; the old
+  hardcoded `Always run check` block is replaced by the order-10 view step. The pytest
+  conditions, skill `Done when`, `git status` and three-part report rules remain. `ROUTE-5`
+  checks the finish step; `ROUTE-4` is unchanged and there is no workspace `ROUTE-3` clause;
+- the [start and finish lifecycle](reference/lifecycle.md) is the normative guide to phase
+  semantics, admission tests, current tables and exclusions: finish is strictly read-only;
+  `library list` is a read convenience and `library search` is a task-triggered read-only
+  method, not phase steps; `library`/`figures`/`tmp`/`host` commands are otherwise task/admin/
+  diagnostic, and the template has no optional tools, state or handbook. There is no footer,
+  config phase switch, `spec` phase array or phase STM; the `knowledge-entry` protocol is
+  unchanged ([ADR 0022](decisions/0022-two-phase-lifecycle.md), amending
+  [ADR 0021](decisions/0021-explicit-startup-order.md));
+- no entry, journal, figure package, catalog view, config value, cache or schema migration is
+  required from v0.10.0. A v0.10 checkout merges the template-owned files, follows the
+  two-phase boot, runs the gates and copies `VERSION` (`v0.11.0`) last; the existing `v0.10.0`
+  tag is immutable. The reference suite gains coverage for the finish view, finish
+  declarations and owner sections and the AGENTS Finish route; all tests remain offline.
+  `update plan`, multi-channel fallback and auto-apply remain deferred.
+
+## Previous release — v0.10.0
+
+This is the historical v0.10.0 record. v0.11.0 adds the symmetric finish view, finish metadata
+and the AGENTS Finish step (see Current); the startup view and boot contract described here
+remain. v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
 contract, `startup_order` command metadata, the AGENTS fixed three-step Start and owner document
 `## Start` sections; it changes no knowledge entry, journal row, figure package, catalog view,
 record field, config value or protocol:
@@ -28,7 +73,7 @@ record field, config value or protocol:
   `update notice`; `check` is a normal check-manifest root command, while `spec` is a
   kernel-owned `KERNEL_STARTUP_STEPS` entry at 40. `spec` remains the capability inventory and
   changes no shape: no `spec.startup`, no `startup_order` field, root `--help` still lists tools
-  only. The startup view is the sole ordered startup contract
+   only. The startup view was then the sole ordered startup contract
   ([ADR 0021](decisions/0021-explicit-startup-order.md));
 - `AGENTS.md` Start is now a fixed three-step boot: read this page and router; run
   `python tools/tools.py startup`, read each tool step's owner README `## Start` and the kernel
@@ -53,9 +98,10 @@ record field, config value or protocol:
 
 ## Previous release — v0.9.0
 
-This is the historical v0.9.0 record. v0.10.0 adds explicit startup order, the generated
-`startup` view and owner README `## Start` sections (see Current); the update contract described
-here is unchanged. The deferral note at the end of this section is v0.9.0 history.
+This is the historical v0.9.0 record. v0.10.0 added explicit startup order, the generated
+`startup` view and owner README `## Start` sections; v0.11.0 adds the symmetric finish view and
+AGENTS Finish step (see Current). The update contract described here is unchanged. The deferral
+note at the end of this section is v0.9.0 history.
 
 v0.9.0 is the update retry and invocation-deadline release. It changes update network timing and
 configuration, not knowledge entries, vault layout, record fields, protocols or catalog bytes:

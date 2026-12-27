@@ -3,8 +3,9 @@
 This page is the stable map of the workspace: what the layers are, which tools exist and where
 each owner's contract lives. It does not repeat command tables, schemas or owner rules; those
 belong to the owner README beside each tool. `python tools/tools.py spec` is the machine-readable
-capability inventory; `python tools/tools.py startup` is the ordered startup contract;
-`python tools/tools.py check` is the green gate.
+capability inventory; `python tools/tools.py startup` and `python tools/tools.py finish` are the
+ordered Startup and Finish phase views; `python tools/tools.py check` is the green gate. The
+[Start and finish lifecycle](lifecycle.md) owns phase admission and the complete current tables.
 
 ## Root
 
@@ -84,7 +85,7 @@ exit code, check finding and summary, label block and version surface follows th
 there is no answer, exits 0/1/2/3 mean result, negative verdict, unable to produce a result and
 refusal. The kernel writes the root prefix once; tools own their event lines; checks own
 findings and summaries; views keep their own layout. User-facing version surfaces print the
-`v`-prefixed release tag (`knowledge v0.10.0`, `spec.version` `"v0.10.0"`), read through
+`v`-prefixed release tag (`knowledge v0.11.0`, `spec.version` `"v0.11.0"`), read through
 `lib.root_version(path)`.
 
 Every tool is discovered from `tools/<name>/tool.toml`. All tools in this workspace are required.
@@ -121,66 +122,95 @@ The canonical tool order is derived from the manifests:
 The same order is used by `spec`, `--help`, this table, [README.md](../../README.md) and
 [roles.md](roles.md); `[ids.prefixes]` and `[tools.<name>]` in `config.toml` follow the same
 order where a tool appears. `ARCH-1` checks documented tool tables and `ARCH-2` checks every
-tool's owner README; `STARTUP-1` checks static startup declarations (including protocol-manifest
-rejection and kernel-step collisions), `STARTUP-2` checks tool and kernel-step owner `## Start`
-sections, and `ROUTE-4` checks the AGENTS Start boot. The ownership map, area classes and
-update-ownership rules are in [roles.md](roles.md).
+tool's owner README; `STARTUP-1`/`FINISH-1` check static phase declarations (including protocol-
+manifest rejection, kernel-step collisions and finish read-only rules), `STARTUP-2`/`FINISH-2`
+check tool and kernel-step owner `## Start`/`## Finish` sections, and `ROUTE-4`/`ROUTE-5` check
+the AGENTS Start and Finish boots. The ownership map, area classes and update-ownership rules
+are in [roles.md](roles.md).
 
-## Root views and startup order
+## Start and finish lifecycle and root views
 
-The kernel exposes two read-only root views in addition to tool commands:
+The kernel exposes three read-only root views in addition to tool commands:
 
 - `python tools/tools.py spec` is the **capability inventory**: enabled tools and commands,
-  params, version and root, as JSON. It carries no `startup` array and no `startup_order` field;
-  its shape is unchanged by startup order.
-- `python tools/tools.py startup` is the **sole ordered startup contract**: it takes no
-  arguments, runs no tool command or handler (discovery still imports tool modules and calls
-  their `extra_commands(ctx)` where defined), and prints the startup steps in ascending numeric
-  order, with the order, copyable command, step summary and owner pointer. A tool command's
-  owner is `tools/<name>/README.md#start`; the kernel-owned `spec` step's owner is
-  `tools/README.md#start`. Root `--help` still lists tools only; `startup` is a view, not a
-  tool.
+  params, version and root, as JSON. It carries no `startup` or `finish` array and no
+  `startup_order` or `finish_order` field; its shape is unchanged by either phase.
+- `python tools/tools.py startup` is the **Startup** phase view: the unconditional pre-work
+  context and baseline checklist. It takes no arguments, runs no tool command or handler
+  (discovery still imports tool modules and calls their `extra_commands(ctx)` where defined),
+  and prints startup steps in ascending numeric order with order, copyable command, step
+  summary and owner pointer (`tools/<name>/README.md#start`; kernel `spec` points to
+  `tools/README.md#start`).
+- `python tools/tools.py finish` is the **Finish** phase view: the unconditional pre-report
+  closure checklist. It takes no arguments, runs no tool command or handler, is strictly
+  read-only over authored files and records, and prints finish steps in ascending order with
+  the same format and owner pointers (`tools/<name>/README.md#finish`). `startup` and `finish`
+  are distinct views; neither includes the other's steps. Root `--help` still lists tools only;
+  `startup` and `finish` are views, not tools. The [lifecycle reference](lifecycle.md) owns the
+  admission tests and exact current tables, and the [output contract](output-contract.md) shows
+  the exact default outputs.
 
-A static `[[commands]]` entry in `tool.toml` declares `startup_order = <positive integer>`.
-Presence is the startup obligation; there is no separate startup flag. Values are globally
-unique across tool manifests and kernel-owned steps; gaps of 10 are recommended. The shared
-kernel validates disabled optional tool manifests too, though this template ships none.
-`startup_order` is allowed only on static `tool.toml` commands: a dynamic command from
-`extra_commands` or a `protocol.toml` command cannot declare it. A boolean, zero/negative value,
-required params or a session requirement is rejected. Kernel discovery validates declarations
-before dispatch and exits 2 on an invalid or colliding value; `STARTUP-1` checks the static
-declaration rules, including protocol-manifest rejection and kernel-step collisions.
+A static `[[commands]]` entry in `tool.toml` may declare `startup_order`;
+`finish_order` is separate metadata in its own namespace. Presence is the phase obligation;
+there is no separate phase flag. A command may carry both (only `check` does today). Each value
+is a positive integer, not a boolean, unique within its phase across all tool manifests, disabled
+optional tools (none ship in this template) and kernel steps; gaps of 10 are recommended. Orders
+are allowed only on static `tool.toml` commands: a dynamic command from `extra_commands` or a
+`protocol.toml` command cannot declare either. Every phase command has no required params and
+requires no session (`requires_session` is absent or false on this surface). Every finish command
+has `mutates = false`; optional-tool
+startup commands also have `mutates = false`; a required-tool startup command may write only
+disposable cache (`update notice` is the only such step, writing
+`tmp/cache/update/notice.toml`). A boolean, zero/negative value, required params, session
+requirement or forbidden mutation is rejected. Kernel discovery validates declarations before
+dispatch and exits 2 on an invalid or colliding value; `STARTUP-1`/`FINISH-1` check the static
+rules, including protocol manifests and kernel-step collisions. `STARTUP-2`/`FINISH-2` require
+owner `## Start`/`## Finish` sections.
 
 `spec` has no manifest, so the kernel owns its startup entry in `KERNEL_STARTUP_STEPS` at order
 40, with summary "Show enabled commands for this instance." and owner
-`tools/README.md#start`. `check` is a normal root command in `tools/check/tool.toml` at order
-30. The current knowledge order is:
+`tools/README.md#start`. `KERNEL_FINISH_STEPS` is empty: there are no kernel-owned finish steps.
+`check` is a normal root command in `tools/check/tool.toml` at startup order 30 and finish order
+10. The current knowledge orders are:
 
-| Order | Step | Owner |
+| Startup order | Step | Owner |
 |---:|---|---|
 | 30 | `check` | `tools/check/README.md#start` |
 | 40 | `spec` | `tools/README.md#start` |
 | 50 | `update notice` | `tools/update/README.md#start` |
 
-`library` and `figures` declare no startup command. The explicit order is not canonical tool
-order and not TOML key order. Every tool declaring a startup command has a `## Start` section in
-its owner README, and every kernel-owned startup step's owner document (currently
-`tools/README.md`) has one (`STARTUP-2`); the owner document owns the procedure and failure
-response. `AGENTS.md` keeps a fixed three-step boot: read the page and router; run `startup`,
-read each tool step's owner README `## Start` and the kernel `spec` step in `tools/README.md`,
-then carry out the steps in the ascending order shown; use skills when a task matches.
-`ROUTE-4` checks that the numbered AGENTS Start step contains
-`python tools/tools.py startup` and "ascending order". This template has no handbook route, so
-there is no workspace `ROUTE-3` clause. The decision is
-[ADR 0021](../decisions/0021-explicit-startup-order.md). TOML key order inside a table is not
-normative; only semantic arrays/tables/config order is, and no field-order rule or check exists.
+| Finish order | Step | Owner |
+|---:|---|---|
+| 10 | `check` | `tools/check/README.md#finish` |
+
+`library`, `figures`, `host` and `tmp` declare no phase command, and this template has no
+optional tools, state or handbook. The shared workspace template prints startup 10 `state read`,
+20 `handbook routes`, 30 `check`, 40 `spec`, 50 `update notice` by default, with optional
+identity rows (`identity read` 15, `identity check` finish 30) and optional memory rows
+(`memory list` 25, `memory check` finish 20); its default finish is 10 `check`.
+
+The explicit orders are not canonical tool order and not TOML key order. Every tool declaring a
+startup or finish command has the matching owner README section, and every kernel-owned step's
+owner document has one (`STARTUP-2`/`FINISH-2`); currently only `tools/README.md` owns a kernel
+step (`spec`). Owner documents own procedures and failure responses. `AGENTS.md` keeps a fixed
+three-step Start: read the page and router; run `startup`, read each tool step's owner README
+`## Start` and the kernel `spec` step in `tools/README.md`, carry out the steps in ascending
+order; use skills when matched. Its Finish begins with the generated `finish` view, reads each
+step's owner README `## Finish`, carries out the steps in ascending order and reports failed
+steps, then keeps the conditional pytest, skill `Done when`, status and report rules. `ROUTE-4`
+and `ROUTE-5` check the numbered AGENTS Start and Finish steps contain `python tools/tools.py
+startup` / `finish` and "ascending order". This template has no handbook route, so there is no
+workspace `ROUTE-3` clause. [ADR 0021](../decisions/0021-explicit-startup-order.md) introduced
+explicit startup order; [ADR 0022](../decisions/0022-two-phase-lifecycle.md) adds the symmetric
+finish view and two-phase contract. TOML key order inside a table is not normative; only
+semantic arrays/tables/config order is, and no field-order rule or check exists.
 
 ## Tools
 
 | Tool | Responsibility | Owner document |
 |---|---|---|
 | host | Base ports: filesystem, clock and advisory lock | [tools/host/README.md](../../tools/host/README.md) |
-| check | Aggregate check; docs, links, caches, skill, tool-order and startup-contract rules | [tools/check/README.md](../../tools/check/README.md) |
+| check | Aggregate check; docs, links, caches, skill, tool-order and start/finish-contract rules | [tools/check/README.md](../../tools/check/README.md) |
 | figures | Generated figure packages under `vault/figures/<KNW…>/`: build, static checks and chapter references | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | Managed disposable scratch and tool-owned caches | [tools/tmp/README.md](../../tools/tmp/README.md) |
@@ -214,8 +244,12 @@ policy and the procedure is [apply a template update](../how-to/apply-template-u
 
 ## Cross-cutting contracts
 
-- [ADR 0021](../decisions/0021-explicit-startup-order.md) — explicit startup order, root views
-  and the AGENTS boot.
+- [Start and finish lifecycle](lifecycle.md) — normative phase semantics, admission tests,
+  current phase tables and the generated `startup`/`finish` views.
+- [ADR 0021](../decisions/0021-explicit-startup-order.md) — explicit startup order and its
+  generated view (the startup phase remains; extended by ADR 0022).
+- [ADR 0022](../decisions/0022-two-phase-lifecycle.md) — symmetric Start/Finish lifecycle,
+  `finish_order`, the finish view and the AGENTS Finish step.
 - [AGENTS.md](../../AGENTS.md) — the session-facing contract.
 - [explanation/philosophy.md](../explanation/philosophy.md) — why the design is shaped this way.
 - [explanation/tool-design.md](../explanation/tool-design.md) — entries, views, journal, figures, read-only search, research and the kernel.

@@ -38,3 +38,9 @@ warnings are informational. A write/remove probe lives under `tmp/cache/host/` a
 in `finally`; a cleanup failure is reported as a problem.
 
 `host check(ctx)` is also aggregated by the top-level `check`; a failed port is a failed gate.
+
+## Lifecycle
+
+`host` declares no `startup_order` or `finish_order` and owns no phase step. `host check` is a
+diagnostic and setup verification command with an ephemeral probe, not an unconditional
+Startup or Finish obligation. See the [Start and finish lifecycle](../../docs/reference/lifecycle.md).

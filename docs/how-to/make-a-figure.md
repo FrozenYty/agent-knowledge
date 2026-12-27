@@ -145,7 +145,8 @@ their checklists. Chapter text, placement, captions and alt text are owned throu
    `python tools/tools.py library touch <ID>`; if only figure files changed, run
    `python tools/tools.py library index` so the catalog is current. Then run
    `python tools/tools.py figures check`, `python tools/tools.py library check` and
-   `python tools/tools.py check`.
+   the finish view (`python tools/tools.py finish`; its order-10 `check` is the aggregate
+   gate).
 4. Do the author's open-PNG review before handing the figure on. Walk the checklist in
    `figure-workflow/references/review.md`: one message; claim, caption and alt agree; data,
    numbers, units and labels agree with the prose; no clipping, overlapping text or tiny type;

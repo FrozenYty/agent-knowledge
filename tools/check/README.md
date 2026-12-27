@@ -13,6 +13,15 @@ gate is read-only over authored files and records; its only writes are ephemeral
 and the command's own output. It is offline and never runs an update check. A failed startup step
 is reported to the owner and followed in this README; do not skip it or claim success.
 
+## Finish
+
+`check` is finish step 10: `python tools/tools.py finish` includes
+`python tools/tools.py check` as its first step, so a finish view is never empty in this
+template. Run the finish view before reporting as the final closure gate over the current tree;
+read findings on stdout, report a failed finish step to the owner and follow this README, and
+name any remaining problem by path and cause. The gate remains read-only over authored files and
+records; its ephemeral host probe and command output are unchanged. A red `check` is not done.
+
 ## Shape
 
 ```text
@@ -35,15 +44,25 @@ tools/check/
 - every discovered tool's exported `check(ctx)` result (`CHECK-1`/`CHECK-2` on a broken check);
 - the docs layout, page H1s, English artifact language, ADR numbering and supersession links;
 - docs/router navigation: `ROUTE-1` every how-to page is named in the router, `ROUTE-2` the root
-  README links the router, `ROUTE-4` the AGENTS Start section has a numbered step containing
-  `python tools/tools.py startup` that requires the ascending order shown;
+   README links the router, `ROUTE-4` the AGENTS Start section has a numbered step containing
+   `python tools/tools.py startup` that requires the ascending order shown, and `ROUTE-5` the
+   AGENTS Finish section has a numbered step containing `python tools/tools.py finish` that
+   requires the ascending order shown;
 - the startup contract: `STARTUP-1` checks the static `startup_order` declarations: positive
-  integers (not booleans), unique across tool manifests and kernel-owned steps, with no required
-  params and no required session, and no `startup_order` in any `protocol.toml` command
-  (tool.toml commands only); kernel discovery rejects invalid or colliding declarations—including
-  a dynamic `extra_commands` declaration—with exit 2 before dispatch; `STARTUP-2` checks that
-  every tool declaring a startup command has a `## Start` section in its owner README and that
-  the owner document of every kernel-owned startup step (currently `tools/README.md`) has one;
+   integers (not booleans), unique across tool manifests and kernel-owned steps, with no required
+   params and no required session, and no `startup_order` in any `protocol.toml` command
+   (tool.toml commands only); kernel discovery rejects invalid or colliding declarations—including
+   a dynamic `extra_commands` declaration—with exit 2 before dispatch; `STARTUP-2` checks that
+   every tool declaring a startup command has a `## Start` section in its owner README and that
+   the owner document of every kernel-owned startup step (currently `tools/README.md`) has one;
+- the finish contract: `FINISH-1` checks static `finish_order` declarations with the same
+   positive-integer, per-phase uniqueness (tool manifests and kernel-owned steps), no-required-params
+   and no-session rules, adds that every finish command has `mutates = false`, and rejects
+   `finish_order` in protocol manifests; `FINISH-2` checks that every tool declaring a finish
+   command has a `## Finish` section in its owner README and that any kernel-owned finish step's
+   owner document has one (none currently). `AGENTS.md` Finish runs the generated view and
+   carries out its steps in ascending order; `STARTUP-1` would reject mutation on an optional
+   tool's startup command, though this template ships no optional tools;
 - Python bytecode and tool caches outside `tmp/`;
 - authored relative Markdown links: target exists and stays inside the repository;
 - the `.agents/skills` package contract: frontmatter, required sections/order, resource tables,

@@ -348,6 +348,15 @@ non-Markdown (`VIEW-4`) catalog files. Do not store anything else under `vault/l
 `.agents/skills` package checks. `library check` is read-only; it never regenerates views. A stale
 view means run `library index`, not edit the view.
 
+## Lifecycle
+
+`library` declares no `startup_order` or `finish_order` and owns no phase step. `library list` is
+a read convenience; `library search` is read-only but task-triggered (a method for answering
+questions, not an unconditional phase step); `new`, `touch`, `verify`, `revise`, `retire`,
+`restore` and `index` are task-triggered or administrative mutations. `library check` runs
+inside aggregate `check` at Startup 30 and Finish 10; it is not a separate phase step. See the
+[Start and finish lifecycle](../../docs/reference/lifecycle.md).
+
 ## What is not here
 
 - No review/acceptance state, no status index, no review queue and no owner accept step.

@@ -9,6 +9,12 @@
 > [ADR 0019](0019-adopt-a-tool-output-contract.md): the update-notice response rules now live in
 > `tools/update/README.md` `## Start`, and `AGENTS.md` starts with the generated startup view.
 > Also records the withdrawal of the proposed TOML field-order normalization.
+>
+> Amended by [ADR 0022](0022-two-phase-lifecycle.md): the single-ordered-view and fixed-Start
+> clauses are amended. `startup` remains the pre-work phase and the AGENTS Start boot keeps its
+> fixed three steps; the symmetric `finish` view, per-phase metadata and AGENTS Finish step now
+> complete the lifecycle. Statements below that `startup` is the only ordered contract or that
+> AGENTS has only a Start boot describe v0.10.0 history, not the current two-phase contract.
 
 ## Context
 

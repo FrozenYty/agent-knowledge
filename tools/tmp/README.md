@@ -89,3 +89,10 @@ python tools/tools.py tmp cache clean --all
 All tool-owned caches and transient probes live under `tmp/cache/<tool>/`. Python bytecode is not
 written: every tool sets `sys.dont_write_bytecode`, and the kernel does so before importing.
 A `__pycache__` under `tools/` is a check failure, not an ignore rule.
+
+## Lifecycle
+
+`tmp` declares no `startup_order` or `finish_order` and owns no phase step. `tmp list` is a read
+convenience; `index`, scratch and cache commands mutate or delete disposable data and are task
+or administrative actions, not unconditional Startup or Finish obligations. See the
+[Start and finish lifecycle](../../docs/reference/lifecycle.md).
