@@ -70,7 +70,7 @@ the other `## Tools` maps. The table is the map; each owner README is the manual
 | figures | required | `vault/figures/` | generated figure packages: build, static checks and chapter references |
 | library | required | `vault/library/` | knowledge entries, append-only journal, generated catalog and read-only search |
 | tmp | required | `tmp/` | disposable scratch entries and tool-owned caches |
-| update | required | — | template release status and snapshot downloads; never merges |
+| update | required | — | template release status, cached notice and snapshot downloads; never merges |
 
 The `Area` column identifies tools that own an area; tools without one are infrastructure.
 `library` is the only protocol-owning tool: it owns the fixed `knowledge-entry` protocol and the
@@ -90,7 +90,7 @@ in `.agents/skills/` are not tools: they own no area and declare no commands. Th
 | Adding, revising or retiring an entry | Follow [write or revise a knowledge entry](docs/how-to/write-a-knowledge-file.md) and the [text-workflow skill](.agents/skills/text-workflow/SKILL.md); finish with `python tools/tools.py check`. |
 | Making or revising a chapter figure | Follow [make or revise a chapter figure](docs/how-to/make-a-figure.md) and the [figure-workflow skill](.agents/skills/figure-workflow/SKILL.md); finish with `python tools/tools.py check`. |
 | Understanding the gate and what `verified` means | Read the [quality model](docs/explanation/quality-model.md) and [architecture](docs/reference/architecture.md). |
-| Looking for a newer version of the knowledge workspace | Run `python tools/tools.py update status`; if one exists, follow [apply a template update](docs/how-to/apply-template-update.md). |
+| Looking for a newer version of the knowledge workspace | A session starts with the cached `update notice` reminder; run `python tools/tools.py update status` for the live answer, then follow [apply a template update](docs/how-to/apply-template-update.md) if an update exists. |
 | Maintaining the template itself | Use the [docs router](docs/README.md), [architecture](docs/reference/architecture.md), [update release contract](tools/update/README.md) and [decisions](docs/decisions/). |
 
 ## Start with your AI assistant
@@ -121,6 +121,7 @@ python tools/tools.py check
 python tools/tools.py library list
 python tools/tools.py figures list
 python tools/tools.py update status
+python tools/tools.py update notice
 ```
 
 `spec` lists the tools and commands enabled in this checkout. `check` is the structural gate;
@@ -131,10 +132,15 @@ and figure contracts are in [tools/library/README.md](tools/library/README.md) a
 [tools/figures/README.md](tools/figures/README.md).
 
 `update status` is an explicit, read-only network query about template releases; it is not part
-of `check`. `update download` writes only `tmp/cache/update/`; an Agent merges updates. Runtime
-scratch lives in `tmp/`, and tool-owned caches and probes live under `tmp/cache/<tool>/`. The
-reader-facing content lives under `vault/`; the repository root holds only authored controls and
-directories, with no stray cache, probe or generated file at the top level. Obsidian's local
+of `check`. `update notice` is the best-effort cached reminder run at Start: it writes only
+`tmp/cache/update/notice.toml`, stays silent on failure and never changes `VERSION` or applies
+anything. `update download` writes only `tmp/cache/update/`; the template source is
+`[tools.update].source` in `config.toml` (the public template by default, change it for a fork).
+Notice TTL, retry, notice timeout and git timeout are explicit `[tools.update]` settings. An
+Agent merges updates; see [apply a template update](docs/how-to/apply-template-update.md).
+Runtime scratch lives in `tmp/`, and tool-owned caches and probes live under `tmp/cache/<tool>/`.
+The reader-facing content lives under `vault/`; the repository root holds only authored controls
+and directories, with no stray cache, probe or generated file at the top level. Obsidian's local
 `vault/.obsidian/` state and `vault/.trash/` are ignored.
 
 ## What this is not
@@ -150,8 +156,9 @@ directories, with no stray cache, probe or generated file at the top level. Obsi
 - Not an Obsidian plugin, MCP server, export copy or projection vault. The content under `vault/`
   is the authored truth itself; reading needs only Obsidian. The external-client and MCP question
   remains separate.
-- Not an auto-sync or auto-update system. Template updates are explicit (`update status` /
-  `update download`) and Agent-merged.
+- Not an auto-sync or auto-update system. Template updates are only reminded about
+  (`update notice`); checking, downloading and merging remain explicit (`update status` /
+  `update download`) and Agent-owned.
 
 ## Read next
 

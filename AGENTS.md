@@ -29,6 +29,10 @@ fail**, never a feeling.
    query, not part of `check`. `update download` writes only `tmp/cache/update/`; merging is
    Agent-owned and `VERSION` changes last. Follow
    [apply a template update](docs/how-to/apply-template-update.md).
+7. Run `python tools/tools.py update notice` once at Start. It is a best-effort, cached
+   reminder that writes only `tmp/cache/update/notice.toml` and never affects `check`. If it
+   prints an update line, tell the owner and ask whether to inspect or apply it; do not
+   download or merge without the owner's decision.
 
 ## Work
 

@@ -20,8 +20,9 @@ after every test. Tools, tests, docs and skills remain as checked out. The fixtu
 the real checkout.
 
 The baseline before root injection took 192.85 s for 139 tests. On the implementation host the
-implemented suite (148 passed) took 21.90 s with `-n 8`; the coverage run took 31.53 s at
-82.97% total coverage (floor 75%). `-n` is optional: a serial run gives the same results and is useful when
+current suite (160 passed) took 11.85–14.12 s in warm `-n 8` runs; the coverage run took 15.07–15.91 s at
+83.02% total coverage (floor 75%). The v0.6.0 release measured 148 passed in 21.90 s, with
+31.53 s coverage at 82.97%. `-n` is optional: a serial run gives the same results and is useful when
 debugging one failure. On a 32-thread host `-n auto` oversubscribed and was slower; `-n 8` is the
 local recommendation. CI uses `-n auto` for its smaller runners and always runs the full suite.
 
@@ -84,6 +85,12 @@ in-process/real parity matrix for successes and failures (including no writes).
 configuration, world changes are visible on the next invocation and cwd/env do not leak.
 `tests/unit/test_runtime_contract.py` statically forbids the old root/host/config globals.
 
+`tests/integration/test_update.py` also covers the update notice: notice output and cache shape,
+fresh-cache reads, local-version transitions, prerelease labelling, configurable TTL/retry,
+silent error throttling, corrupt/source-mismatched cache, disabled/old-config defaults, invalid
+config validation and timeout plumbing. Real `git` is exercised only against local bare
+repositories created in `tmp_path`; no test contacts the network.
+
 The rest of the suite does not spawn a CLI process. External commands that are part of a tool's
 behavior — `git` for `update`, the figure generator for `figures build` — remain real processes.
 
@@ -120,3 +127,5 @@ substitute for a failing behavior test or `check`.
   observable view, returned ID or check code proves the rule.
 - A new branch that can fail gets a focused behavior test; a new tool gets an integration test
   file and its owner README.
+- Update notice tests stay offline: use local bare Git repositories under `tmp_path` and never
+  query the network or the real template source.

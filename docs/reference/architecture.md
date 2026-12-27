@@ -38,7 +38,7 @@ agent-knowledge/
 │   ├── figures/             generated figure packages: helpers, build and static checks
 │   ├── library/             knowledge entries, journal, catalog, search and protocols
 │   ├── tmp/                 scratch and caches
-│   └── update/              release status and snapshot downloads
+│   └── update/              release status, cached notice and snapshot downloads
 ├── tests/                   behavior suite; in-process CLI + small real-process contract
 ├── pytest.ini               test configuration; caches under tmp/cache
 └── tmp/                     runtime scratch and tool output, gitignored
@@ -123,7 +123,7 @@ tool's owner README. The ownership map, area classes and update-ownership rules 
 | figures | Generated figure packages under `vault/figures/<KNW…>/`: build, static checks and chapter references | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | Managed disposable scratch and tool-owned caches | [tools/tmp/README.md](../../tools/tmp/README.md) |
-| update | Template release status and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
+| update | Template release status, cached notice and snapshot downloads; owns no area | [tools/update/README.md](../../tools/update/README.md) |
 
 The command reference, record fields, chapter floor, search grammar, figure package rules and
 check codes are owned by those READMEs and the method skills; the

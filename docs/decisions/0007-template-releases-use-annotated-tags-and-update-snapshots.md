@@ -11,6 +11,10 @@ agent-knowledge is a template whose tools, docs and policies will keep changing 
 checkout accumulates its own concept records. Owners need a way to notice new template releases
 without losing their library or depending on a git remote merge.
 
+[ADR 0018](0018-add-a-cached-update-notice.md) later adds the passive `update notice` command
+and a disposable notice cache, plus explicit timing settings; the release, snapshot,
+merge-ownership and offline-`check` boundaries here remain unchanged.
+
 ## Decision
 
 Releases are annotated SemVer tags `vMAJOR.MINOR.PATCH[-prerelease]` on the configured source

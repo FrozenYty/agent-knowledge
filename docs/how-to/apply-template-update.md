@@ -1,9 +1,9 @@
 # Apply a template update
 
 This is the Agent-owned procedure for moving a knowledge workspace to a newer agent-knowledge
-release. `update` reports and downloads; it never merges, applies, commits or touches knowledge
-entries, the journal, the catalog or figure packages. Read `tools/update/README.md` for the release
-and cache contract.
+release. `update` reports, prints a cached notice and downloads; it never merges, applies, commits
+or touches knowledge entries, the journal, the catalog or figure packages. Read
+`tools/update/README.md` for the release and cache contract.
 
 ## Before you start
 
@@ -11,10 +11,13 @@ and cache contract.
   [tools/update/README.md](../../tools/update/README.md).
 - Run `python tools/tools.py update status`. It is read-only and tells you the local and latest
   release. Update releases may be pre-releases; the owner decides whether to take one.
+- If a Start-time `update notice` pointed here, `update status` is still the live source of
+  truth: the notice may be up to `notice_ttl_hours` old, or throttled by a failed attempt.
 - If status says `up to date` or `local version is ahead`, there is nothing to download.
 - Have a clean or understood working tree. Do not start a merge over unrelated edits.
-- `update status` and `update download` require `git` on `PATH` and network access to the
-  configured source; `check` remains offline.
+- `update status`, `update notice` and `update download` require `git` on `PATH` and network
+  access to the configured source; `check` remains offline. `update notice` is only a cached
+  reminder and writes `tmp/cache/update/notice.toml`; it never downloads or applies.
 
 ## Download the snapshots
 
@@ -72,6 +75,12 @@ commented example from `to/config.toml` rather than the whole file. Since v0.3 t
 `DRAWIO_EXE` then `PATH`. Never move a machine path into template code or a figure package.
 A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0.4 adds no
 `config.toml` setting of its own.
+
+The update notice adds five `[tools.update]` fields: the `notice` switch and the
+`notice_ttl_hours`, `notice_retry_minutes`, `notice_timeout_seconds` and `git_timeout_seconds`
+timings. Merge them into your existing `[tools.update]` table by hand (and keep your `source`);
+an older config without them still works with the code defaults. The template writes them
+explicitly.
 
 ## Migrate to the v0.5 vault layout
 

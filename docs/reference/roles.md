@@ -17,7 +17,7 @@ tool; `spec` lists the enabled surface.
 | figures | required | `vault/figures/` | Generated figure packages: build, static checks and chapter references; owns the figure artifact contract. | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | required | `vault/library/` | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol. | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | required | `tmp/` | Disposable scratch entries and tool-owned caches. | [tools/tmp/README.md](../../tools/tmp/README.md) |
-| update | required | — | Release status and snapshot downloads; never merges. | [tools/update/README.md](../../tools/update/README.md) |
+| update | required | — | Reports template release status, prints a cached notice and downloads `from`/`to` snapshots under `tmp/cache/update/`; no protocol and no merge. | [tools/update/README.md](../../tools/update/README.md) |
 
 The Role column is a map, not a manual: each owner README and protocol reference owns the exact
 shape, commands and refusals.

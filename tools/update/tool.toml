@@ -1,7 +1,7 @@
 schema = 1
 name = "update"
-summary = "Check agent-knowledge releases and download update snapshots."
-description = "Reads annotated knowledge-template release tags and writes from/to snapshots under tmp/cache/update; it never merges or touches knowledge records."
+summary = "Check agent-knowledge releases, print notices and download update snapshots."
+description = "Reads annotated knowledge-template release tags, writes a disposable notice cache and from/to snapshots under tmp/cache/update; it never merges or touches knowledge records."
 entry = "update.py"
 protocol = "none"
 
@@ -13,4 +13,9 @@ mutates = false
 [[commands]]
 path = ["download"]
 summary = "Download from/to template snapshots for the latest release into tmp/cache/update."
+mutates = true
+
+[[commands]]
+path = ["notice"]
+summary = "Print a cached notice when a newer template release is available."
 mutates = true
