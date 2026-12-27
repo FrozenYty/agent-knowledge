@@ -15,14 +15,43 @@ tool; `spec` lists the enabled surface.
 | Tool | Required? | Area | Role | Owner document |
 |---|---|---|---|---|
 | host | required (foundation) | — | Filesystem, clock and advisory-lock ports. | [tools/host/README.md](../../tools/host/README.md) |
-| check | required (foundation) | — | Aggregate gate; docs, links, caches, skill and tool-order contracts. | [tools/check/README.md](../../tools/check/README.md) |
+| check | required (foundation) | — | Aggregate gate; docs, links, caches, skill, tool-order, startup-contract and AGENTS-boot rules. | [tools/check/README.md](../../tools/check/README.md) |
 | figures | required | `vault/figures/` | Generated figure packages: build, static checks and chapter references; owns the figure artifact contract. | [tools/figures/README.md](../../tools/figures/README.md) |
 | library | required | `vault/library/` | Knowledge entries, append-only journal, generated catalog and read-only search; owns the knowledge-entry protocol. | [tools/library/README.md](../../tools/library/README.md) |
 | tmp | required | `tmp/` | Disposable scratch entries and tool-owned caches. | [tools/tmp/README.md](../../tools/tmp/README.md) |
-| update | required | — | Reports template release status, prints a success-only cached notice with silent retries bounded by one shared network deadline and downloads `from`/`to` snapshots under `tmp/cache/update/`; no protocol and no merge. | [tools/update/README.md](../../tools/update/README.md) |
+| update | required | — | Reports template release status, prints a success-only cached notice as startup step 50 with silent retries bounded by one shared network deadline and downloads `from`/`to` snapshots under `tmp/cache/update/`; no protocol and no merge. | [tools/update/README.md](../../tools/update/README.md) |
 
 The Role column is a map, not a manual: each owner README and protocol reference owns the exact
 shape, commands and refusals.
+
+## Startup
+
+Startup is explicit command metadata, separate from canonical tool order. A static `[[commands]]`
+entry in `tool.toml` declares `startup_order`; presence is the startup obligation. The kernel
+validates the values (positive integers, globally unique across tool manifests and kernel steps;
+a collision with kernel `spec` at 40 fails) before dispatch and owns the generated read-only
+`startup` view, the sole ordered checklist. `spec` remains the capability inventory and has no
+`startup` array or `startup_order`.
+
+- **Owner READMEs** own each step's procedure and failure response through a `## Start` section
+  (`STARTUP-2`). Tool commands point to `tools/<name>/README.md#start`; the kernel-owned `spec`
+  step (order 40) points to `tools/README.md#start`; its owner document also has `## Start`.
+- **The kernel** owns the `startup` view and the kernel-owned `spec` step. `check` declares its
+  own root command as startup step 30 in `tools/check/tool.toml`.
+- **`check`** owns `STARTUP-1` (static declaration structure, uniqueness including kernel steps,
+  and no `startup_order` in protocol manifests), `STARTUP-2` (tool and kernel-step owner
+  `## Start` sections) and `ROUTE-4` (the AGENTS Start step requires
+  `python tools/tools.py startup` and its ascending order). Invalid declarations fail kernel
+  discovery with exit 2 for ordinary dispatched commands (`--version` and `version` run before
+  discovery).
+- **`AGENTS.md`** keeps the fixed three-step boot: read the page and router; run `startup`, read
+  each tool step's owner README `## Start` and the kernel `spec` step in `tools/README.md`, then
+  carry out the steps in ascending order; use skills when matched. Conditional procedures belong
+  in Work or the owner READMEs, not Start.
+
+Current knowledge order: 30 `check`, 40 `spec`, 50 `update notice`. `library` and `figures` have
+no startup command. See [architecture](architecture.md#root-views-and-startup-order) and
+[ADR 0021](../decisions/0021-explicit-startup-order.md).
 
 ## Areas and classes
 

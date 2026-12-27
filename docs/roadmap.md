@@ -3,7 +3,59 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.9.0
+## Current — v0.10.0
+
+v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
+contract, `startup_order` command metadata, the AGENTS fixed three-step Start and owner document
+`## Start` sections; it changes no knowledge entry, journal row, figure package, catalog view,
+record field, config value or protocol:
+
+- `startup_order = <positive integer>` is optional on static `[[commands]]` in `tool.toml`;
+  presence is the startup obligation, with no separate startup flag. Values are globally unique
+  across tool manifests and kernel-owned steps; gaps of 10 are recommended and not enforced. The
+  shared kernel validates disabled optional tool manifests too, though this template ships none.
+  A startup command takes no required params, must not require a session and cannot be a dynamic
+  or protocol-manifest command. Kernel discovery validates declarations before dispatch and
+  exits 2 on an invalid or colliding value for ordinary dispatched commands (`--version` and
+  `version` run before discovery); `STARTUP-1` checks the static rules, including protocol-manifest
+  rejection and kernel-step collisions, and `STARTUP-2` requires `## Start` in tool owner READMEs
+  and kernel-step owner documents (currently `tools/README.md`). Kernel discovery also rejects
+  duplicate static command paths within one tool;
+- the kernel exposes the read-only root view `python tools/tools.py startup`: no arguments, no
+  tool command or handler (discovery still loads tool modules), steps ascending by numeric order
+  with order, copyable command, step summary and owner pointer (`tools/README.md#start` for
+  `spec`). Current knowledge order: 30 `check`, 40 kernel `spec`, 50
+  `update notice`; `check` is a normal check-manifest root command, while `spec` is a
+  kernel-owned `KERNEL_STARTUP_STEPS` entry at 40. `spec` remains the capability inventory and
+  changes no shape: no `spec.startup`, no `startup_order` field, root `--help` still lists tools
+  only. The startup view is the sole ordered startup contract
+  ([ADR 0021](decisions/0021-explicit-startup-order.md));
+- `AGENTS.md` Start is now a fixed three-step boot: read this page and router; run
+  `python tools/tools.py startup`, read each tool step's owner README `## Start` and the kernel
+  `spec` step in `tools/README.md`, then carry out the steps in the ascending order shown
+  (reporting a failed step); use skills when a task matches. `check` and `update` READMEs and
+  `tools/README.md` own their `## Start`; the update-notice response rules (ask before inspecting
+  or applying, report a failed check, never auto-run `update status`) moved from AGENTS to
+  `tools/update/README.md`. Conditional procedures live in Work or owner READMEs.
+  `ROUTE-4` checks the numbered AGENTS Start step contains `python tools/tools.py startup` and
+  "ascending order"; this template has no handbook route and no workspace `ROUTE-3` clause;
+- TOML field order is explicitly not normative: the role-order normalization and field-order
+  check proposal is withdrawn. Only semantic arrays/tables/config order matters, and
+  `[tools.update]` keeps its locked field order
+  ([ADR 0020](decisions/0020-bound-update-retries-with-an-invocation-deadline.md)); no manifest
+  is reordered;
+- no entry, journal row, figure package, catalog view, config value, cache or schema migration is
+  needed. A v0.9 checkout merges the template-owned files, follows the new startup view and
+  owner READMEs, runs the gates and updates `VERSION` last; no `config.toml` edit is required;
+- the reference suite grows from the v0.9.0 baseline of 181 to 193 passing tests (23.23 s warm
+  `-n 8`; coverage 26.90 s at 84.16%), all offline against local bare repositories.
+  `update plan`, multi-channel fallback and auto-apply remain deferred.
+
+## Previous release — v0.9.0
+
+This is the historical v0.9.0 record. v0.10.0 adds explicit startup order, the generated
+`startup` view and owner README `## Start` sections (see Current); the update contract described
+here is unchanged. The deferral note at the end of this section is v0.9.0 history.
 
 v0.9.0 is the update retry and invocation-deadline release. It changes update network timing and
 configuration, not knowledge entries, vault layout, record fields, protocols or catalog bytes:

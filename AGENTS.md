@@ -6,50 +6,34 @@ fail**, never a feeling.
 
 ## Start
 
-1. Read `README.md`, this page, the [docs router](docs/README.md) and the
-   [system map](docs/reference/architecture.md); [concepts](docs/reference/concepts.md) is the
-   one-page vocabulary map and the [quality model](docs/explanation/quality-model.md) explains
-   the gate.
-2. Run `python tools/tools.py spec` to see the commands enabled in this checkout. Run
-   `python tools/tools.py check` before you change anything, so a pre-existing failure is not
-   attributed to your work.
-3. Before using an area, read its owning tool's README and current view: [library](tools/library/README.md)
-   owns `vault/library/` — entries, journal and generated catalog; [figures](tools/figures/README.md)
-   owns `vault/figures/` — one generated package per live entry. The area table below maps owners to
-   locations; [roles](docs/reference/roles.md) owns the class and update-ownership rules. The
-   reader-facing Obsidian vault is the `vault/` directory; the repository root is the agent
-   workbench, not a vault.
-4. Use `.agents/skills/` when a task matches a method. A skill is a self-contained method package;
-   it owns no area, enables no tool and never invents a record type. Start from the method that
-   matches the work and follow its `Before you start`.
-5. Before changing tools or tests, read `tools/README.md`, `tools/check/README.md` and the owning
-   tool README. Before changing docs or a skill, follow the [docs router](docs/README.md) rules and
-   the [skill package contract](docs/reference/skills.md).
-6. For a template update, `python tools/tools.py update status` is an explicit read-only network
-   query, not part of `check`. `update download` writes only `tmp/cache/update/`; merging is
-   Agent-owned and `VERSION` changes last. Follow
-   [apply a template update](docs/how-to/apply-template-update.md).
-7. Run `python tools/tools.py update notice` once at Start. It is a cached reminder that
-   writes only `tmp/cache/update/notice.toml` and never affects `check`. If it prints an update
-   line on stdout, tell the owner and ask whether to inspect or apply it; do not download or
-   merge without the owner's decision. If it prints `update: check failed ...` on stderr and
-   exits 2, tell the owner that the update check failed; do not report the checkout as up to
-   date, and continue the task. Do not run `update status` automatically; the owner can ask for
-   details.
+1. Read this page and the [docs router](docs/README.md); use `README.md`, the
+   [system map](docs/reference/architecture.md), [concepts](docs/reference/concepts.md) and the
+   [quality model](docs/explanation/quality-model.md) as needed.
+2. Run `python tools/tools.py startup`. Read each tool step's owner README `## Start`; the kernel
+   `spec` step is described in `tools/README.md`. Carry out the steps in the ascending order
+   shown. Report a failed startup step to the owner and follow that README; do not silently skip
+   it or claim success.
+3. Use `.agents/skills/` when a task matches a method. A skill is a self-contained method
+   package; it owns no area, enables no tool and never invents a record type. Start from the
+   method that matches the work and follow its `Before you start`.
 
 ## Work
 
 - The **library is the durable truth**: authored entries live in `vault/library/entries/`, the
-  append-only editorial journal in `vault/library/journal/`, generated views in `vault/library/catalog/`;
-  figure packages live in `vault/figures/`. Read the catalog, the journal fold and the current view
-  before changing or relying on a record.
+  append-only editorial journal in `vault/library/journal/`, generated views in
+  `vault/library/catalog/`; figure packages live in `vault/figures/`. Read the owning tool
+  README, the generated catalog and the journal fold before changing or relying on a record.
+- Before using an area, read its owning tool's README and the views it generates:
+  [library](tools/library/README.md) owns `vault/library/` — entries, journal and generated
+  catalog; [figures](tools/figures/README.md) owns `vault/figures/` — one generated package per
+  live entry. The area table below maps owners to locations; [roles](docs/reference/roles.md)
+  owns the class and update-ownership rules. The reader-facing Obsidian vault is the `vault/`
+  directory; the repository root is the agent workbench, not a vault.
 - Follow the [tool output contract](docs/reference/output-contract.md): stdout is the answer,
   stderr is why there is no answer; exit 1 is a negative verdict, exit 2 means the command could
-  not produce a result and exit 3 is a refusal. A `library search` miss prints `library search:
-  no matches` on stdout and exits 0; invalid library data is findings plus a summary on stdout
-  with exit 1. Report version surfaces with the `v`-prefixed release tag (`knowledge v0.9.0`).
-  When you change CLI output, update its exact-output test and owner README/example in the same
-  change.
+  not produce a result and exit 3 is a refusal. Read results and findings from stdout; report
+  version surfaces with the `v`-prefixed release tag (`knowledge v0.10.0`). When you change CLI
+  output, update its exact-output test and owner README/example in the same change.
 - **Find before writing or answering.** `python tools/tools.py library search <terms...>` is a
   read-only candidate scan, not an answer or proof of coverage. Follow the
   [search-workflow](.agents/skills/search-workflow/SKILL.md): prefer verified material, read full
@@ -87,6 +71,13 @@ fail**, never a feeling.
   `ctx.now_utc()`, `ctx.new_id(...)` and `ctx.host.fs`. `Path(__file__)` locates code and
   code-owned assets only. Code may be cached by content; data is always read fresh. A figure
   generator inside `vault/figures/<ID>/` owns its own `HERE`; it is content, not tool runtime.
+- Before changing tools or tests, read `tools/README.md`, `tools/check/README.md` and the owning
+  tool README. Before changing docs or a skill, follow the [docs router](docs/README.md) rules and
+  the [skill package contract](docs/reference/skills.md).
+- A template update is an explicit, Agent-owned procedure: `python tools/tools.py update status`
+  is a read-only network query, not part of `check`; `update download` writes only
+  `tmp/cache/update/`; merging is Agent-owned and `VERSION` changes last. Follow
+  [apply a template update](docs/how-to/apply-template-update.md).
 - Commit only when the request calls for it. Run `check` again after the final change; run pytest
   when behavior changed.
 
@@ -109,12 +100,13 @@ Do not invent an area for something that belongs in one of these, and do not add
 means empty, and the owning command creates them. **`vault/` is the real content directory that
 Obsidian opens**: the owning tools write it directly, so it is neither a projection nor a copy;
 reading has no export or rebuild step. Local app state under `vault/.obsidian/` and `vault/.trash/` is
-ignored and is not part of the repository. The repository root is authored-only
-(`README.md`, `AGENTS.md`, `VERSION`, `config.toml`, `LICENSE`, `.gitattributes`, `pytest.ini`,
-and the authored content directory `vault/`): no stray cache, probe, log or generated view belongs
-there. `config.toml`, entries, journal and figure packages are instance-owned; the catalog is
-generated. Tool-owned rows follow canonical tool order; the other authored rows are
-template-owned. The ownership table and merge rules live in
+  ignored and is not part of the repository. The repository root is authored-only (including
+  `README.md`, `AGENTS.md`, `VERSION`, `config.toml`, `LICENSE`, `.gitattributes`, `.gitignore`,
+  `pytest.ini`, `.github/`, `.agents/`, `docs/`, `tools/`, `tests/` and the authored content
+  directory `vault/`; runtime `tmp/` is managed scratch): no stray cache, probe, log or generated
+  view belongs there. `config.toml`, entries, journal and figure
+packages are instance-owned; the catalog is generated. Tool-owned rows follow canonical tool
+order; the other authored rows are template-owned. The ownership table and merge rules live in
 [roles](docs/reference/roles.md) and
 [apply a template update](docs/how-to/apply-template-update.md).
 
@@ -168,15 +160,16 @@ The full suite is required for shared runtime/harness changes (`tools/kernel.py`
 `tools/host/`, `tests/support.py`, `tests/conftest.py`, `pytest.ini`), local code/test conflicts
 or edits, and before a release. For a clean template update with only docs or vault data changed,
 `check` plus the affected owner checks/targeted tests are enough; CI always runs the full suite
-and coverage. See [tests/README.md](tests/README.md).
+and coverage. See [tests/README.md](tests/README.md) for the coverage gate and test rules.
 
 `check` is the structural gate over the current tree; `library check` also prints readiness notes
 for drafts and `changed since verified` notes. `figures check` runs inside `check`; `figures build`
-is a separate local step that needs matplotlib/numpy and, for `.drawio`, the draw.io CLI. Before
-reporting, run `git status --short`: untracked entries at the repository root are stray. A red
-`check` is not done: fix the problems you introduced, including probe files and leftover
-temporary directories; if a problem remains, name its path and cause. Report in three parts: what
-changed, how it was verified, and what is left.
+is a separate local step that needs matplotlib/numpy and, for `.drawio`, the draw.io CLI. If you
+loaded a skill this session, meet its `Done when` before reporting; name any unmet condition.
+Before reporting, run `git status --short` when this is a git checkout: untracked entries at the
+repository root are stray. A red `check` is not done: fix the problems you introduced, including
+probe files and leftover temporary directories; if a problem remains, name its path and cause.
+Report in three parts: what changed, how it was verified, and what is left.
 
 A library answer is finished when `search-workflow`'s conditions hold. Design reasons live in
 [docs/explanation/philosophy.md](docs/explanation/philosophy.md),

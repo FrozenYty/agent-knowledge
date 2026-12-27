@@ -4,6 +4,15 @@
 aggregates the checks exported by every tool and owns the repository-level contracts that no
 single tool owns.
 
+## Start
+
+`check` is startup step 30: run `python tools/tools.py check` as the baseline before changing
+anything, so a pre-existing failure is not attributed to your work. Read findings on stdout and
+name any remaining problem by path and cause; a red `check` is not done at Finish either. The
+gate is read-only over authored files and records; its only writes are ephemeral host probes
+and the command's own output. It is offline and never runs an update check. A failed startup step
+is reported to the owner and followed in this README; do not skip it or claim success.
+
 ## Shape
 
 ```text
@@ -25,7 +34,16 @@ tools/check/
 
 - every discovered tool's exported `check(ctx)` result (`CHECK-1`/`CHECK-2` on a broken check);
 - the docs layout, page H1s, English artifact language, ADR numbering and supersession links;
-- every how-to page named in the docs router and the root README link to the router;
+- docs/router navigation: `ROUTE-1` every how-to page is named in the router, `ROUTE-2` the root
+  README links the router, `ROUTE-4` the AGENTS Start section has a numbered step containing
+  `python tools/tools.py startup` that requires the ascending order shown;
+- the startup contract: `STARTUP-1` checks the static `startup_order` declarations: positive
+  integers (not booleans), unique across tool manifests and kernel-owned steps, with no required
+  params and no required session, and no `startup_order` in any `protocol.toml` command
+  (tool.toml commands only); kernel discovery rejects invalid or colliding declarations—including
+  a dynamic `extra_commands` declaration—with exit 2 before dispatch; `STARTUP-2` checks that
+  every tool declaring a startup command has a `## Start` section in its owner README and that
+  the owner document of every kernel-owned startup step (currently `tools/README.md`) has one;
 - Python bytecode and tool caches outside `tmp/`;
 - authored relative Markdown links: target exists and stays inside the repository;
 - the `.agents/skills` package contract: frontmatter, required sections/order, resource tables,

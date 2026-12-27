@@ -11,23 +11,26 @@ or touches knowledge entries, the journal, the catalog or figure packages. Read
   [tools/update/README.md](../../tools/update/README.md).
 - Run `python tools/tools.py update status`. It is read-only and tells you the local and latest
   release. Update releases may be pre-releases; the owner decides whether to take one.
-- A Start-time `update notice` is a cached hint, not the live answer. A known update prints from
-  cache even after `notice_ttl_hours` until the local version changes; an up-to-date observation
-  may be refreshed at most that old. Failed network attempts are retried silently first; if it
-  still prints `update: check failed (...)` on stderr and exits 2, attempts or the shared
-  deadline were exhausted and the check did not complete — do not read it as up to date;
-  continue with `update status` for the live answer and raw details (stderr, exit 2) only when
-  the owner asks for details or requests this update procedure; a Start-time Agent does not run
-  it automatically.
+- The `update notice` startup step (order 50; [its owner README `## Start`](../../tools/update/README.md#start)
+  owns the response) is a cached hint, not the live answer. A known update prints from cache
+  even after `notice_ttl_hours` until the local version changes; an up-to-date observation may be
+  refreshed at most that old. Failed network attempts are retried silently first; a
+  configuration, local-version, missing-`git` or missing-annotated-release-tag error prints
+  `update: check failed (...)` on stderr and exits 2 immediately on the first invocation. If
+  retryable network attempts or the shared deadline are exhausted, it also prints that line and
+  exits 2; the check did not complete — do not read it as up to date. Continue with `update
+  status` for the live answer and raw details (stderr, exit 2) only when the owner asks for
+  details or requests this update procedure; a Start-time Agent does not run it automatically.
 - If status says `up to date` or `local version is ahead`, there is nothing to download.
 - Have a clean or understood working tree. Do not start a merge over unrelated edits.
 - `update status`, `update notice` and `update download` require `git` on `PATH` and network
   access to the configured source; `check` remains offline. `update notice` is only a cached
-  reminder and writes `tmp/cache/update/notice.toml`; it never downloads or applies. A failed
-  network git attempt (including a timeout) is retried silently within `max_retries` and one
-  shared `total_timeout_seconds` deadline; missing `git`, configuration/local-state errors and
-  clone validation failures are immediate. A deadline stop is
-  `network operation timed out after <N>s` (notice category `network timeout`).
+  reminder and writes `tmp/cache/update/notice.toml`; it never downloads or applies. Failed
+  network git attempts (including timeouts) are retried silently within `max_retries` and one
+  shared `total_timeout_seconds` deadline. Configuration, local-version, missing-`git`, missing
+  annotated release tag and clone-validation errors are not retried and are reported on the
+  first invocation. A deadline stop is `network operation timed out after <N>s` (notice
+  category `network timeout`).
 
 ## Download the snapshots
 
@@ -98,6 +101,42 @@ A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0
 code defaults. The template writes all seven explicitly. v0.8.0 retired `notice_retry_minutes`;
 remove it if your local config still has it (it is ignored).
 
+## Migrate v0.9 to v0.10
+
+v0.10.0 is the explicit startup-order release. It adds the generated startup view and boot
+contract and startup declarations on existing commands; it changes no knowledge entry, journal
+row, figure package, catalog view, config value or protocol:
+
+1. **Merge the template-owned changes.** Take the `to/` versions of the template-owned changes in
+   `tools/`, `tests/`, `docs/`, `README.md` and `AGENTS.md`, including the startup-order
+   kernel/view, `startup_order` on the `check` and `update` commands,
+   [ADR 0021](../decisions/0021-explicit-startup-order.md), the three-step AGENTS Start and the
+   owner document `## Start` sections (tool READMEs plus `tools/README.md` for `spec`). Keep
+   local `config.toml`, entries, journal, catalog, figure packages and caches; none is migrated.
+2. **Change no configuration or data.** `startup_order` is command metadata in
+   `tools/*/tool.toml`, and the kernel-owned `spec` step lives in a kernel table; there is no new
+   `[tools.*]` setting, entry field, journal event, figure rule, catalog layout or cache schema.
+   Existing `[tools.update]` settings and field order stay as they are. No TOML key needs
+   reordering: field order is not normative.
+3. **Follow the new boot and owner READMEs.** `python tools/tools.py startup` prints the steps
+   in ascending order: 30 `check`, 40 `spec`, 50 `update notice`. AGENTS Start keeps only the
+   generic boot and the owner README rule; `check` and `update` READMEs own their `## Start`,
+   and `tools/README.md` owns the kernel `spec` step's `## Start`. The update-notice response
+   rules (ask before inspecting or applying, report a failed check, never auto-run `update
+   status`) moved from AGENTS to the update README; AGENTS keeps the generic failed-step rule.
+4. **Check the new surface.** `spec` is unchanged: it remains the capability inventory with no
+   `startup` array or `startup_order` field. `python tools/tools.py check` validates startup
+   declarations (`STARTUP-1`, including protocol-manifest rejection and kernel-step collisions),
+   tool and kernel-step owner `## Start` sections (`STARTUP-2`), and the AGENTS boot
+   (`ROUTE-4`); it must exit 0. Kernel discovery also rejects duplicate static command paths
+   within one tool. `library index` is needed only if your normal lifecycle edits require it;
+   no record, cache or schema migration is required.
+5. **Update the version last.** Copy `to/VERSION` (`v0.10.0`) only after the merge and gates
+   pass; `--version` and `spec.version` then report `knowledge v0.10.0`.
+
+The migrations below are historical records for earlier releases; apply them in order only if
+your checkout is older than the version they start from.
+
 ## Migrate v0.8 to v0.9
 
 v0.9.0 is the update retry and invocation-deadline release. It changes update network timing and
@@ -134,9 +173,6 @@ configuration, not knowledge records:
    `network operation timed out after <N>s` on stderr, exit 2 (notice category
    `network timeout`); `update notice` still writes no cache on failure, and the Start
    instruction still does not auto-run `update status`.
-
-The migrations below are historical records for earlier releases; apply them in order only if
-your checkout is older than the version they start from.
 
 ## Migrate v0.7 to v0.8
 
@@ -365,7 +401,7 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 8. Commit the merged result with the template version in the message:
 
    ```text
-   sync: agent-knowledge@v0.9.0 — <change>
+   sync: agent-knowledge@v0.10.0 — <change>
    ```
 
    Do not add a remote or merge git histories. The template commit SHA is in `update.toml` if a
