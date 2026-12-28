@@ -22,8 +22,8 @@ after every test. Tools, tests, docs and skills remain as checked out. The fixtu
 the real checkout.
 
 The baseline before root injection took 192.85 s for 139 tests. On the implementation host the
-current suite (205 passed) took 30.28 s in warm `-n 8` runs; the coverage run took
-36.94 s at 84.25% total coverage (floor 75%). The v0.10.0 release measured 193 passed in
+current suite (212 passed) took 18.38 s in warm `-n 8` runs; the coverage run took
+19.70 s at 84.30% total coverage (floor 75%). The v0.10.0 release measured 193 passed in
 23.23 s, with 26.90 s coverage at 84.16%; the v0.6.0 release measured 148 passed in 21.90 s
 with 31.53 s coverage at 82.97%. `-n` is optional: a serial run gives the same
 results and is useful when debugging one failure. On a 32-thread host `-n auto` oversubscribed
@@ -102,6 +102,12 @@ AGENTS Start/Finish steps, and the `STARTUP-2`/`FINISH-2` owner README failures.
 the protocol-manifest `startup_order`/`finish_order` findings through aggregate `check`
 (`STARTUP-1`/`FINISH-1`); both rules also require the kernel-step owner document
 `tools/README.md` to have `## Start`.
+
+Generated-view format tests in `tests/integration/test_library.py` cover the catalog index
+Verified/Drafts/Topics tables, terms aliases table, title escaping, and the unchanged
+summary-preserving list form of contents and topic pages; `tests/integration/test_tmp.py`
+covers code-formatted tmp IDs, pipe escaping and the empty marker; `tests/unit/test_view_table.py`
+checks the shared cell/row helper. See [generated view formats](../docs/reference/view-format.md).
 
 `tests/integration/test_update.py` also covers the update notice: notice output and cache shape,
 the success-only schema-2 cache, fresh-cache reads, local-version transitions, prerelease

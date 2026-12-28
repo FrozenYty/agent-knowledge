@@ -87,25 +87,45 @@ def render_views(records: list[dict], command: str, stamp: str) -> dict[str, str
     )
     recent_verified = _recent_verified(verified)
     if recent_verified:
+        index.extend(["| ID | Title | Verified |", "|---|---|---|"])
         for record in recent_verified:
             index.append(
-                f"- `{record['id']}` — [{_link_text(record['title'])}]({ENTRY_BASE}/{record['id']}.md) · {lib.view_stamp(record.get('verified_at'))}"
+                lib.table_row(
+                    f"`{record['id']}`",
+                    lib.table_markup(
+                        f"[{_link_text(record['title'])}]({ENTRY_BASE}/{record['id']}.md)"
+                    ),
+                    lib.view_stamp(record.get("verified_at")),
+                )
             )
     else:
         index.append("- none yet")
     index.extend(["", "## Drafts"])
     recent_drafts = _recent_drafts(drafted)
     if recent_drafts:
+        index.extend(["| ID | Title | Updated |", "|---|---|---|"])
         for record in recent_drafts:
             index.append(
-                f"- `{record['id']}` — [{_link_text(record['title'])}]({ENTRY_BASE}/{record['id']}.md) · {lib.view_stamp(record['updated_at'])}"
+                lib.table_row(
+                    f"`{record['id']}`",
+                    lib.table_markup(
+                        f"[{_link_text(record['title'])}]({ENTRY_BASE}/{record['id']}.md)"
+                    ),
+                    lib.view_stamp(record.get("updated_at")),
+                )
             )
     else:
         index.append("- none yet")
     index.extend(["", "## Topics"])
     if topic_map:
+        index.extend(["| Topic | Verified entries |", "|---|---|"])
         for topic in sorted(topic_map):
-            index.append(f"- [{topic}](topics/{topic}.md) — {len(topic_map[topic])}")
+            index.append(
+                lib.table_row(
+                    lib.table_markup(f"[{topic}](topics/{topic}.md)"),
+                    len(topic_map[topic]),
+                )
+            )
     else:
         index.append("- none yet")
     views["index.md"] = "\n".join(index).rstrip() + "\n"
@@ -135,11 +155,17 @@ def render_views(records: list[dict], command: str, stamp: str) -> dict[str, str
     terms.append("Aliases of verified entries only.")
     terms.extend(["", "## Aliases"])
     if terms_map:
+        terms.extend(["| Alias | Verified entries |", "|---|---|"])
         for alias in sorted(terms_map, key=lambda item: (item.casefold(), item)):
             links = " · ".join(
                 f"[{_link_text(record['title'])}]({ENTRY_BASE}/{record['id']}.md)" for record in terms_map[alias]
             )
-            terms.append(f"- **{_link_text(alias)}** — {links}")
+            terms.append(
+                lib.table_row(
+                    lib.table_markup(f"**{_link_text(alias)}**"),
+                    lib.table_markup(links),
+                )
+            )
     else:
         terms.append("- none yet")
     views["terms.md"] = "\n".join(terms).rstrip() + "\n"

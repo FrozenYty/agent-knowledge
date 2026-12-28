@@ -58,10 +58,35 @@ def test_new_record_gets_a_knw_id_and_generated_catalog(workspace):
     assert "drafted: 1" in index
     assert "## Drafts" in index
     assert record_id in index
+    assert "| ID | Title | Updated |" in index
+    assert "## Verified\n- none yet" in index
+    assert "## Topics\n- none yet" in index
+    assert "| ID | Title |" not in contents  # contents keeps its summary list
     # Drafts are in the catalog, but not in the reader-facing topic/term views.
     assert not (catalog / "topics" / "retrieval.md").exists()
-    assert "**RAG**" not in (catalog / "terms.md").read_text(encoding="utf-8")
+    terms_text = (catalog / "terms.md").read_text(encoding="utf-8")
+    assert "**RAG**" not in terms_text
+    assert "| Alias |" not in terms_text
+    assert "- none yet" in terms_text
     assert run_ws(workspace, "check").ok
+
+
+def test_catalog_tables_escape_pipes_in_draft_titles(workspace):
+    record_id = _new(workspace, title="A | B")
+    catalog = workspace / "vault" / "library" / "catalog"
+    index = (catalog / "index.md").read_text(encoding="utf-8")
+    row = next(line for line in index.splitlines() if record_id in line)
+    assert "A \\| B" in row
+    assert row.startswith(f"| `{record_id}` |")
+    assert "| ID | Title | Updated |" in index
+
+
+def test_catalog_link_titles_keep_backslashes_literal_before_pipes(workspace):
+    record_id = _new(workspace, title="A \\| B")
+    catalog = workspace / "vault" / "library" / "catalog"
+    index = (catalog / "index.md").read_text(encoding="utf-8")
+    row = next(line for line in index.splitlines() if record_id in line)
+    assert "A " + "\\" * 3 + "| B" in row
 
 
 def test_stale_or_orphan_generated_view_fails_check_and_index_repairs(workspace):
@@ -191,6 +216,15 @@ def test_verify_requires_ready_chapter_then_marks_verified(workspace):
     terms = (catalog / "terms.md").read_text(encoding="utf-8")
     assert "**RAG**" in terms
     assert record_id in terms
+    assert "| Alias | Verified entries |" in terms
+    index = (catalog / "index.md").read_text(encoding="utf-8")
+    assert "| ID | Title | Verified |" in index
+    assert record_id in index
+    assert "| Topic | Verified entries |" in index
+    topic = (catalog / "topics" / "retrieval.md").read_text(encoding="utf-8")
+    assert "## Verified entries" in topic
+    assert "- `" in topic  # the narrative topic view keeps its summary line, not a table
+    assert "| ID |" not in topic
     assert (catalog / "topics" / "retrieval.md").exists()
     assert run_ws(workspace, "check").ok
 
