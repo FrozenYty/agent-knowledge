@@ -1,23 +1,22 @@
 # Start and finish lifecycle
 
-This is the normative reference for the two lifecycle phases of both templates: **Startup** (the
-generated `startup` view) and **Finish** (the generated `finish` view). It owns the phase semantics,
-admission tests and the human map of current orders. The generated views are authoritative; owner
-READMEs own each step's procedure and failure response, and the checks own the machine-checkable
-declarations. The decision is [ADR 0022](../decisions/0022-two-phase-lifecycle.md), which amends
+This is the normative reference for the two lifecycle phases of the knowledge template:
+**Startup** (the generated `startup` view) and **Finish** (the generated `finish` view). It owns
+the phase semantics, admission tests and the human map of current orders. The generated views
+are authoritative; owner READMEs own each step's procedure and failure response, and the checks
+own the machine-checkable declarations. The decision is
+[ADR 0022](../decisions/0022-two-phase-lifecycle.md), which amends
 [ADR 0021](../decisions/0021-explicit-startup-order.md).
 
 ## Phase semantics
 
 - **Startup is the unconditional pre-work phase.** Every enabled session runs it before acting,
-  to establish context and a baseline: current work truth, local policy, baseline validation,
-  the enabled command surface and the advisory update notice. It is not a task-triggered method.
+  to establish context and a baseline: baseline validation, the enabled command surface and the
+  advisory update notice. It is not a task-triggered method.
 - **Finish is the unconditional pre-report closure phase.** Every enabled session runs it before
-  reporting, to close the work against the tree: the aggregate gate and any enabled optional
-  closure checks. Every finish command is strictly read-only over authored files and records:
-  it declares `mutates = false` and writes no record, view, cache or other durable output.
-  (The aggregate `check` keeps its documented ephemeral host probe under `tmp/cache/`; that is
-  existing runtime mechanics of a read-only check, not an authored write.)
+  reporting, to close the work against the tree: the aggregate gate. Every finish command is
+  strictly read-only over authored files and records: it declares `mutates = false` and writes
+  no record, view, cache or other durable output.
 - **The phases are symmetric but distinct.** `startup` never includes the finish steps, and
   `finish` never includes the startup steps. A command may serve both phases only by declaring
   both orders separately, as `check` does. Both are obligations for every enabled session, not
@@ -49,18 +48,17 @@ leave a command out of both phases.
 | Every enabled session | The step is unconditional and runs in every session using the checkout, not only when a task, area, file type or owner request triggers it. |
 | Useful every session | The step provides real context or closure on every run. A reminder or a rarely useful extra is not enough. |
 | Static and runnable as shown | The step is a static `[[commands]]` command in `tool.toml`; it has no required params (optional params with defaults are allowed), requires no session (`requires_session` absent or false), and does not rely on a dynamic/adapter or protocol-manifest declaration. |
-| Safe | Finish commands are strictly read-only (`mutates = false`). Optional-tool startup commands are read-only (`mutates = false`). A required-tool startup command may write only disposable cache; currently `update notice` is the only such step (it writes `tmp/cache/update/notice.toml`). |
-| Owned | The declaring tool's owner README has the matching `## Start` or `## Finish` section with the procedure and failure response (`STARTUP-2` / `FINISH-2`). For an optional tool, the enablement `Effects` and `Verify` name the added phase rows. |
+| Safe | Finish commands are strictly read-only (`mutates = false`). A required-tool startup command may write only disposable cache; currently `update notice` is the only such step (it writes `tmp/cache/update/notice.toml`). |
+| Owned | The declaring tool's owner README has the matching `## Start` or `## Finish` section with the procedure and failure response (`STARTUP-2` / `FINISH-2`). |
 | Not a task-triggered method | It is an unconditional lifecycle obligation, not a skill, task action, conditional workflow or convenient shortcut. A skill may tell the agent when to use a command; that does not make it a phase step. |
 
 Explicitly excluded:
 
-- **Task actions and mutations** - claiming work, verifying an entry, building figures, searching
-  memory, using a citation, assuming or releasing a lease, creating records, indexing, folding or
-  downloading. These depend on the task and often write; they remain task-triggered or
-  administrative commands, never phase steps.
+- **Task actions and mutations** - verifying an entry, building figures, creating or revising
+  entries, searching, indexing or downloading. These depend on the task and often write; they
+  remain task-triggered or administrative commands, never phase steps.
 - **Administration, setup and repair** - enabling tools, creating areas/views, rebuilding indexes,
-  migrating, downloading or taking over. They are conditional or mutating.
+  migrating or downloading. They are conditional or mutating.
 - **Diagnostics** - live environment or network queries such as `host check` and `update status`.
   They are explicit probes for a need, not unconditional obligations; `host check` also writes an
   ephemeral probe and is run when host facts matter.
@@ -77,16 +75,15 @@ Explicitly excluded:
 - `startup_order` and `finish_order` are optional positive integers on a static `[[commands]]`
   entry in `tool.toml`; presence makes the command a phase obligation. There is no `startup` or
   `finish` flag. A command may carry both orders. Each phase has its own namespace: values are
-  unique within the phase across all tool manifests, disabled optional tools and kernel-owned
-  steps. Gaps are allowed; 10-spaced values are recommended where possible.
+  unique within the phase across all tool manifests and kernel-owned steps. Gaps are allowed;
+  10-spaced values are recommended where possible.
 - A boolean, zero or negative value, a required param, `requires_session = true`, a dynamic or
   protocol-manifest declaration, or a forbidden mutation is rejected. Kernel discovery validates
   declarations before dispatch; an invalid or colliding declaration fails ordinary dispatched
   commands with exit 2 (`--version` and `version` run before discovery).
-- `STARTUP-1` and `FINISH-1` check the structural rules in-tree, including disabled optional
-  tools, protocol manifests and kernel-step collisions. `STARTUP-2` and `FINISH-2` require the
-  matching owner README section. `ROUTE-4` and `ROUTE-5` check the numbered AGENTS Start and
-  Finish steps.
+- `STARTUP-1` and `FINISH-1` check the structural rules in-tree, including protocol manifests and
+  kernel-step collisions. `STARTUP-2` and `FINISH-2` require the matching owner README section.
+  `ROUTE-4` and `ROUTE-5` check the numbered AGENTS Start and Finish steps.
 - The kernel owns `spec` as startup step 40 in `KERNEL_STARTUP_STEPS` (owner
   `tools/README.md#start`). `KERNEL_FINISH_STEPS` is empty: there are no kernel-owned finish
   steps. `check` is a normal root command declared in `tools/check/tool.toml` at startup order 30
@@ -100,40 +97,8 @@ Explicitly excluded:
 ## Current phase tables
 
 The tables are the human map. Orders come from the manifests and `KERNEL_STARTUP_STEPS`; the
-generated views are authoritative and exact-output tests lock them. `check` is the only dual-phase
-command in either template.
-
-### Workspace template
-
-**Startup**
-
-| Order | Command | Availability | Owner |
-|---:|---|---|---|
-| 10 | `state read` | required, always | `tools/state/README.md#start` |
-| 15 | `identity read` | optional, enabled only | `tools/identity/README.md#start` |
-| 20 | `handbook routes` | required, always | `tools/handbook/README.md#start` |
-| 25 | `memory list` | optional, enabled only | `tools/memory/README.md#start` |
-| 30 | `check` | required, always | `tools/check/README.md#start` |
-| 40 | `spec` | kernel-owned, always | `tools/README.md#start` |
-| 50 | `update notice` | required, always | `tools/update/README.md#start` |
-
-**Finish**
-
-| Order | Command | Availability | Owner |
-|---:|---|---|---|
-| 10 | `check` | required, always | `tools/check/README.md#finish` |
-| 20 | `memory check` | optional, enabled only | `tools/memory/README.md#finish` |
-| 30 | `identity check` | optional, enabled only | `tools/identity/README.md#finish` |
-
-- **Template default:** `identity` and `memory` ship disabled. Startup is 10 `state read`, 15
-  absent, 20 `handbook routes`, 25 absent, 30 `check`, 40 `spec`, 50 `update notice`; finish is
-  10 `check`.
-- **Enabled local workspace:** when both optional tools are enabled, startup is 10, 15, 20, 25,
-  30, 40, 50 (adding `identity read` and `memory list`) and finish is 10, 20, 30 (adding
-  `memory check` then `identity check`). Enabling only one adds only that tool's rows. Disabling
-  removes them from both views.
-
-### Knowledge template
+generated views are authoritative and exact-output tests lock them. `check` is the only
+dual-phase command in this template.
 
 **Startup**
 
@@ -149,44 +114,13 @@ command in either template.
 |---:|---|---|---|
 | 10 | `check` | required, always | `tools/check/README.md#finish` |
 
-The knowledge template has no optional tools, no state or handbook tool, and no kernel finish
-step. Its startup is 30 `check`, 40 `spec`, 50 `update notice`; its finish is 10 `check`.
+The template has no optional tools and no kernel finish step. Its startup is 30 `check`,
+40 `spec`, 50 `update notice`; its finish is 10 `check`.
 
 ## Tool scan and exclusion rationale
 
 The scan below is the admission review for the current commands. It records why each candidate is
 in a phase or deliberately excluded; a new command still goes through the admission tests.
-
-### Workspace template
-
-| Command or group | Phase | Why |
-|---|---|---|
-| `state read` | Startup 10 | Required, read-only current-work context and hand-off view every session needs before acting. |
-| `state fold`, `state check`, state protocol commands | None | `fold` and protocol commands mutate and are task/admin; `state check` is already run by aggregate `check` at both phases. Re-reading views later is a task-triggered read. |
-| `handbook routes` | Startup 20 | Required, read-only local-policy routing every session reads before acting. |
-| `handbook list`, `check`, `index`, `new`, `archive`, `restore` | None | `list` is a read convenience; `check` runs inside aggregate `check`; the rest mutate and are task/admin. |
-| `check` | Startup 30 and Finish 10 | Dual-phase gate: baseline before work and final closure before reporting. Read-only over authored files and records. |
-| `update notice` | Startup 50 | Required, read-only in effect apart from its disposable cache; the only required-tool startup command allowed to mutate, writing only `tmp/cache/update/notice.toml`. |
-| `update status`, `update download` | None | `status` is an explicit live diagnostic; `download` is explicit admin and mutates. |
-| `identity read` | Startup 15 (optional) | Read-only current-lease context when identity is enabled: holder, anonymous or other-session state. |
-| `identity check` | Finish 30 (optional) | Read-only card/lease/view validation and closure when identity is enabled. |
-| `identity new`, `assume`, `release`, `takeover`, `fold` | None | Mutating task actions or admin; startup never assumes, releases or takes over. |
-| `identity list`, `show`, `history` | None | Read conveniences for a specific identity or history window, not unconditional phase obligations. |
-| `memory list` | Startup 25 (optional) | Read-only active/retired index read when memory is enabled; startup does not search, cite or record a recall. |
-| `memory check` | Finish 20 (optional) | Read-only validation plus pending-recall review for this session when memory is enabled. |
-| `memory search`, `use`, `verify`, `reverify`, `revise`, `retire`, `revive`, `index` | None | `search` mutates a recall checklist and requires a session; the lifecycle commands and `index` mutate/task/admin. None may be a phase step. |
-| `memory sources` | None | Read convenience; no unconditional need. |
-| `host check` | None | Diagnostic/setup verification (and an ephemeral probe); run when host facts matter, not a phase obligation. |
-| `tmp list`, `index`, `scratch`, `cache` | None | `list` is a read convenience; `index`, scratch and cache commands mutate or delete disposable data and are task/admin. |
-| `spec` | Startup 40 (kernel) | Kernel-owned enabled-surface inventory every session reads. |
-
-There are no kernel-owned finish steps. Other state, handbook, identity, memory and tmp commands
-not named above are task-triggered, read conveniences or mutations and fail admission for the
-same reasons. The aggregate `check` at Finish 10 runs the owners' area checks, including state,
-handbook, memory and identity checks; that is why the optional tools need no separate area-check
-phase beyond their own finish closure check.
-
-### Knowledge template
 
 | Command or group | Phase | Why |
 |---|---|---|
@@ -202,9 +136,8 @@ phase beyond their own finish closure check.
 | `tmp list`, `index`, `scratch`, `cache` | None | Read convenience and disposable/task mutations. |
 | `spec` | Startup 40 (kernel) | Kernel-owned enabled-surface inventory every session reads. |
 
-The knowledge template has no optional tools or state/handbook tool to add optional steps; its
-library, figures, tmp and host commands have no phase command. There are no kernel-owned finish
-steps, and the fixed knowledge-entry protocol is unchanged.
+There are no kernel-owned finish steps. The template's library, figures, tmp and host commands
+have no phase command beyond those listed above.
 
 ## Closure on the final tree
 
@@ -220,9 +153,9 @@ finish view rerun, never silently skipped.
 ## No phase STM
 
 The phases are a trigger and obligation contract, not persistent record state. There is no
-phase protocol, phase state machine, transition matrix, event log or phase execution record. The
-existing record STMs and protocols stay exactly as they are; this release adds none. Adding or
-changing a phase step adds no STM and no state/record field.
+phase protocol, phase state machine, transition matrix, event log or phase execution record.
+The existing record STMs and protocols stay exactly as they are; this release adds none. Adding
+or changing a phase step adds no STM and no state/record field.
 
 ## Future change procedure
 
@@ -232,26 +165,23 @@ changing a phase step adds no STM and no state/record field.
 2. **Declare the metadata.** Add `startup_order` or `finish_order` (or both, as two independent
    values) to a static command in the owner's `tool.toml`, using a unique positive integer in that
    phase's namespace and leaving gaps; keep it free of required params and session requirements.
-   Ensure finish commands have `mutates = false`; optional-tool startup commands also have
-   `mutates = false`; only the documented disposable-cache exception is allowed for a required
-   startup command. A kernel-owned step requires editing `KERNEL_STARTUP_STEPS` or
-   `KERNEL_FINISH_STEPS`; no kernel finish step exists today.
+   Ensure finish commands have `mutates = false`; only the documented disposable-cache exception
+   is allowed for a required startup command. A kernel-owned step requires editing
+   `KERNEL_STARTUP_STEPS` or `KERNEL_FINISH_STEPS`; no kernel finish step exists today.
 3. **Write the owner procedure.** Add or update `## Start` or `## Finish` in the owner README,
    including the exact command, when it runs, read-only limits, failure response and any skill
-   `Done when` condition. For an optional tool, update `## Enablement` `Effects` and `Verify` (and
-   `Disable and roll back`) to name the added/removed phase rows; enabling is not use.
+   `Done when` condition.
 4. **Update the human map and every affected surface.** Update this page's tables, the tools
    README, architecture, root README, concepts/roles and the output-contract examples as
    applicable. The generated views remain authoritative; all prose lists and counts must agree.
    Do not duplicate a stale order table.
-5. **Lock it with tests.** Add or update exact-output tests for default, disabled and enabled
-   views as relevant, plus the declaration/owner/route checks. Run `python tools/tools.py check`
-   and the affected pytest targets.
+5. **Lock it with tests.** Add or update exact-output tests for the default views, plus the
+   declaration/owner/route checks. Run `python tools/tools.py check` and the affected pytest
+   targets.
 6. **Do not add a step merely to remind.** Do not add config keys, a footer, a `spec` phase array,
    a phase STM or an automatic harness hook. A reminder belongs in guidance; a conditional
    workflow belongs in its skill or owner README. If the obligation cannot pass the read-only
    and unconditional tests, change the contract deliberately rather than weakening admission.
 
 Changing an order is a manifest edit (or kernel-table edit for a kernel-owned step); it does not
-change canonical tool order, TOML key order or config. Adding or removing an optional tool's phase
-rows is part of its enablement contract, not a new config switch.
+change canonical tool order, TOML key order or config.

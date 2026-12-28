@@ -1,10 +1,10 @@
 # Tool design
 
-The workspace is a small set of tools over one checkout. It inherits the agent-workspace habit of
-locating every durable fact in exactly one owned area, but it is not a workbench: there are no
-tasks, handoffs, succession records or session registry. The durable fact is the knowledge
-library itself, with one editorial lifecycle owned by the library that needs it; its generated
-figures are a second, separate kind of durable material with their own owner.
+The workspace is a small set of tools over one checkout. It keeps every durable fact in exactly
+one owned area, and it is not a workbench: there are no tasks, handoffs, succession records or
+session registry. The durable fact is the knowledge library itself, with one editorial lifecycle
+owned by the library that needs it; its generated figures are a second, separate kind of durable
+material with their own owner.
 
 ## One engine, six tools
 

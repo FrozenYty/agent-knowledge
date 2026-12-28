@@ -1,7 +1,7 @@
 # Tool output contract
 
 This is the normative contract for every CLI line a tool prints. It applies to stdout and
-stderr in both the knowledge and sibling workspace templates. It is an interface, not a
+stderr in the knowledge template. It is an interface, not a
 style suggestion: the kernel, tools, checks, tests and owner documentation share it.
 The rationale is [ADR 0019](../decisions/0019-adopt-a-tool-output-contract.md); the phase views
 follow the [start and finish lifecycle](lifecycle.md) and
@@ -37,7 +37,7 @@ Every one-line event message (success, no-op, notice, failure, refusal) uses:
   notice:`). The kernel writes the root command (`knowledge:`) only once in its own error
   wrapper. A tool must never include the root prefix itself.
 - **event** starts lowercase: a past-tense verb (`verified`, `downloaded`, `check failed`) or
-  a state clause (`local version v0.13.0 is up to date`). Runtime IDs/values stay verbatim.
+  a state clause (`local version v0.14.0 is up to date`). Runtime IDs/values stay verbatim.
 - **qualifier** (reason, state, count) is parenthesised: `check failed (network error)`,
   `(prerelease)`, `N problem(s)`. Do not chain a second prose colon.
 - **next step**: at most one `; <do this>` clause. Commands in backticks.
@@ -49,9 +49,9 @@ Examples:
 ```text
 library: verified KNW20260101T000000Z0001
 library: revised KNW20260101T000000Z0001 -> drafted
-update: local version v0.12.0 -> v0.13.0; run `python tools/tools.py update status`
+update: local version v0.13.0 -> v0.14.0; run `python tools/tools.py update status`
 update: check failed (network error); will retry on next invocation; run `python tools/tools.py update status` for details
-update: local version v0.13.0 is up to date; nothing to download
+update: local version v0.14.0 is up to date; nothing to download
 ```
 
 Failure hint reasons are short categories: `network error`, `network timeout`, `source
@@ -114,14 +114,10 @@ details belong to `update status` (stderr, exit 2).
         owner: tools/check/README.md#finish
   ```
 
-  The sibling workspace template prints its default startup (10 `state read`, 20 `handbook
-  routes`, 30 `check`, 40 `spec`, 50 `update notice`) and finish (10 `check`) in the same
-  layout. With its optional identity and memory tools enabled, workspace startup adds
-  `identity read` at 15 and `memory list` at 25, and finish adds `memory check` at 20 and
-  `identity check` at 30. `spec` is unchanged: it remains the capability inventory and adds no
-  `startup`/`finish` array and no `startup_order`/`finish_order` field. Root `--help` still
-  lists tools only. Adding the views changes no event line. See the
-  [start and finish lifecycle](lifecycle.md) for the complete phase tables and admission rules.
+  `spec` is unchanged: it remains the capability inventory and adds no `startup`/`finish` array
+  and no `startup_order`/`finish_order` field. Root `--help` still lists tools only. Adding the
+  views changes no event line. See the [start and finish lifecycle](lifecycle.md) for the
+  complete phase tables and admission rules.
 - **Machine seams**: a command whose product is a new ID (`new`) prints only that bare ID;
   JSON output is stdout with no prose; human-readable lines remain the default.
 - **Batch raw detail**: `figures build` may print raw generator output after its per-item event
@@ -137,10 +133,9 @@ values quoted in errors use `'...'`.
 
 ## 5. Version display
 
-User-facing version surfaces always use the release-tag spelling with `v`: `knowledge
-v0.13.0`, `workspace v0.10.0`, `spec.version` `"v0.13.0"`/`"v0.10.0"`. `VERSION`, annotated tags
-and `update status` keep the same `v` prefix. `lib.root_version(path)` is the one reader;
-there is no bare-SemVer display variant.
+User-facing version surfaces always use the release-tag spelling with `v`: `knowledge v0.14.0`,
+`spec.version` `"v0.14.0"`. `VERSION`, annotated tags and `update status` keep the same `v`
+prefix. `lib.root_version(path)` is the one reader; there is no bare-SemVer display variant.
 
 ## 6. New output checklist
 

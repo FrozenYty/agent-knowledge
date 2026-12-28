@@ -3,43 +3,61 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.13.0
+## Current — v0.14.0
 
-v0.13.0 is the family-positioning documentation release. It aligns the README family paragraph
-with the sibling templates: `agent-baseline` is the user-global instruction baseline in the
-family, `agent-workspace` is the workbench a session runs in, and `agent-knowledge` is the
-knowledge library a session builds for its owner. It changes no knowledge entry, journal row,
+v0.14.0 is the documentation self-sufficiency release. It makes this template's current docs,
+output examples and release record describe agent-knowledge only; sibling repositories own their
+own versions, releases and contracts. It changes no knowledge entry, journal row, figure
+package, catalog view, record field, config value, schema or protocol:
+
+- `README.md` keeps its family links as pointers; current docs no longer describe another
+  template's lifecycle, commands, views, versions or release notes.
+- `AGENTS.md` states that each repository owns its own documentation and release record, and the
+  current-version examples move to `knowledge v0.14.0`.
+- [lifecycle](reference/lifecycle.md), [view-format](reference/view-format.md),
+  [output-contract](reference/output-contract.md), architecture, roles, concepts, ids,
+  tool-design, owner READMEs and the update/apply docs describe only this template and its views;
+  the library's families are A/B/C/E/F, and another template's views are no longer listed here.
+- no protocol, tool, test, catalog, cache, config or data change: no config, record, vault or
+  schema migration is needed. A v0.13 checkout merges the template-owned files, runs the gates
+  and copies `VERSION` (`v0.14.0`) last; the existing `v0.13.0` tag is immutable. `update plan`,
+  multi-channel fallback and auto-apply remain deferred.
+
+## Previous release — v0.13.0
+
+This is the historical v0.13.0 record. v0.14.0 makes the documentation self-contained (see
+Current); the family links and generated-view format described here remain. v0.13.0 was the
+family-positioning documentation release. It aligned the README family paragraph with the
+family's user-global instruction baseline positioning. It changes no knowledge entry, journal row,
 figure package, catalog view, record field, config value, schema or protocol:
 
-- `README.md`: the family paragraph now presents `agent-baseline` as the user-global instruction
+- `README.md`: the family paragraph presents `agent-baseline` as the user-global instruction
   baseline in the family; the remaining family disciplines sentence is unchanged.
 - the current-version examples in `AGENTS.md`, `README.md`, `tools/README.md`,
   `tools/update/README.md`, `docs/reference/architecture.md`, `docs/reference/concepts.md` and
-  `docs/reference/output-contract.md` move to `knowledge v0.13.0`; paired workspace examples use
-  `workspace v0.10.0` and `spec.version` `"v0.10.0"`. `VERSION` becomes `v0.13.0`, and
-  [apply a template update](how-to/apply-template-update.md) adds the v0.12 to v0.13 migration.
+  `docs/reference/output-contract.md` moved to `knowledge v0.13.0`. `VERSION` became `v0.13.0`,
+  and [apply a template update](how-to/apply-template-update.md) added the v0.12 to v0.13
+  migration.
 - no protocol, tool, test, catalog, cache, config or data change: no config, record, vault or
-  schema migration is needed. A v0.12 checkout merges the template-owned files, runs the gates
+  schema migration was needed. A v0.12 checkout merges the template-owned files, runs the gates
   and copies `VERSION` (`v0.13.0`) last; the existing `v0.12.0` tag is immutable. `update plan`,
   multi-channel fallback and auto-apply remain deferred.
 
 ## Previous release — v0.12.0
 
-This is the historical v0.12.0 record. v0.13.0 aligns the README family positioning with the
-sibling templates and updates the current-version examples (see Current); the generated-view
-format described here remains. v0.12.0 was the generated-view format release. It made the
-catalog `index.md` and `terms.md` consistent Markdown tables, shared the table cell grammar with
-the sibling workspace template and kept the narrative catalog lists as an explicit exception.
-It changed no knowledge entry, journal row, figure package, record field, config value or
-protocol:
+This is the historical v0.12.0 record. v0.13.0 aligned the README family positioning; v0.14.0
+made the documentation self-contained (see Current); the generated-view format described here
+remains. v0.12.0 was the generated-view format release. It made the catalog `index.md` and
+`terms.md` consistent Markdown tables and kept the narrative catalog lists as an explicit
+exception. It changed no knowledge entry, journal row, figure package, record field, config value
+or protocol:
 
 - [reference/view-format.md](reference/view-format.md) is the normative presentation contract,
   with [ADR 0023](decisions/0023-generated-record-views-are-tables.md); it adds a format note to
   [ADR 0003](decisions/0003-library-owns-its-generated-catalog.md) without changing catalog
-  ownership, freshness or link rules. It names six families: A record inventory/index tables,
+  ownership, freshness or link rules. It names five families: A record inventory/index tables,
   B narrative catalog lists (`contents.md` and `topics/<topic>.md` only), C stable append-only
-  ledgers, D working checklists, E instruction/command views and F machine views; its inventory
-  matrix also lists the workspace views;
+  ledgers, E instruction/command views and F machine views;
 - `vault/library/catalog/index.md`: `## State` count bullets are unchanged; `## Verified` is
   `| ID | Title | Verified |` for up to eight recent verified entries (ID in backticks, linked
   title, full verified timestamp); `## Drafts` is `| ID | Title | Updated |`; `## Topics` is
@@ -51,7 +69,7 @@ protocol:
   + date) as a deliberate Family B exception; `journal/events.tsv`, `library list`,
   `library search`, `figures list`, help and `spec` JSON keep their layouts. `tmp/index.md` now
   formats its ID in backticks, uses the shared helper and writes `- none yet` when empty;
-- shared table helpers in both templates — `lib.table_cell` for plain text (whitespace collapsed,
+- shared table helpers — `lib.table_cell` for plain text (whitespace collapsed,
   raw backslashes then pipes escaped so a raw `\|` stays one GFM cell, no truncation),
   `lib.table_markup` for preformatted link/bold cells (catalog title/topic links and the
   `terms.md` alias/link cells), and `lib.table_row` for rows — are used by the renderers; the
@@ -66,9 +84,10 @@ protocol:
 ## Previous release — v0.11.0
 
 This is the historical v0.11.0 record. v0.12.0 made catalog `index.md`/`terms.md` tables and
-gave `tmp/index.md` code IDs and `- none yet` (see Previous release — v0.12.0); v0.13.0 aligns
-the README family positioning (see Current). The two-phase lifecycle, startup view and finish
-view described here remain. v0.11.0 was the two-phase lifecycle release. It added the
+gave `tmp/index.md` code IDs and `- none yet` (see Previous release — v0.12.0); v0.13.0 aligned
+the README family positioning; v0.14.0 made the documentation self-contained (see Current). The
+two-phase lifecycle, startup view and finish view described here remain. v0.11.0 was the
+two-phase lifecycle release. It added the
 symmetric Start/Finish boot contract, explicit `finish_order` metadata, the generated
 read-only `finish` view and owner README `## Finish` sections; it changed no knowledge entry,
 journal row, figure package, catalog view, record field, config value or protocol:
@@ -93,7 +112,7 @@ journal row, figure package, catalog view, record field, config value or protoco
   `## Finish`, carries out steps in ascending order and reports failed finish steps; the old
   hardcoded `Always run check` block is replaced by the order-10 view step. The pytest
   conditions, skill `Done when`, `git status` and three-part report rules remain. `ROUTE-5`
-  checks the finish step; `ROUTE-4` is unchanged and there is no workspace `ROUTE-3` clause;
+  checks the finish step; `ROUTE-4` is unchanged and this template has no handbook route;
 - the [start and finish lifecycle](reference/lifecycle.md) is the normative guide to phase
   semantics, admission tests, current tables and exclusions: finish is strictly read-only;
   `library list` is a read convenience and `library search` is a task-triggered read-only
@@ -113,8 +132,9 @@ journal row, figure package, catalog view, record field, config value or protoco
 
 This is the historical v0.10.0 record. v0.11.0 added the symmetric finish view, finish metadata
 and the AGENTS Finish step; v0.12.0 added the generated-view tables (see Previous release —
-v0.12.0); v0.13.0 aligns the README family positioning (see Current). The startup view and boot
-contract described here remain. v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
+v0.12.0); v0.13.0 aligned the README family positioning; v0.14.0 made the documentation
+self-contained (see Current). The startup view and boot contract described here remain. v0.10.0
+is the explicit startup-order release. It adds the generated `startup` view and boot
 contract, `startup_order` command metadata, the AGENTS fixed three-step Start and owner document
 `## Start` sections; it changes no knowledge entry, journal row, figure package, catalog view,
 record field, config value or protocol:
@@ -147,7 +167,7 @@ record field, config value or protocol:
   or applying, report a failed check, never auto-run `update status`) moved from AGENTS to
   `tools/update/README.md`. Conditional procedures live in Work or owner READMEs.
   `ROUTE-4` checks the numbered AGENTS Start step contains `python tools/tools.py startup` and
-  "ascending order"; this template has no handbook route and no workspace `ROUTE-3` clause;
+  "ascending order"; this template has no handbook route;
 - TOML field order is explicitly not normative: the role-order normalization and field-order
   check proposal is withdrawn. Only semantic arrays/tables/config order matters, and
   `[tools.update]` keeps its locked field order
@@ -212,8 +232,8 @@ and update discovery, not knowledge entries, vault layout, record fields, protoc
 bytes:
 
 - the [tool output contract](../docs/reference/output-contract.md)
-  ([ADR 0019](decisions/0019-adopt-a-tool-output-contract.md), the same contract as workspace
-  ADR 0047) is the interface for every CLI line in both templates: stdout is the answer and
+  ([ADR 0019](decisions/0019-adopt-a-tool-output-contract.md)) is the interface for every CLI
+  line in this template: stdout is the answer and
   stderr is why there is no answer; exit 0 is a result, 1 a negative verdict, 2 unable to
   produce a result and 3 a refusal; event lines use `<scope>: <event> [(<qualifier>)] [;
   <next step>]`; check findings, label blocks, lists, views, JSON and bare-ID `new` output keep
@@ -223,10 +243,9 @@ bytes:
   with exit 0; `figures build` per-package failures go to stderr with the summary on stdout and
   exit 1; library transitions use ASCII `->`; `library check` keeps its note count; event
   scopes, check summaries, the root prefix once and `update download` output are normalized;
-- version surfaces use the release-tag spelling with `v` in both templates: `knowledge v0.8.0`,
-  `spec.version` `"v0.8.0"`, `workspace v0.5.0` and `"v0.5.0"`; `VERSION`, annotated tags and
-  `update status` keep the same prefix. Knowledge already printed the tag; the workspace
-  template's bare-SemVer display is retired. `lib.root_version(path)` is the single reader;
+- version surfaces use the release-tag spelling with `v`: `knowledge v0.8.0`, `spec.version`
+  `"v0.8.0"`; `VERSION`, annotated tags and `update status` keep the same prefix.
+  `lib.root_version(path)` is the single reader;
 - `update notice` is now reliable and honest: it caches only successful observations in a
   schema-2 `tmp/cache/update/notice.toml` (no `result` field or error record), keeps a known
   update visible from cache regardless of `notice_ttl_hours` until the local version changes,
@@ -314,8 +333,8 @@ method-level, not a change to the knowledge-entry protocol:
 Paths and skill counts in the release notes below are stated as of their release, before the v0.5
 vault move moved content under `vault/`.
 
-v0.4.1 is a contract-documentation patch. `AGENTS.md` is now a short session contract in the
-agent-workspace shape; README, the docs router, architecture and roles are maps that link to
+v0.4.1 is a contract-documentation patch. `AGENTS.md` is now a short session contract; README,
+the docs router, architecture and roles are maps that link to
 owner contracts; the new [skills reference](reference/skills.md) states the skill package
 contract; and `tools/README.md` documents the entry, boundary, output and adding-a-tool rules.
 No command, record field, lifecycle event, figure rule or check changes, and no data or config

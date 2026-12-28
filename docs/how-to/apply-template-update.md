@@ -104,14 +104,36 @@ A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0
 code defaults. The template writes all seven explicitly. v0.8.0 retired `notice_retry_minutes`;
 remove it if your local config still has it (it is ignored).
 
+## Migrate v0.13 to v0.14
+
+v0.14.0 is the documentation self-sufficiency release. It makes this template's current docs,
+output examples and release record describe agent-knowledge only; sibling repositories own their
+own versions, releases and contracts. It changes no knowledge entry, journal row, figure
+package, record field, config value or protocol:
+
+1. **Merge the template-owned changes.** Take the `to/` versions of the template-owned changes in
+   `README.md`, `AGENTS.md`, `docs/`, `tools/README.md` and `tools/update/README.md`, including
+   the self-contained lifecycle/view-format/output-contract docs and the updated current-version
+   examples and roadmap record. Keep local `config.toml`, entries, journal, catalog, figure
+   packages and caches; none is migrated.
+2. **Change no configuration or data.** There is no new or changed `[tools.*]` setting, entry
+   field, journal event, figure rule, catalog layout, vault layout or cache schema. Do not edit
+   entries, the journal or `catalog/`.
+3. **Regenerate and check as normal.** Run `python tools/tools.py check` and confirm it exits 0;
+   this release changes no generated view format. No entry, config, journal, vault or schema
+   migration is required.
+4. **Update the version last.** Copy `to/VERSION` (`v0.14.0`) only after the merge and gates pass;
+   `--version` and `spec.version` then report `knowledge v0.14.0`.
+
+The migrations below are historical records for earlier releases; apply them in order only if
+your checkout is older than the version they start from.
+
 ## Migrate v0.12 to v0.13
 
-v0.13.0 is the family-positioning documentation release. It aligns the README family paragraph
-with the sibling templates — `agent-baseline` is the user-global instruction baseline in the
-family, `agent-workspace` is the workbench a session runs in, and `agent-knowledge` is the
-knowledge library a session builds for its owner — and updates the current-version examples for
-`knowledge v0.13.0`; paired workspace examples use `workspace v0.10.0`. It changes no knowledge
-entry, journal row, figure package, record field, config value or protocol:
+v0.13.0 was the family-positioning documentation release. It aligned the README family paragraph
+with the family's user-global instruction baseline positioning and updated the current-version
+examples for `knowledge v0.13.0`. It changes no knowledge entry, journal row, figure package,
+record field, config value or protocol:
 
 1. **Merge the template-owned changes.** Take the `to/` versions of the template-owned changes in
    `README.md`, `AGENTS.md`, `docs/`, `tools/README.md` and `tools/update/README.md`, including
@@ -128,16 +150,12 @@ entry, journal row, figure package, record field, config value or protocol:
 4. **Update the version last.** Copy `to/VERSION` (`v0.13.0`) only after the merge and gates
    pass; `--version` and `spec.version` then report `knowledge v0.13.0`.
 
-The migrations below are historical records for earlier releases; apply them in order only if
-your checkout is older than the version they start from.
-
 ## Migrate v0.11 to v0.12
 
 v0.12.0 is the generated-view format release. It turns catalog `index.md` and `terms.md` into
-consistent Markdown tables under the [view format](../reference/view-format.md), shares the
-table cell grammar with the sibling workspace template and keeps the narrative catalog lists as
-an explicit exception; it changes no knowledge entry, journal row, figure package, record field,
-config value or protocol:
+consistent Markdown tables under the [view format](../reference/view-format.md), shares the table
+cell grammar and keeps the narrative catalog lists as an explicit exception; it changes no
+knowledge entry, journal row, figure package, record field, config value or protocol:
 
 1. **Merge the template-owned changes.** Take the `to/` versions of the template-owned changes in
    `tools/`, `tests/`, `docs/`, `README.md` and `AGENTS.md`, including the `library_views.py` and
@@ -511,7 +529,7 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 8. Commit the merged result with the template version in the message:
 
    ```text
-   sync: agent-knowledge@v0.13.0 — <change>
+   sync: agent-knowledge@v0.14.0 — <change>
    ```
 
    Do not add a remote or merge git histories. The template commit SHA is in `update.toml` if a

@@ -89,7 +89,7 @@ exit code, check finding and summary, label block and version surface follows th
 there is no answer, exits 0/1/2/3 mean result, negative verdict, unable to produce a result and
 refusal. The kernel writes the root prefix once; tools own their event lines; checks own
 findings and summaries; views keep their own layout. User-facing version surfaces print the
-`v`-prefixed release tag (`knowledge v0.13.0`, `spec.version` `"v0.13.0"`), read through
+`v`-prefixed release tag (`knowledge v0.14.0`, `spec.version` `"v0.14.0"`), read through
 `lib.root_version(path)`.
 
 Every tool is discovered from `tools/<name>/tool.toml`. All tools in this workspace are required.
@@ -188,10 +188,7 @@ owner `## Start`/`## Finish` sections.
 | 10 | `check` | `tools/check/README.md#finish` |
 
 `library`, `figures`, `host` and `tmp` declare no phase command, and this template has no
-optional tools, state or handbook. The shared workspace template prints startup 10 `state read`,
-20 `handbook routes`, 30 `check`, 40 `spec`, 50 `update notice` by default, with optional
-identity rows (`identity read` 15, `identity check` finish 30) and optional memory rows
-(`memory list` 25, `memory check` finish 20); its default finish is 10 `check`.
+optional tools, state or handbook.
 
 The explicit orders are not canonical tool order and not TOML key order. Every tool declaring a
 startup or finish command has the matching owner README section, and every kernel-owned step's
@@ -203,8 +200,8 @@ order; use skills when matched. Its Finish begins with the generated `finish` vi
 step's owner README `## Finish`, carries out the steps in ascending order and reports failed
 steps, then keeps the conditional pytest, skill `Done when`, status and report rules. `ROUTE-4`
 and `ROUTE-5` check the numbered AGENTS Start and Finish steps contain `python tools/tools.py
-startup` / `finish` and "ascending order". This template has no handbook route, so there is no
-workspace `ROUTE-3` clause. [ADR 0021](../decisions/0021-explicit-startup-order.md) introduced
+startup` / `finish` and "ascending order". This template has no handbook route.
+[ADR 0021](../decisions/0021-explicit-startup-order.md) introduced
 explicit startup order; [ADR 0022](../decisions/0022-two-phase-lifecycle.md) adds the symmetric
 finish view and two-phase contract. TOML key order inside a table is not normative; only
 semantic arrays/tables/config order is, and no field-order rule or check exists.

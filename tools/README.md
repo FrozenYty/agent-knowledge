@@ -133,11 +133,8 @@ finish_order = 10       # optional positive integer; independent finish namespac
   STM.
 - Current knowledge orders: startup 30 `check`, 40 kernel `spec`, 50 `update notice`; finish 10
   `check`. `library`, `figures`, `host` and `tmp` have no phase command, and this template has
-  no optional tools, state or handbook. The shared workspace template uses startup 10
-  `state read`, 20 `handbook routes`, 30 `check`, 40 `spec`, 50 `update notice` by default, with
-  optional identity rows (`identity read` startup 15, `identity check` finish 30) and optional
-  memory rows (`memory list` startup 25, `memory check` finish 20); its default finish is 10
-  `check`. The [lifecycle reference](../docs/reference/lifecycle.md) is the full map.
+  no optional tools, state or handbook. The
+  [lifecycle reference](../docs/reference/lifecycle.md) is the full map.
 - Every tool declaring a startup command must have a `## Start` section in its owner README, and
   every kernel-owned startup step's owner document must have one (`tools/README.md#start` for
   `spec`); `STARTUP-2` checks both. Every tool declaring a finish command must have a `## Finish`
@@ -148,8 +145,7 @@ finish_order = 10       # optional positive integer; independent finish namespac
   "ascending order". AGENTS Start remains the fixed three-step boot; AGENTS Finish starts with
   the finish view, reads each owner `## Finish`, carries out its steps in ascending order and
   reports failed steps, then keeps the conditional pytest, skill `Done when`, status and
-  three-part report rules. This template has no handbook route, so there is no workspace
-  `ROUTE-3` clause.
+  three-part report rules. This template has no handbook route.
 - TOML field order is not normative. A new field sits near its command flags where the owner
   reads it best; only semantic arrays/tables and config order are authoritative. `[tools.update]`
   keeps its locked field order
@@ -265,8 +261,8 @@ Every CLI line a tool or check prints follows the [tool output contract](../docs
   exit 0).
 - `figures build` reports per-package failures as event lines on stderr, may print raw
   generator detail after them, and keeps the summary on stdout with exit 1.
-- Version surfaces use the release tag with its `v` prefix (`knowledge v0.13.0`,
-  `spec.version` `"v0.13.0"`), read through `lib.root_version(path)`.
+- Version surfaces use the release tag with its `v` prefix (`knowledge v0.14.0`,
+  `spec.version` `"v0.14.0"`), read through `lib.root_version(path)`.
 
 `update notice` reports a failed check on stderr with exit 2 and stays silent (exit 0) when
 `notice = false`; `update status` is the live diagnostic. Failed network git attempts
@@ -277,8 +273,7 @@ missing-`git`, missing annotated release tag and clone-validation errors are not
 report immediately on the first invocation
 ([ADR 0020](../docs/decisions/0020-bound-update-retries-with-an-invocation-deadline.md)). New
 output follows the checklist in the contract and updates its exact-output test and owner
-README/example in the same change. The contract applies to both this template and the sibling
-workspace template.
+README/example in the same change.
 
 ## Outputs and caches
 

@@ -56,10 +56,7 @@ dispatch and owns the generated views. `spec` remains the capability inventory w
 
 Current knowledge order: startup 30 `check`, 40 `spec`, 50 `update notice`; finish 10 `check`.
 `library`, `figures`, `host` and `tmp` have no phase command, and this template has no optional
-tools, state or handbook. The shared workspace template adds optional read-only identity rows
-(`identity read` startup 15, `identity check` finish 30) and memory rows (`memory list` startup
-25, `memory check` finish 20); its default startup is 10/20/30/40/50 and default finish 10
-`check`. See [architecture](architecture.md#start-and-finish-lifecycle-and-root-views),
+tools, state or handbook. See [architecture](architecture.md#start-and-finish-lifecycle-and-root-views),
 [lifecycle](lifecycle.md), [ADR 0021](../decisions/0021-explicit-startup-order.md) and
 [ADR 0022](../decisions/0022-two-phase-lifecycle.md).
 

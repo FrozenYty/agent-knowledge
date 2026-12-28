@@ -155,7 +155,7 @@ views;
 matplotlib/numpy and, only for `.drawio`, the draw.io CLI; it is not part of `check`. The library
 and figure contracts are in [tools/library/README.md](tools/library/README.md) and
 [tools/figures/README.md](tools/figures/README.md). `python tools/tools.py --version` prints
-the release tag, for example `knowledge v0.13.0`, and `spec.version` uses the same `v`-prefixed
+the release tag, for example `knowledge v0.14.0`, and `spec.version` uses the same `v`-prefixed
 spelling.
 
 `update status` is an explicit, read-only network query about template releases; it is not part
@@ -248,6 +248,5 @@ contract](docs/reference/output-contract.md); decisions are in
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). The design borrows conventions and some implementation shape from
-the agent-workspace project by the same author; this repository is an independent template with
-its own history and release line.
+MIT. See [LICENSE](LICENSE). This repository is an independent template with its own history and
+release line.

@@ -66,10 +66,10 @@ never renamed or moved on retitle, and it must belong to a live entry (`figures 
 | a journal row names an ID with no entry | orphan journal row; `library check` reports a problem |
 | legacy random suffixes | stay outside this template; no compatibility branch |
 
-The timestamp says *when*; the suffix says *in what order*. The rest of the design follows the
-same rule as the older agent-workspace: a timestamp alone cannot order two entries made in one
-second, and a full-width random suffix can leave no room for the next entry. The bounded window
-keeps 40 bits of ordering room while staying cheap to allocate before writing anything.
+The timestamp says *when*; the suffix says *in what order*. A timestamp alone cannot order two
+entries made in one second, and a full-width random suffix can leave no room for the next entry.
+The bounded window keeps 40 bits of ordering room while staying cheap to allocate before writing
+anything.
 
 ## Audit and tests
 

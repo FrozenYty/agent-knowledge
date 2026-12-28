@@ -68,7 +68,7 @@ A passive reminder run as startup step 50; [Start](#start) owns the response rul
 one stdout line only when a newer release is known to exist:
 
 ```text
-update: local version v0.12.0 -> v0.13.0; run `python tools/tools.py update status`
+update: local version v0.13.0 -> v0.14.0; run `python tools/tools.py update status`
 ```
 
 `(prerelease)` appears only when `to_version` is a prerelease; `->` is ASCII. Up to date, local
@@ -97,9 +97,9 @@ The cache is `tmp/cache/update/notice.toml`. It stores only successful check rel
 schema = 2
 source = "https://github.com/FrozenYty/agent-knowledge"
 created_at = "2026-12-28T14:30:00+08:00"
-from_version = "v0.12.0"
-to_version = "v0.13.0"
-releases = ["v0.13.0"]
+from_version = "v0.13.0"
+to_version = "v0.14.0"
+releases = ["v0.14.0"]
 ```
 
 | Field | Meaning |
@@ -147,10 +147,10 @@ tmp/cache/update/<target-release>/
   to/               # the template at the target release
 ```
 
-For example, from `v0.12.0` to `v0.13.0`:
+For example, from `v0.13.0` to `v0.14.0`:
 
 ```text
-tmp/cache/update/v0.13.0/
+tmp/cache/update/v0.14.0/
   update.toml
   from/
   to/
@@ -274,10 +274,10 @@ There is no fallback channel, SSH auto-switch, backoff/jitter, warning line or n
   content edits. Publish by changing `VERSION`, passing the gates, committing, creating
   `git tag -a vX.Y.Z -m "..."`, and pushing the tag. GitHub Releases are optional and are not
   read by this tool.
-- `update` is the template's own release channel; it does not track agent-workspace or a second
+- `update` is the template's own release channel; it does not track another repository or a second
   upstream.
 
-The template is currently `v0.13.0`.
+The template is currently `v0.14.0`.
 
 ## Merge is Agent-owned
 

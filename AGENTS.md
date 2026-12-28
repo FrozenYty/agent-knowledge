@@ -33,7 +33,7 @@ fail**, never a feeling.
 - Follow the [tool output contract](docs/reference/output-contract.md): stdout is the answer,
   stderr is why there is no answer; exit 1 is a negative verdict, exit 2 means the command could
   not produce a result and exit 3 is a refusal. Read results and findings from stdout; report
-  version surfaces with the `v`-prefixed release tag (`knowledge v0.13.0`). When you change CLI
+  version surfaces with the `v`-prefixed release tag (`knowledge v0.14.0`). When you change CLI
   output, update its exact-output test and owner README/example in the same change. Generated
   views follow the [view format](docs/reference/view-format.md): catalog `index.md` and
   `terms.md` are tables, while `contents.md`, topic pages, the journal TSV and command output
@@ -116,6 +116,10 @@ order; the other authored rows are template-owned. The ownership table and merge
 
 ## Boundaries
 
+- Each repository owns its own documentation and release record. This library's docs, roadmap
+  and release notes describe this library only; a sibling repository owns its own versions,
+  releases and contracts. Family links in the README are pointers, not places to copy a sibling's
+  details.
 - No Python package, console script or `pyproject.toml`; specialization edits the checkout, not a
   distribution.
 - No generic state tool or state engine, no task, handoff or succession protocols and no session
