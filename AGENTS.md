@@ -33,7 +33,7 @@ fail**, never a feeling.
 - Follow the [tool output contract](docs/reference/output-contract.md): stdout is the answer,
   stderr is why there is no answer; exit 1 is a negative verdict, exit 2 means the command could
   not produce a result and exit 3 is a refusal. Read results and findings from stdout; report
-  version surfaces with the `v`-prefixed release tag (`knowledge v0.12.0`). When you change CLI
+  version surfaces with the `v`-prefixed release tag (`knowledge v0.13.0`). When you change CLI
   output, update its exact-output test and owner README/example in the same change. Generated
   views follow the [view format](docs/reference/view-format.md): catalog `index.md` and
   `terms.md` are tables, while `contents.md`, topic pages, the journal TSV and command output

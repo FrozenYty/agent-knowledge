@@ -5,8 +5,8 @@ complete textbook chapters with stable `KNW` IDs, generated figure packages, an 
 editorial journal and generated catalog views, all kept in a readable Obsidian vault. It is a
 template and a working checkout, not a Python package or a service.
 
-**In the family:** [agent-baseline](https://github.com/FrozenYty/agent-baseline) is the instruction
-baseline every agent session reads; [agent-workspace](https://github.com/FrozenYty/agent-workspace)
+**In the family:** [agent-baseline](https://github.com/FrozenYty/agent-baseline) is the user-global
+instruction baseline in the family; [agent-workspace](https://github.com/FrozenYty/agent-workspace)
 is the workbench a session runs in; **agent-knowledge** is the knowledge library a session builds
 for its owner. It keeps the family's disciplines — immutable IDs, generated views, an authored-only
 root, explicit template updates — with one fixed knowledge-entry protocol owned by the library
@@ -155,7 +155,7 @@ views;
 matplotlib/numpy and, only for `.drawio`, the draw.io CLI; it is not part of `check`. The library
 and figure contracts are in [tools/library/README.md](tools/library/README.md) and
 [tools/figures/README.md](tools/figures/README.md). `python tools/tools.py --version` prints
-the release tag, for example `knowledge v0.12.0`, and `spec.version` uses the same `v`-prefixed
+the release tag, for example `knowledge v0.13.0`, and `spec.version` uses the same `v`-prefixed
 spelling.
 
 `update status` is an explicit, read-only network query about template releases; it is not part

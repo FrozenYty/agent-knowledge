@@ -265,8 +265,8 @@ Every CLI line a tool or check prints follows the [tool output contract](../docs
   exit 0).
 - `figures build` reports per-package failures as event lines on stderr, may print raw
   generator detail after them, and keeps the summary on stdout with exit 1.
-- Version surfaces use the release tag with its `v` prefix (`knowledge v0.12.0`,
-  `spec.version` `"v0.12.0"`), read through `lib.root_version(path)`.
+- Version surfaces use the release tag with its `v` prefix (`knowledge v0.13.0`,
+  `spec.version` `"v0.13.0"`), read through `lib.root_version(path)`.
 
 `update notice` reports a failed check on stderr with exit 2 and stays silent (exit 0) when
 `notice = false`; `update status` is the live diagnostic. Failed network git attempts

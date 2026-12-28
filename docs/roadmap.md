@@ -3,12 +3,35 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.12.0
+## Current — v0.13.0
 
-v0.12.0 is the generated-view format release. It makes the catalog `index.md` and `terms.md`
-consistent Markdown tables, shares the table cell grammar with the sibling workspace template
-and keeps the narrative catalog lists as an explicit exception. It changes no knowledge entry,
-journal row, figure package, record field, config value or protocol:
+v0.13.0 is the family-positioning documentation release. It aligns the README family paragraph
+with the sibling templates: `agent-baseline` is the user-global instruction baseline in the
+family, `agent-workspace` is the workbench a session runs in, and `agent-knowledge` is the
+knowledge library a session builds for its owner. It changes no knowledge entry, journal row,
+figure package, catalog view, record field, config value, schema or protocol:
+
+- `README.md`: the family paragraph now presents `agent-baseline` as the user-global instruction
+  baseline in the family; the remaining family disciplines sentence is unchanged.
+- the current-version examples in `AGENTS.md`, `README.md`, `tools/README.md`,
+  `tools/update/README.md`, `docs/reference/architecture.md`, `docs/reference/concepts.md` and
+  `docs/reference/output-contract.md` move to `knowledge v0.13.0`; paired workspace examples use
+  `workspace v0.10.0` and `spec.version` `"v0.10.0"`. `VERSION` becomes `v0.13.0`, and
+  [apply a template update](how-to/apply-template-update.md) adds the v0.12 to v0.13 migration.
+- no protocol, tool, test, catalog, cache, config or data change: no config, record, vault or
+  schema migration is needed. A v0.12 checkout merges the template-owned files, runs the gates
+  and copies `VERSION` (`v0.13.0`) last; the existing `v0.12.0` tag is immutable. `update plan`,
+  multi-channel fallback and auto-apply remain deferred.
+
+## Previous release — v0.12.0
+
+This is the historical v0.12.0 record. v0.13.0 aligns the README family positioning with the
+sibling templates and updates the current-version examples (see Current); the generated-view
+format described here remains. v0.12.0 was the generated-view format release. It made the
+catalog `index.md` and `terms.md` consistent Markdown tables, shared the table cell grammar with
+the sibling workspace template and kept the narrative catalog lists as an explicit exception.
+It changed no knowledge entry, journal row, figure package, record field, config value or
+protocol:
 
 - [reference/view-format.md](reference/view-format.md) is the normative presentation contract,
   with [ADR 0023](decisions/0023-generated-record-views-are-tables.md); it adds a format note to
@@ -42,10 +65,11 @@ journal row, figure package, record field, config value or protocol:
 
 ## Previous release — v0.11.0
 
-This is the historical v0.11.0 record. v0.12.0 makes catalog `index.md`/`terms.md` tables and
-gives `tmp/index.md` code IDs and `- none yet` (see Current); the two-phase lifecycle, startup
-view and finish view described here remain. v0.11.0 was the two-phase lifecycle release. It
-added the symmetric Start/Finish boot contract, explicit `finish_order` metadata, the generated
+This is the historical v0.11.0 record. v0.12.0 made catalog `index.md`/`terms.md` tables and
+gave `tmp/index.md` code IDs and `- none yet` (see Previous release — v0.12.0); v0.13.0 aligns
+the README family positioning (see Current). The two-phase lifecycle, startup view and finish
+view described here remain. v0.11.0 was the two-phase lifecycle release. It added the
+symmetric Start/Finish boot contract, explicit `finish_order` metadata, the generated
 read-only `finish` view and owner README `## Finish` sections; it changed no knowledge entry,
 journal row, figure package, catalog view, record field, config value or protocol:
 
@@ -88,8 +112,9 @@ journal row, figure package, catalog view, record field, config value or protoco
 ## Previous release — v0.10.0
 
 This is the historical v0.10.0 record. v0.11.0 added the symmetric finish view, finish metadata
-and the AGENTS Finish step; v0.12.0 adds the generated-view tables (see Current). The startup
-view and boot contract described here remain. v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
+and the AGENTS Finish step; v0.12.0 added the generated-view tables (see Previous release —
+v0.12.0); v0.13.0 aligns the README family positioning (see Current). The startup view and boot
+contract described here remain. v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
 contract, `startup_order` command metadata, the AGENTS fixed three-step Start and owner document
 `## Start` sections; it changes no knowledge entry, journal row, figure package, catalog view,
 record field, config value or protocol:
