@@ -62,7 +62,10 @@ There is one catalog owner and one catalog directory: `index.md`, `contents.md`,
 `terms.md` are four kinds of page in one projection, not four views with four owners. The view
 functions read entries directly and fold the journal to know state. A stale or orphan page is a
 check failure, not something a reader should fix. The generated marker, freshness comparison and
-view-owned ordering follow the family's view contract.
+view-owned ordering follow the family's view contract. Presentation follows the
+[view format](../reference/view-format.md): `index.md` and `terms.md` are record inventory
+tables, while `contents.md` and topic pages stay narrative summary lists; the journal TSV and
+command output keep their own layouts ([ADR 0023](../decisions/0023-generated-record-views-are-tables.md)).
 
 The journal is an event log, not a second record store: it holds IDs, event names, host-offset
 times, chapter material digests and short notes, and it is appended only through lifecycle

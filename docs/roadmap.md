@@ -3,12 +3,51 @@
 This is a template in use, not a finished product. The roadmap names what exists, what is next,
 and what remains intentionally open.
 
-## Current — v0.11.0
+## Current — v0.12.0
 
-v0.11.0 is the two-phase lifecycle release. It adds the symmetric Start/Finish boot contract,
-explicit `finish_order` metadata, the generated read-only `finish` view and owner README
-`## Finish` sections; it changes no knowledge entry, journal row, figure package, catalog view,
-record field, config value or protocol:
+v0.12.0 is the generated-view format release. It makes the catalog `index.md` and `terms.md`
+consistent Markdown tables, shares the table cell grammar with the sibling workspace template
+and keeps the narrative catalog lists as an explicit exception. It changes no knowledge entry,
+journal row, figure package, record field, config value or protocol:
+
+- [reference/view-format.md](reference/view-format.md) is the normative presentation contract,
+  with [ADR 0023](decisions/0023-generated-record-views-are-tables.md); it adds a format note to
+  [ADR 0003](decisions/0003-library-owns-its-generated-catalog.md) without changing catalog
+  ownership, freshness or link rules. It names six families: A record inventory/index tables,
+  B narrative catalog lists (`contents.md` and `topics/<topic>.md` only), C stable append-only
+  ledgers, D working checklists, E instruction/command views and F machine views; its inventory
+  matrix also lists the workspace views;
+- `vault/library/catalog/index.md`: `## State` count bullets are unchanged; `## Verified` is
+  `| ID | Title | Verified |` for up to eight recent verified entries (ID in backticks, linked
+  title, full verified timestamp); `## Drafts` is `| ID | Title | Updated |`; `## Topics` is
+  `| Topic | Verified entries |` (topic link, count). A section with no rows keeps `- none yet`;
+  no header-only table is written;
+- `vault/library/catalog/terms.md`: `## Aliases` is `| Alias | Verified entries |` (bold alias,
+  verified entry links joined by ` · `); with no aliases the body is `- none yet`;
+- `contents.md` and `topics/<topic>.md` stay unchanged narrative lists (linked title + summary
+  + date) as a deliberate Family B exception; `journal/events.tsv`, `library list`,
+  `library search`, `figures list`, help and `spec` JSON keep their layouts. `tmp/index.md` now
+  formats its ID in backticks, uses the shared helper and writes `- none yet` when empty;
+- shared table helpers in both templates — `lib.table_cell` for plain text (whitespace collapsed,
+  raw backslashes then pipes escaped so a raw `\|` stays one GFM cell, no truncation),
+  `lib.table_markup` for preformatted link/bold cells (catalog title/topic links and the
+  `terms.md` alias/link cells), and `lib.table_row` for rows — are used by the renderers; the
+  knowledge `tmp` local `_table_cell` is removed. IDs are code, titles stay links, timestamps
+  stay full RFC 3339, `## State` counts remain bullets, and no new field or column is added.
+  The change is render-only: no entry, journal,
+  figure, config or schema migration is needed, and `library index` / `tmp index` regenerate the
+  views. The reference suite, owner READMEs, architecture/concepts/roles, the apply-update guide
+  and this roadmap are updated; the `v0.11.0` tag is immutable. `update plan`, multi-channel
+  fallback and auto-apply remain deferred.
+
+## Previous release — v0.11.0
+
+This is the historical v0.11.0 record. v0.12.0 makes catalog `index.md`/`terms.md` tables and
+gives `tmp/index.md` code IDs and `- none yet` (see Current); the two-phase lifecycle, startup
+view and finish view described here remain. v0.11.0 was the two-phase lifecycle release. It
+added the symmetric Start/Finish boot contract, explicit `finish_order` metadata, the generated
+read-only `finish` view and owner README `## Finish` sections; it changed no knowledge entry,
+journal row, figure package, catalog view, record field, config value or protocol:
 
 - `startup_order` and `finish_order` are optional positive integers on static `[[commands]]` in
   `tool.toml`, in independent per-phase namespaces unique across tool manifests and kernel
@@ -48,9 +87,9 @@ record field, config value or protocol:
 
 ## Previous release — v0.10.0
 
-This is the historical v0.10.0 record. v0.11.0 adds the symmetric finish view, finish metadata
-and the AGENTS Finish step (see Current); the startup view and boot contract described here
-remain. v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
+This is the historical v0.10.0 record. v0.11.0 added the symmetric finish view, finish metadata
+and the AGENTS Finish step; v0.12.0 adds the generated-view tables (see Current). The startup
+view and boot contract described here remain. v0.10.0 is the explicit startup-order release. It adds the generated `startup` view and boot
 contract, `startup_order` command metadata, the AGENTS fixed three-step Start and owner document
 `## Start` sections; it changes no knowledge entry, journal row, figure package, catalog view,
 record field, config value or protocol:
@@ -99,8 +138,8 @@ record field, config value or protocol:
 ## Previous release — v0.9.0
 
 This is the historical v0.9.0 record. v0.10.0 added explicit startup order, the generated
-`startup` view and owner README `## Start` sections; v0.11.0 adds the symmetric finish view and
-AGENTS Finish step (see Current). The update contract described here is unchanged. The deferral
+`startup` view and owner README `## Start` sections; v0.11.0 added the symmetric finish view and
+AGENTS Finish step (see Previous release — v0.11.0). The update contract described here is unchanged. The deferral
 note at the end of this section is v0.9.0 history.
 
 v0.9.0 is the update retry and invocation-deadline release. It changes update network timing and
@@ -139,8 +178,8 @@ configuration, not knowledge entries, vault layout, record fields, protocols or 
 
 ## Previous release — v0.8.0
 
-This is the historical v0.8.0 record. v0.9.0 adds bounded update retries and one shared
-invocation deadline (see Current); the output contract and notice cache described here are
+This is the historical v0.8.0 record. v0.9.0 added bounded update retries and one shared
+invocation deadline (see Previous release — v0.9.0); the output contract and notice cache described here are
 unchanged. The deferral note at the end of this section is v0.8.0 history.
 
 v0.8.0 is the tool output contract and update-notice reliability release. It changes CLI output

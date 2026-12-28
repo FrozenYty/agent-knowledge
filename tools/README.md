@@ -230,6 +230,11 @@ metadata ([Start and finish lifecycle](#start-and-finish-lifecycle)).
   (`vault/figures/<KNW…>/`), holding its generator, PNG/SVG outputs and optional `.drawio` source.
   The area is a separate asset class, not a library projection, and has no lifecycle or catalog.
 - Generated views carry a marker and are validated by their owner; no reader edits them.
+  Generated Markdown presentation follows the [view format](../docs/reference/view-format.md):
+  record inventory/index views are tables, the knowledge `contents` and topic views stay
+  narrative lists, stable ledgers keep their existing headers and command output keeps its own
+  layout. Cell escaping is shared through `lib.table_cell` (plain text), `lib.table_markup`
+  (preformatted link/bold cells) and `lib.table_row`.
 - A tool's check owns the rules of its area; repository-wide contracts that no single tool owns
   live in `tools/check/`.
 - Tools do not import another tool's internals. Shared helpers live in `lib.py`; host ports in
@@ -252,14 +257,16 @@ Every CLI line a tool or check prints follows the [tool output contract](../docs
   a tool never includes it.
 - Structured formats are not event lines: check findings keep `path: CODE message: detail`,
   check summaries end the report (`check:`, `library check:`, `figures check:`), label blocks
-  use lowercase aligned keys, `library list` and views keep their own layout, `library search
-  --json` stays pure JSON on stdout and `library new` prints only its bare ID. Invalid library
-  data is reported as findings plus a summary on stdout with exit 1; a search miss is a
-  successful empty result (`library search: no matches`, exit 0).
+  use lowercase aligned keys, `library list` keeps its command layout, `library search --json`
+  stays pure JSON on stdout and `library new` prints only its bare ID. Generated Markdown views
+  follow the [view format](../docs/reference/view-format.md); `library search` human hits and
+  help keep their own layout. Invalid library data is reported as findings plus a summary on
+  stdout with exit 1; a search miss is a successful empty result (`library search: no matches`,
+  exit 0).
 - `figures build` reports per-package failures as event lines on stderr, may print raw
   generator detail after them, and keeps the summary on stdout with exit 1.
-- Version surfaces use the release tag with its `v` prefix (`knowledge v0.11.0`,
-  `spec.version` `"v0.11.0"`), read through `lib.root_version(path)`.
+- Version surfaces use the release tag with its `v` prefix (`knowledge v0.12.0`,
+  `spec.version` `"v0.12.0"`), read through `lib.root_version(path)`.
 
 `update notice` reports a failed check on stderr with exit 2 and stays silent (exit 0) when
 `notice = false`; `update status` is the live diagnostic. Failed network git attempts

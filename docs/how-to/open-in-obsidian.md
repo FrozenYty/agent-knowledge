@@ -18,9 +18,10 @@ the repository root is the agent workbench and is not opened as a vault.
 1. In Obsidian, open the vault switcher and choose **Open folder as vault**.
 2. Select the `vault/` directory inside the checkout, not the repository root. The vault name comes
    from that folder's name.
-3. Open `library/catalog/index.md` — the generated home — and pin or bookmark it. It lists verified
-   chapters, drafts and topics; `contents.md` lists all entries by editorial state, and topic and
-   term pages list verified entries only.
+3. Open `library/catalog/index.md` — the generated home — and pin or bookmark it. Its recent
+   verified entries, drafts and topics are tables; `contents.md` lists all entries by editorial
+   state as a narrative list (title, summary, date), and topic and term pages list verified
+   entries only. See the [view format](../reference/view-format.md).
 4. Use **Read** (or **Reading view**) for steady reading. A chapter's images live in the vault's
    `figures/` area and its math is standard LaTeX; aliases in the entry's frontmatter are available
    to the quick switcher. File names remain the stable `KNW…` IDs; use the catalog or an alias

@@ -26,7 +26,9 @@ journal in `vault/library/journal/` and generated catalog views in `vault/librar
 install, plugin or MCP requirement, and no export or projection copy: the owning tools write these
 files directly and Obsidian refreshes them. The layout and owners are mapped in
 [architecture](docs/reference/architecture.md) and [roles](docs/reference/roles.md); to open the
-vault, follow [open and read the vault in Obsidian](docs/how-to/open-in-obsidian.md).
+vault, follow [open and read the vault in Obsidian](docs/how-to/open-in-obsidian.md). Generated
+catalog views follow the [view format](docs/reference/view-format.md): the home `index.md` and
+`terms.md` are tables, while `contents.md` and topic pages stay narrative summary lists.
 
 Knowledge is organised by **concept**, not by the wording of a question. Each knowledge entry is
 `vault/library/entries/<KNW…>.md`; its reading form is one complete textbook chapter. It has exactly
@@ -153,7 +155,7 @@ views;
 matplotlib/numpy and, only for `.drawio`, the draw.io CLI; it is not part of `check`. The library
 and figure contracts are in [tools/library/README.md](tools/library/README.md) and
 [tools/figures/README.md](tools/figures/README.md). `python tools/tools.py --version` prints
-the release tag, for example `knowledge v0.11.0`, and `spec.version` uses the same `v`-prefixed
+the release tag, for example `knowledge v0.12.0`, and `spec.version` uses the same `v`-prefixed
 spelling.
 
 `update status` is an explicit, read-only network query about template releases; it is not part
@@ -211,6 +213,9 @@ and directories, with no stray cache, probe or generated file at the top level. 
   order.
 - [Tool output contract](docs/reference/output-contract.md) — streams, exit codes, event grammar,
   structured formats and version display.
+- [Generated view formats](docs/reference/view-format.md) — which generated views are tables,
+  their exact columns, cell and empty rules, and why `contents.md` and topic pages stay
+  narrative lists; rationale in [ADR 0023](docs/decisions/0023-generated-record-views-are-tables.md).
 - [System map](docs/reference/architecture.md) — layers, areas, tools and cross-cutting contracts.
 - [Tools, areas and roles](docs/reference/roles.md) — the ownership map and update-ownership rules.
 - [Quality model](docs/explanation/quality-model.md) — the check floor, quality bar and `verified`.

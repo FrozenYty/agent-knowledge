@@ -57,7 +57,11 @@ part of the repository ([ADR 0015](../decisions/0015-the-vault-is-a-dedicated-co
 clone; absence means an empty set. No `.gitkeep` is used, and the owning commands create the
 directories and packages when needed. `vault/library/catalog/` is generated and never hand-edited;
 `figures new` creates `vault/figures/<KNW…>/` for a live entry and does not create a placeholder
-figure.
+figure. Catalog presentation follows the [view format](view-format.md) (ADR 0023): `index.md` and
+`terms.md` are record inventory tables built with the shared `lib.table_cell`, `lib.table_markup`
+and `lib.table_row` helpers (link and bold cells use `table_markup`), while `contents.md` and
+`topics/<topic>.md` stay narrative summary lists; `journal/events.tsv` and `library` command
+output keep their own layouts.
 
 ## Layers
 
@@ -85,7 +89,7 @@ exit code, check finding and summary, label block and version surface follows th
 there is no answer, exits 0/1/2/3 mean result, negative verdict, unable to produce a result and
 refusal. The kernel writes the root prefix once; tools own their event lines; checks own
 findings and summaries; views keep their own layout. User-facing version surfaces print the
-`v`-prefixed release tag (`knowledge v0.11.0`, `spec.version` `"v0.11.0"`), read through
+`v`-prefixed release tag (`knowledge v0.12.0`, `spec.version` `"v0.12.0"`), read through
 `lib.root_version(path)`.
 
 Every tool is discovered from `tools/<name>/tool.toml`. All tools in this workspace are required.
@@ -259,6 +263,8 @@ policy and the procedure is [apply a template update](../how-to/apply-template-u
 - [reference/concepts.md](concepts.md) — vocabulary.
 - [reference/output-contract.md](output-contract.md) — the CLI interface: streams, exit codes,
   event grammar, structured formats and version display (ADR 0019).
+- [reference/view-format.md](view-format.md) — generated view families, the catalog tables, the
+  narrative-list exception and the shared cell grammar (ADR 0023).
 - [reference/roles.md](roles.md) — tools, areas and owners.
 - [reference/skills.md](skills.md) — the skill package contract.
 - [how-to/open-in-obsidian.md](../how-to/open-in-obsidian.md) — open `vault/` directly and read without a projection or plugin.

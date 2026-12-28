@@ -41,7 +41,10 @@ tools/check/
 
 ## What it checks
 
-- every discovered tool's exported `check(ctx)` result (`CHECK-1`/`CHECK-2` on a broken check);
+- every discovered tool's exported `check(ctx)` result (`CHECK-1`/`CHECK-2` on a broken check),
+  including each owner's generated-view comparison against a fresh render (`VIEW-1`…`VIEW-4`
+  for the catalog, `GEN-1` for `tmp/index.md`); generated Markdown views follow the
+  [view format](../../docs/reference/view-format.md) and `check` never rewrites a view;
 - the docs layout, page H1s, English artifact language, ADR numbering and supersession links;
 - docs/router navigation: `ROUTE-1` every how-to page is named in the router, `ROUTE-2` the root
    README links the router, `ROUTE-4` the AGENTS Start section has a numbered step containing

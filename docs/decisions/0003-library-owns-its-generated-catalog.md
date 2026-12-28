@@ -5,6 +5,11 @@
 - **Supersedes:** —
 - **Superseded by:** —
 
+> Format note added by [ADR 0023](0023-generated-record-views-are-tables.md): `index.md` and
+> `terms.md` are Markdown tables, while `contents.md` and `topics/<topic>.md` stay narrative
+> lists (linked title, summary, date). Catalog ownership, freshness, link and no-schema rules
+> here are unchanged; the grammar is [view-format.md](../reference/view-format.md).
+
 ## Context
 
 Knowledge records need browsable views: all entries, topic pages, a term index and a home page.

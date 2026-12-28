@@ -104,6 +104,56 @@ A missing draw.io CLI fails only a `.drawio` build, never `check` or reading. v0
 code defaults. The template writes all seven explicitly. v0.8.0 retired `notice_retry_minutes`;
 remove it if your local config still has it (it is ignored).
 
+## Migrate v0.11 to v0.12
+
+v0.12.0 is the generated-view format release. It turns catalog `index.md` and `terms.md` into
+consistent Markdown tables under the [view format](../reference/view-format.md), shares the
+table cell grammar with the sibling workspace template and keeps the narrative catalog lists as
+an explicit exception; it changes no knowledge entry, journal row, figure package, record field,
+config value or protocol:
+
+1. **Merge the template-owned changes.** Take the `to/` versions of the template-owned changes in
+   `tools/`, `tests/`, `docs/`, `README.md` and `AGENTS.md`, including the `library_views.py` and
+   `tmp.py` renderer changes, the shared `lib.table_cell`/`lib.table_markup`/`lib.table_row`
+   helpers (catalog link and bold cells use `table_markup`), the new
+   [view format](../reference/view-format.md),
+   [ADR 0023](../decisions/0023-generated-record-views-are-tables.md) and the format note on
+   [ADR 0003](../decisions/0003-library-owns-its-generated-catalog.md), the updated library and
+   tmp READMEs and the updated AGENTS Work pointer. Keep local `config.toml`, entries, journal,
+   catalog, figure packages and caches; none is migrated.
+2. **Change no configuration or data.** There is no new or changed `[tools.*]` setting, entry
+   field, journal event, figure rule, catalog layout or cache schema. Do not edit entries, the
+   journal or `catalog/` to fit a table; `library index` recomputes the views from the same
+   entries and journal fold.
+3. **Regenerate the views.** Run the owning commands; do not copy generated files from `to/`
+   and do not hand-edit them:
+
+   ```text
+   python tools/tools.py library index
+   python tools/tools.py tmp index
+   ```
+
+   Run `tmp index` unconditionally: a v0.11 header-only `tmp/index.md` (for example after the
+   last scratch entry was removed) must be rewritten to the new `- none yet` form, and a missing
+   index is created too. `tmp check` compares any existing index with the fresh render.
+
+   `vault/library/catalog/index.md` now renders `| ID | Title | Verified |`,
+   `| ID | Title | Updated |` and `| Topic | Verified entries |`; `terms.md` renders
+   `| Alias | Verified entries |`; sections without rows keep `- none yet`. `contents.md` and
+   `topics/<topic>.md` stay narrative lists (linked title + summary + date) and are not
+   converted; `vault/library/journal/events.tsv` and `library list`/`search`, `figures list`,
+   help and `spec` output are unchanged. `tmp/index.md` puts the ID in backticks and writes
+   `- none yet` when empty. Order, links and counts are unchanged.
+4. **Check the new surface.** `python tools/tools.py check` validates the regenerated catalog
+   (`VIEW-1`…`VIEW-4`) and `tmp/index.md` (`GEN-1`) against fresh renders and must exit 0. The
+   reference suite and exact-output tests were updated for the tables; run the affected library
+   and tmp tests. No entry, config, journal or schema migration is required.
+5. **Update the version last.** Copy `to/VERSION` (`v0.12.0`) only after the merge and gates
+   pass; `--version` and `spec.version` then report `knowledge v0.12.0`.
+
+The migrations below are historical records for earlier releases; apply them in order only if
+your checkout is older than the version they start from.
+
 ## Migrate v0.10 to v0.11
 
 v0.11.0 is the two-phase lifecycle release. It adds the symmetric `finish` view, explicit
@@ -137,9 +187,6 @@ journal row, figure package, catalog view, config value or protocol:
    required.
 5. **Update the version last.** Copy `to/VERSION` (`v0.11.0`) only after the merge and gates
    pass; `--version` and `spec.version` then report `knowledge v0.11.0`.
-
-The migrations below are historical records for earlier releases; apply them in order only if
-your checkout is older than the version they start from.
 
 ## Migrate v0.9 to v0.10
 
@@ -440,7 +487,7 @@ The v0.2 to v0.3 migration above still applies to checkouts joining from v0.2 or
 8. Commit the merged result with the template version in the message:
 
    ```text
-   sync: agent-knowledge@v0.11.0 — <change>
+   sync: agent-knowledge@v0.12.0 — <change>
    ```
 
    Do not add a remote or merge git histories. The template commit SHA is in `update.toml` if a
